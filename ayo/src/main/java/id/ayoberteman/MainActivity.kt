@@ -1,0 +1,103 @@
+package id.ayoberteman
+
+import android.app.Application
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+
+class Aplikasi : Application() {
+    lateinit var kemajuan: Kemajuan; private set
+    lateinit var suara: Suara; private set
+    override fun onCreate() {
+        super.onCreate()
+        Isi.muat(this); kemajuan = Kemajuan(this); suara = Suara(this, kemajuan)
+        Pembaruan.jadwalkan(this)
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    private val app get() = application as Aplikasi
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b); enableEdgeToEdge()
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        setContent {
+            BoxWithConstraints {
+                val u = if (minOf(maxWidth, maxHeight) < 600.dp && maxWidth < 840.dp) Ukuran.HP else if (maxWidth > maxHeight && maxWidth >= 840.dp) Ukuran.LEBAR else Ukuran.TEGAK
+                CompositionLocalProvider(LokalSuara provides app.suara, LokalKemajuan provides app.kemajuan) { Tema(u) { Utama() } }
+            }
+        }
+    }
+    override fun onStart() { super.onStart(); Pembaruan.layarTerbuka = true; app.suara.kembali(); Pembaruan.periksa(this) }
+    override fun onStop() { super.onStop(); Pembaruan.layarTerbuka = false; app.kemajuan.simpanWaktu(); app.suara.tinggalkan(); Pembaruan.pasangKalauSiap(this) }
+}
+
+/* ---- pindah layar ---- */
+sealed interface Layar {
+    data object Beranda : Layar
+    class Latihan(val judul: String, val hari: Int, val babak: List<Babak>, val bebas: Boolean, val asal: Layar = Beranda) : Layar
+    data object Album : Layar
+    data object Pustaka : Layar
+    data object OrangTua : Layar
+}
+enum class Pagar { ISTIRAHAT, SELESAI }
+
+@Composable
+fun Utama() {
+    val k = LokalKemajuan.current; val s = LokalSuara.current
+    var layar by remember { mutableStateOf<Layar>(Layar.Beranda) }
+    var pagar by remember { mutableStateOf<Pagar?>(null) }
+    var sisa by remember { mutableIntStateOf(0) }
+    fun ke(l: Layar) { s.berhentiRekam(); s.diam(); layar = l }
+    fun mulaiHari(i: Int) = ke(Layar.Latihan(Rencana.label(i), i, Rencana.hari(i, k), false))
+    fun mulaiBebas(judul: String, babak: List<Babak>, asal: Layar = Layar.Beranda) = ke(Layar.Latihan(judul, minOf(k.hariBerikut, Isi.jumlahHari - 1), babak, true, asal))
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (Pembaruan.layarTerbuka) {
+                if (k.cekTanggal() && pagar == Pagar.SELESAI) { pagar = null; ke(Layar.Beranda) }
+                if (pagar == Pagar.ISTIRAHAT) { if (sisa > 0) sisa-- }
+                else if (pagar == null && layar !is Layar.OrangTua) {
+                    if (k.detik >= k.batasDetik) { s.diam(); pagar = Pagar.SELESAI; s.ucap("Selesai untuk hari ini. Sampai besok!") }
+                    else {
+                        k.detak()
+                        if (k.jeda > 0 && k.sejakIstirahat >= k.jeda * 60) { sisa = 120; pagar = Pagar.ISTIRAHAT; s.ucap("Istirahat sebentar, yuk. Matamu juga perlu istirahat.") }
+                    }
+                }
+            }
+            delay(1000)
+        }
+    }
+    BackHandler(pagar != null || layar !is Layar.Beranda) { if (pagar == null) { val l = layar; ke(if (l is Layar.Latihan) l.asal else Layar.Beranda) } }
+
+    Box(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
+        when (val l = layar) {
+            Layar.Beranda -> LayarBeranda(::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.OrangTua) })
+            is Layar.Latihan -> LayarLatihan(l, terjeda = pagar != null) { ke(l.asal) }
+            Layar.Album -> LayarAlbum { ke(Layar.Beranda) }
+            Layar.Pustaka -> LayarPustaka({ ke(Layar.Beranda) }) { c -> mulaiBebas(c.judul, listOf(Rencana.ceritaUtuh(c.id)), Layar.Pustaka) }
+            Layar.OrangTua -> LayarOrangTua { ke(Layar.Beranda) }
+        }
+        when (pagar) {
+            Pagar.ISTIRAHAT -> LayarIstirahat(sisa) { k.sejakIstirahat = 0; k.simpanWaktu(); s.diam(); pagar = null }
+            Pagar.SELESAI -> LayarHabis { pagar = null; ke(Layar.OrangTua) }
+            null -> {}
+        }
+    }
+}
