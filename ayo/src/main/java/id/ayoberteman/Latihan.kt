@@ -58,6 +58,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
@@ -116,29 +120,33 @@ fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, lagi: (String, List<Babak>)
     }
 }
 
-/* ---------- kerangka: dua halaman buku, atau satu halaman penuh ---------- */
+/* ---------- kerangka: temannya berdiri di tempatnya, isinya di papan putih ---------- */
+/** [tokoh] berisi nama gambar "anak_nama" atau "anak_nama_suasana". Tempatnya memenuhi layar, papannya menumpang di atasnya. */
 @Composable
 fun Buku(tempat: String?, tokoh: String, wajah: Boolean = false, ucapan: Pair<String, String>? = null, naik: Boolean = false, siluet: Boolean = false, tokohGerak: Modifier = Modifier, depan: (@Composable BoxScope.() -> Unit)? = null, halaman: @Composable () -> Unit) {
-    val u = LokalUkuran.current; val w = LokalWarna.current
-    val gambar: @Composable (Modifier) -> Unit = { m ->
-        Box(m.clipToBounds().background(w.kuningLuas)) {
-            if (tempat != null) Tempat(tempat, Modifier.fillMaxSize())
-            val skala by animateFloatAsState(if (naik) 1.03f else 1f, label = "tokoh")
-            Lukisan(tokoh, Modifier.align(Alignment.BottomCenter).fillMaxHeight(if (wajah) .88f else if (u == Ukuran.HP && ucapan != null) .58f else .74f).scale(skala).then(tokohGerak), letak = Alignment.BottomCenter, saring = if (siluet) ColorFilter.tint(Warna.Gelap) else null)
-            depan?.invoke(this)
-            if (ucapan != null) Column(Modifier.padding(if (u == Ukuran.HP) 12.dp else 20.dp).fillMaxWidth().drawBehind {
-                val x = size.width * .5f; drawPath(Path().apply { moveTo(x - 16.dp.toPx(), size.height - 2f); lineTo(x + 16.dp.toPx(), size.height - 2f); lineTo(x, size.height + 22.dp.toPx()); close() }, Color.White)
-            }.background(Color.White, RoundedCornerShape(22.dp)).padding(24.dp, if (u == Ukuran.HP) 8.dp else 12.dp, 24.dp, if (u == Ukuran.HP) 10.dp else 16.dp)) {
-                Teks(ucapan.first, 18, warna = Warna.Gelap); Teks(ucapan.second, if (u == Ukuran.HP) 23 else 28, tebal = true, warna = Warna.Gelap)
-            }
-        }
+    val u = LokalUkuran.current; val w = LokalWarna.current; val s = LokalSuara.current; val (_, id, suasana) = "${tokoh}__".split('_', limit = 3).let { Triple(it[0], it[1], it[2].trim('_')) }
+    // Kak Lia yang bercerita, jadi mulutnya bergerak tiap ada suara. Teman lain hanya bergerak waktu kalimatnya sendiri.
+    val bicara = !siluet && (s.kalimat?.let { x -> if (ucapan == null) id == "lia" else x.startsWith(ucapan.second) } ?: false)
+    val panggung: @Composable (Modifier) -> Unit = { m -> Box(m) {
+        val skala by animateFloatAsState(if (naik) 1.03f else 1f, label = "tokoh")
+        Tokoh(id, suasana, Modifier.align(Alignment.BottomCenter).fillMaxHeight(if (wajah) .9f else if (ucapan != null) (if (u == Ukuran.HP) .6f else .7f) else .82f).scale(skala).then(tokohGerak), bicara, siluet)
+        depan?.invoke(this); if (ucapan != null) BalonTeman(ucapan, Modifier.align(Alignment.TopCenter)) } }
+    if (u == Ukuran.LEBAR) Box(Modifier.fillMaxSize().background(w.kuningLuas)) {
+        if (tempat != null) Tempat(tempat, Modifier.fillMaxSize())
+        panggung(Modifier.fillMaxHeight().fillMaxWidth(.44f).clipToBounds())
+        Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.57f).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 28.dp, top = 18.dp, bottom = 18.dp), Alignment.Center) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(w.halaman).verticalScroll(gulirOtomatis()).padding(34.dp, 28.dp), Arrangement.spacedBy(16.dp)) { halaman() } }
+    } else Column(Modifier.fillMaxSize().background(w.kuningLuas)) { val hp = u == Ukuran.HP
+        Box(Modifier.fillMaxWidth().weight(if (hp) .7f else .8f)) { if (tempat != null) Tempat(tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxSize().clipToBounds().padding(bottom = 22.dp)) }
+        Column(Modifier.fillMaxWidth().weight(1f).offset(y = (-26).dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(w.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (hp) 18.dp else 38.dp, 22.dp), Arrangement.spacedBy(16.dp)) { halaman() }
     }
-    val isi: @Composable (Modifier) -> Unit = { m ->
-        Column(m.background(w.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (u == Ukuran.HP) 16.dp else 38.dp, 24.dp), Arrangement.spacedBy(16.dp, if (u == Ukuran.LEBAR) Alignment.CenterVertically else Alignment.Top)) { halaman() }
-    }
-    if (u == Ukuran.LEBAR) Row(Modifier.fillMaxSize()) { gambar(Modifier.weight(1f).fillMaxHeight()); isi(Modifier.weight(1f).fillMaxHeight()) }
-    else Column(Modifier.fillMaxSize()) { gambar(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .68f else .8f)); isi(Modifier.fillMaxWidth().weight(1f)) }
 }
+/** Balon ucapan teman, ekornya menunjuk ke temannya. */
+@Composable
+fun BalonTeman(ucapan: Pair<String, String>, modifier: Modifier = Modifier) { val hp = LokalUkuran.current == Ukuran.HP; val muncul = remember(ucapan.second) { Animatable(.7f) }; LaunchedEffect(ucapan.second) { muncul.animateTo(1f, spring(dampingRatio = .55f, stiffness = 320f)) }
+    Column(modifier.padding(if (hp) 12.dp else 20.dp).widthIn(max = 540.dp).fillMaxWidth().graphicsLayer { transformOrigin = TransformOrigin(.5f, 1.2f); scaleX = muncul.value; scaleY = muncul.value }.drawBehind {
+        val x = size.width * .5f; drawPath(Path().apply { moveTo(x - 18.dp.toPx(), size.height - 2f); lineTo(x + 18.dp.toPx(), size.height - 2f); lineTo(x + 4.dp.toPx(), size.height + 24.dp.toPx()); close() }, Color.White)
+    }.background(Color.White, RoundedCornerShape(26.dp)).padding(26.dp, if (hp) 8.dp else 12.dp, 26.dp, if (hp) 12.dp else 18.dp)) { Teks(ucapan.first, 18, warna = Color(0xFF46616A)); Teks(ucapan.second, if (hp) 23 else 28, tebal = true, warna = Warna.Gelap) } }
 /** Kalau isinya bertambah (hasil jawaban dan tombol lanjut), gulir ke bawah supaya tidak tersembunyi. */
 @Composable
 fun gulirOtomatis(): ScrollState {
@@ -205,34 +213,43 @@ private fun Adegan1(x: AdeganCerita, bintang: () -> Unit, lanjut: () -> Unit) {
     val goyang = remember { Animatable(0f) }
     UcapSaatMuncul(Unit, a.narasi, a.ucapan, a.tanya)
     LaunchedEffect(salah.size, terakhir) { if (terakhir != null && !benar) { for (g in listOf(-7f, 6f, -4f, 0f)) goyang.animateTo(g, tween(80)) } }
-    val balon = if (benar) a.benar.balasan else a.ucapan
-    Buku(x.cerita.tempat, Gambar.anak(x.cerita.teman, suasana), ucapan = if (balon.isEmpty()) null else Isi.teman.getValue(x.cerita.teman) to balon, naik = benar) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { TombolSuara("Dengar cerita") { s.ucap(a.narasi, a.ucapan, a.tanya) }; Teks(a.narasi, 22, Modifier.weight(1f)) }
-        Teks(a.tanya, 36, tebal = true)
-        urut.filter { !benar || it.ramah }.forEach { p ->
-            val betul = benar && p.ramah
-            Timbul({
+    val balon = (if (benar) a.benar.balasan else a.ucapan).takeIf { it.isNotEmpty() }?.let { Isi.teman.getValue(x.cerita.teman) to it }
+    val u = LokalUkuran.current; val lebarLayar = u == Ukuran.LEBAR
+    val panggung: @Composable (Modifier) -> Unit = { m -> Box(m.clipToBounds()) { Tokoh(x.cerita.teman, suasana, Modifier.align(Alignment.BottomCenter).fillMaxHeight(if (balon != null) (if (u == Ukuran.HP) .6f else .7f) else .84f), bicara = balon != null && s.kalimat == balon.second); if (balon != null) BalonTeman(balon, Modifier.align(Alignment.TopCenter)) } }
+    val isi: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().background(Warna.Gelap, RoundedCornerShape(24.dp)).padding(18.dp, 14.dp), Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { TombolSuara("Dengar cerita") { s.ucap(a.narasi, a.ucapan, a.tanya) }; Teks(a.narasi, 22, Modifier.weight(1f), warna = Color.White) }
+            Teks(a.tanya, 30, tebal = true, warna = Color(0xFFFFD257)) }
+        urut.forEachIndexed { i, p -> if (!benar || p.ramah) Muncul(i) { val betul = benar && p.ramah
+            BalonKu(p.teks, betul, p in salah, Modifier.offset(x = if (p === terakhir && !benar) goyang.value.dp else 0.dp), { s.ucap(p.teks) }) {
                 if (!benar) { terakhir = p
-                    if (p.ramah) { benar = true; bintang(); s.nada(Suara.BENAR); if (bicara) s.ucap(p.balasan, PUJIAN, UCAPKAN, p.teks) else s.ucap(p.balasan, PUJIAN) } else { if (p !in salah) salah += p; s.nada(Suara.LEMBUT); s.ucap(p.balasan) } }
-            }, Modifier.fillMaxWidth().heightIn(min = 81.dp).alpha(if (p in salah) .5f else 1f).offset(x = if (p === terakhir && !benar) goyang.value.dp else 0.dp),
-                if (betul) w.daunTipis else w.tipis, sudut = 18.dp, rata = betul || p in salah, letak = Alignment.CenterStart) {
-                Row(Modifier.padding(start = 22.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    Teks(p.teks, 23, Modifier.weight(1f), tebal = true, warna = if (betul) w.daun else w.tinta)
-                    if (betul) Box(Modifier.size(52.dp).background(w.daun, RoundedCornerShape(14.dp)), Alignment.Center) { Ikon("check", 28.dp, w.halaman) } else if (s.ada(p.teks)) TombolSuara("Dengar pilihan", ukuran = 52.dp, berdenyut = false) { s.ucap(p.teks) }
-                }
-            }
-        }
-        if (benar) {
-            Column { Teks(PUJIAN, 26, tebal = true, warna = w.daun); if (bicara) Teks(UCAPKAN, 22) }
-            if (bicara) Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { TombolSuara("Dengar") { s.ucap(a.benar.teks) }; Teks(a.benar.teks, 32, Modifier.weight(1f), tebal = true) }
+                    if (p.ramah) { benar = true; bintang(); s.nada(Suara.BENAR); if (bicara) s.ucap(p.balasan, PUJIAN, UCAPKAN, p.teks) else s.ucap(p.balasan, PUJIAN) } else { if (p !in salah) salah += p; s.nada(Suara.LEMBUT); s.ucap(p.balasan) } } } } }
+        if (benar) Column(Modifier.fillMaxWidth().background(w.halaman, RoundedCornerShape(24.dp)).padding(20.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
+            Teks(PUJIAN, 26, tebal = true, warna = w.daun)
+            if (bicara) { Teks(UCAPKAN, 21); Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { TombolSuara("Dengar") { s.ucap(a.benar.teks) }; Teks(a.benar.teks, 30, Modifier.weight(1f), tebal = true) } }
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (bicara) Tombol(if (sudahBilang) BERANI else "Aku udah bilang!", { if (!sudahBilang) { sudahBilang = true; bintang(); s.nada(Suara.BENAR); s.ucap(BERANI) } }, ikon = "star")
                 Tombol("Lanjut", lanjut, utama = true)
             }
-        } else terakhir?.let { Teks(it.balasan, 22) }
+        } else terakhir?.let { Teks(it.balasan, 22, Modifier.fillMaxWidth().background(w.kuningLuas, RoundedCornerShape(20.dp)).padding(20.dp, 12.dp)) }
     }
+    if (lebarLayar) Box(Modifier.fillMaxSize()) { Tempat(x.cerita.tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxHeight().fillMaxWidth(.44f))
+        Column(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.58f).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 40.dp, top = 18.dp, bottom = 18.dp), Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) { isi() }
+    } else Column(Modifier.fillMaxSize().background(w.tipis)) { Box(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .66f else .8f)) { Tempat(x.cerita.tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxSize()) }
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 26.dp, top = 14.dp, bottom = 14.dp), Arrangement.spacedBy(12.dp)) { isi() } }
 }
+/** Muncul satu per satu dari arah anaknya. */
+@Composable
+private fun Muncul(ke: Int, isi: @Composable () -> Unit) { val t = remember { Animatable(0f) }; LaunchedEffect(Unit) { delay(140L * ke); t.animateTo(1f, spring(dampingRatio = .7f, stiffness = 260f)) }
+    Box(Modifier.fillMaxWidth().graphicsLayer { translationX = (1 - t.value) * 90.dp.toPx(); alpha = t.value.coerceIn(0f, 1f) }) { isi() } }
+/** Pilihan kalimat, bentuknya balon ucapan dengan ekor ke arah anaknya. */
+@Composable
+private fun BalonKu(teks: String, betul: Boolean, dicoba: Boolean, modifier: Modifier, dengar: () -> Unit, pilih: () -> Unit) { val w = LokalWarna.current; val s = LokalSuara.current; val latar = if (betul) w.daunTipis else w.halaman; val rata = betul || dicoba
+    Timbul(pilih, modifier.fillMaxWidth().heightIn(min = 79.dp).alpha(if (dicoba && !betul) .55f else 1f).drawBehind { val y = size.height * .52f; drawPath(Path().apply { moveTo(size.width - 3.dp.toPx(), y - 13.dp.toPx()); lineTo(size.width + 17.dp.toPx(), y + 9.dp.toPx()); lineTo(size.width - 3.dp.toPx(), y + 13.dp.toPx()); close() }, latar) },
+        latar, if (w.halaman == Color.White) Color(0xFF9DB9C0) else w.tepi, 24.dp, rata = rata, letak = Alignment.CenterStart) {
+        Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Teks(teks, 25, Modifier.weight(1f), tebal = true, warna = if (betul) w.daun else w.tinta)
+            if (betul) Box(Modifier.size(52.dp).background(w.daun, RoundedCornerShape(14.dp)), Alignment.Center) { Ikon("check", 28.dp, w.halaman) } else if (s.ada(teks)) TombolSuara("Dengar pilihan", ukuran = 52.dp, berdenyut = false, putar = dengar) } } }
 
 /* ---------- permainan ---------- */
 @Composable

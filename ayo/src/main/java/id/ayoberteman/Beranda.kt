@@ -49,8 +49,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
-private val BEBAS = Rencana.permainan + listOf("lib" to "Cerita", "feel" to "Tebak perasaan", "kind" to "Ramah atau nggak", "build" to "Susun kalimat", "draw" to "Gambar buat teman", "breath" to "Napas tenang")
-
 @Composable
 fun Bintang(modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     Ikon("star", 34.dp); Teks("${LokalKemajuan.current.bintang}", 26, tebal = true)
@@ -64,44 +62,12 @@ fun Bilah(judul: String, kembali: () -> Unit, kanan: @Composable RowScope.() -> 
         Teks(judul, 24, Modifier.weight(1f), tebal = true); kanan()
     }
 
+/** Peta delapan minggu, dibuka dari dermaga. */
 @Composable
-fun LayarBeranda(mulaiHari: (Int) -> Unit, mulaiBebas: (String, List<Babak>, Layar) -> Unit, pustaka: () -> Unit, album: () -> Unit, pantai: () -> Unit, kelas: () -> Unit, orangTua: () -> Unit) {
-    val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val u = LokalUkuran.current
-    var mingguDibuka by remember { mutableStateOf<Int?>(null) }
-    val pinggir = if (u == Ukuran.HP) 16.dp else 24.dp
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HariIni(mulaiHari, { mulaiBebas("Main lagi", Rencana.permainan.take(8).filter { it.first != "balapan" }.shuffled().take(2).map { (id, _) -> Rencana.main(id, maxOf(0, k.hariBerikut - 1), k.kelasPakai) }, Layar.Beranda) }, album, kelas, orangTua)
-        Column(Modifier.padding(pinggir, 26.dp), Arrangement.spacedBy(16.dp)) {
-            KartuPantai { s.nada(Suara.KETUK); pantai() }
-            Teks("Main bebas", 28, Modifier.padding(top = 10.dp), tebal = true)
-            BEBAS.chunked(when (u) { Ukuran.LEBAR -> 6; Ukuran.TEGAK -> 3; Ukuran.HP -> 2 }).forEach { baris ->
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
-                    baris.forEach { (id, nama) ->
-                        KartuMain(id, nama, Modifier.weight(1f).height(if (u == Ukuran.HP) 165.dp else 185.dp)) {
-                            s.nada(Suara.KETUK); val h = minOf(k.hariBerikut, Isi.jumlahHari - 1)
-                            when (id) {
-                                "lib" -> pustaka()
-                                "feel" -> mulaiBebas(nama, listOf(Babak.Tebak(6)), Layar.Beranda)
-                                "kind" -> mulaiBebas(nama, listOf(Babak.Ramah(Rencana.ucapanSampai(h).shuffled().take(8))), Layar.Beranda)
-                                "build" -> mulaiBebas(nama, listOf(Babak.Susun(Rencana.susunSampai(h).shuffled().take(3))), Layar.Beranda)
-                                "draw" -> mulaiBebas(nama, listOf(Babak.Menggambar), Layar.Beranda)
-                                "breath" -> mulaiBebas(nama, listOf(Babak.Napas(5)), Layar.Beranda)
-                                else -> mulaiBebas(nama, listOf(Rencana.main(id, h, k.kelasPakai)), Layar.Beranda)
-                            }
-                        }
-                    }
-                    repeat((when (u) { Ukuran.LEBAR -> 6; Ukuran.TEGAK -> 3; Ukuran.HP -> 2 }) - baris.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-        Column(Modifier.fillMaxWidth().background(w.laut).windowInsetsPadding(WindowInsets.navigationBars).padding(pinggir, 30.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Teks("Peta 8 minggu", 28, tebal = true, warna = Color.White); Teks("${k.selesai.size} dari ${Isi.jumlahHari} hari", 20, warna = Color.White)
-            }
-            Peta { i -> if (i * 5 > k.hariBerikut) s.nada(Suara.LEMBUT) else { s.nada(Suara.KETUK); mingguDibuka = i } }
-        }
-    }
-    mingguDibuka?.let { i -> PilihHari(i, { mingguDibuka = null }) { mingguDibuka = null; mulaiHari(it) } }
+fun LayarPeta(kembali: () -> Unit, mulaiHari: (Int) -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; var dibuka by remember { mutableStateOf<Int?>(null) }
+    Column(Modifier.fillMaxSize().background(w.laut)) { Bilah("Peta 8 minggu", kembali) { Teks("${k.selesai.size} dari ${Isi.jumlahHari} hari", 20) }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (LokalUkuran.current == Ukuran.HP) 16.dp else 24.dp, 16.dp)) { Peta { i -> if (i * 5 > k.hariBerikut) s.nada(Suara.LEMBUT) else { s.nada(Suara.KETUK); dibuka = i } } } }
+    dibuka?.let { i -> PilihHari(i, { dibuka = null }) { dibuka = null; mulaiHari(it) } }
 }
 
 /** Kartu bergambar untuk memilih permainan. */
@@ -109,51 +75,6 @@ fun LayarBeranda(mulaiHari: (Int) -> Unit, mulaiBebas: (String, List<Babak>, Lay
 fun KartuMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = Timbul(tekan, modifier, sudut = 18.dp) {
     Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth().padding(6.dp)); Box(Modifier.height(58.dp), Alignment.Center) { Teks(nama, if (nama.length > 14) 18 else 20, tebal = true, rata = TextAlign.Center) } }
 }
-@Composable
-private fun KartuPantai(tekan: () -> Unit) { val k = LokalKemajuan.current; val hp = LokalUkuran.current == Ukuran.HP
-    Timbul(tekan, Modifier.fillMaxWidth().height(if (hp) 150.dp else 190.dp), sudut = 22.dp, ket = "Pantaiku") { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) { Tempat("pantai", Modifier.fillMaxSize(), Alignment.Center)
-        Row(Modifier.align(Alignment.BottomEnd).padding(end = if (hp) 12.dp else 40.dp, bottom = 10.dp), Arrangement.spacedBy(if (hp) 6.dp else 18.dp), Alignment.Bottom) { k.milik.takeLast(if (hp) 2 else 5).forEach { Lukisan(it.gambar, Modifier.size(if (hp) 62.dp else 104.dp)) } }
-        Column(Modifier.align(Alignment.CenterStart).padding(start = if (hp) 14.dp else 28.dp).background(Color.White, RoundedCornerShape(16.dp)).padding(20.dp, 10.dp)) { Teks("Pantaiku", 28, tebal = true, warna = Warna.Gelap); Teks("${k.kartuHewan.size} dari ${Isi.hewan.size} hewan", 18, warna = Warna.Gelap) } } } }
-
-@Composable
-private fun HariIni(mulaiHari: (Int) -> Unit, mainLagi: () -> Unit, album: () -> Unit, kelas: () -> Unit, orangTua: () -> Unit) {
-    val k = LokalKemajuan.current; val s = LokalSuara.current; val u = LokalUkuran.current; val hp = u == Ukuran.HP
-    val n = k.hariBerikut; val tamat = n >= Isi.jumlahHari; val buka = k.terbuka(n)
-    val mi = minOf(n / 5, Isi.minggu.size - 1); val m = Isi.minggu[mi]
-    val salam = if (k.nama.isBlank()) "Halo!" else "Halo, ${k.nama.trim()}!"
-    Box(Modifier.fillMaxWidth().height(when (u) { Ukuran.LEBAR -> 540.dp; Ukuran.TEGAK -> 620.dp; Ukuran.HP -> 640.dp })) {
-        Tempat(m.tempat, Modifier.fillMaxSize(), Alignment.Center)
-        Lukisan(Gambar.anak(m.teman), if (hp) Modifier.align(Alignment.BottomCenter).height(260.dp) else Modifier.align(Alignment.BottomStart).padding(start = 40.dp).fillMaxHeight(if (u == Ukuran.LEBAR) .8f else .6f))
-        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(76.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            if (!hp) Lukisan("logo", Modifier.width(56.dp))
-            Box(Modifier.weight(1f)) { if (!hp) Teks("Ayo Berteman", 28, tebal = true, warna = Warna.Gelap) }
-            Row(Modifier.background(Color.White, RoundedCornerShape(14.dp)).height(56.dp).padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Ikon("star", 30.dp, null); Teks("${k.bintang}", 26, tebal = true, warna = Warna.Gelap) }
-            Timbul({ s.nada(Suara.KETUK); kelas() }, Modifier.height(61.dp), Color.White, Color(0xFF8FB3BD), 14.dp, ket = "Ganti kelas") { Teks("Kelas ${k.kelasPakai}", 20, Modifier.padding(horizontal = if (hp) 10.dp else 14.dp), tebal = true, warna = Warna.Gelap) }
-            Timbul({ s.nada(Suara.KETUK); album() }, Modifier.height(61.dp), Color.White, Color(0xFF8FB3BD), 14.dp, ket = "Album kartu dan stiker") {
-                Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("hewan_harimau", Modifier.size(40.dp)); if (!hp) Teks("Album", 20, tebal = true, warna = Warna.Gelap) }
-            }
-            TahanOrangTua(orangTua, !hp, putih = true)
-        }
-        val gelembung = if (hp) Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(16.dp, 84.dp, 16.dp, 0.dp).fillMaxWidth()
-            else Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 92.dp, end = if (u == Ukuran.LEBAR) 100.dp else 30.dp).width(if (u == Ukuran.LEBAR) 520.dp else 420.dp)
-        Column(gelembung.background(Color.White, RoundedCornerShape(24.dp)).padding(32.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
-            when {
-                tamat -> { Teks(salam, 22, warna = Warna.Gelap); Teks("Kamu sudah menyelesaikan 8 minggu!", 38, tebal = true, warna = Warna.Gelap); Teks("Pilih pulau mana saja di peta untuk main lagi.", 22, warna = Warna.Gelap) }
-                buka -> { Teks("$salam Hari ini kita belajar:", 22, warna = Warna.Gelap); Teks(m.skill, 48, tebal = true, warna = Warna.Gelap)
-                    Tombol("Main", { s.nada(Suara.KETUK); mulaiHari(n) }, if (hp) Modifier.fillMaxWidth() else Modifier.width(200.dp), utama = true, ikon = "play", ukuran = 30, tinggi = 84.dp) }
-                else -> { Teks("$salam Latihan hari ini selesai.", 22, warna = Warna.Gelap); Teks("Sampai besok, ya!", 44, tebal = true, warna = Warna.Gelap); Teks("Jangan lupa misi di sekolah: ${Rencana.misi(n - 1)}", 22, warna = Warna.Gelap)
-                    Tombol("Main lagi", { s.nada(Suara.KETUK); mainLagi() }, warna = Color(0xFFE6F1F3), tepi = Color(0xFFB9D0D5), tinta = Warna.Gelap) }
-            }
-            if (!tamat) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (h in 0..4) { val i = mi * 5 + h; val kini = i == n && buka
-                    Box(Modifier.size(46.dp).then(if (k.selesai.containsKey(i)) Modifier else if (kini) Modifier.border(4.dp, Warna.Merah, CircleShape) else Modifier.background(Color(0xFFE6F1F3), CircleShape)), Alignment.Center) {
-                        if (k.selesai.containsKey(i)) Ikon("star", 44.dp, null) else Teks("${h + 1}", 20, tebal = true, warna = if (kini) Warna.Merah else Color(0xFF46616A))
-                    } }
-            }
-        }
-    }
-}
-
 /** Delapan pulau berkelok, dihubungkan rute perahu. */
 @Composable
 private fun Peta(pilih: (Int) -> Unit) {

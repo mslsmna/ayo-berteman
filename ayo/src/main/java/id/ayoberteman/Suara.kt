@@ -4,32 +4,48 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.media.MediaPlayer
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaRecorder
+import android.media.PlaybackParams
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.Executors
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Memutar rekaman kalimat. Rekaman keluarga didahulukan, sisanya memakai rekaman bawaan di assets/suara. */
+/**
+ * Memutar rekaman kalimat. Rekaman keluarga didahulukan, sisanya memakai rekaman bawaan di assets/suara.
+ * Semua kalimat dalam satu giliran bicara disambung jadi satu aliran, jadi jedanya selalu sama dan tidak ada yang terpotong.
+ */
 class Suara(private val ctx: Context, private val k: Kemajuan) {
     private val utama = Handler(Looper.getMainLooper())
+    private val studio = Executors.newSingleThreadExecutor { Thread(it, "suara").apply { priority = Thread.MAX_PRIORITY } }
     private val folder = File(ctx.filesDir, "rekaman").apply { mkdirs() }
-    private var giliran = 0
-    private var pemutar: MediaPlayer? = null
+    @Volatile private var giliran = 0
     private var nadaHabis = 0L
     private var kini: List<String>? = null
     private var ulangNanti: List<String>? = null
     var bicara by mutableStateOf(false); private set
+    /** Kalimat yang sedang terdengar. Dipakai supaya mulut tokoh yang bicara ikut bergerak. */
+    var kalimat by mutableStateOf<String?>(null); private set
+    /** Bukaan mulut 0 sampai 1, mengikuti keras suara yang sedang keluar. */
+    @Volatile var mulut = 0f; private set
+    /** Berapa kali aliran suaranya sempat kosong. Hanya untuk uji. */
+    @Volatile var tersendat = 0; private set
     /** Naik tiap kali rekaman keluarga berubah, supaya daftarnya digambar ulang. */
     var versiRekaman by mutableIntStateOf(0); private set
     var sedangMerekam by mutableStateOf<String?>(null); private set
@@ -40,37 +56,103 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
     fun ucap(vararg teks: String) {
         val isi = teks.filter { it.isNotEmpty() }; if (isi.isEmpty()) return
         diam(); kini = isi; bicara = true
-        val nomor = giliran
-        utama.postDelayed({ putar(isi, 0, nomor) }, maxOf(0L, nadaHabis - SystemClock.uptimeMillis()))
+        val nomor = giliran; val tunggu = maxOf(0L, nadaHabis - SystemClock.uptimeMillis())
+        studio.execute { try { mainkan(isi, nomor, tunggu) } catch (e: Exception) {}; utama.post { if (nomor == giliran) { bicara = false; kini = null; kalimat = null; mulut = 0f } } }
     }
-    private fun putar(isi: List<String>, i: Int, nomor: Int) {
-        if (nomor != giliran) return
-        if (i >= isi.size) { bicara = false; kini = null; return }
-        fun lanjut() { utama.postDelayed({ putar(isi, i + 1, nomor) }, if (i + 1 < isi.size) JEDA_KALIMAT else 0L) }
-        val m = MediaPlayer(); pemutar = m
-        try {
-            m.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            val milik = berkas(isi[i])
-            if (milik.exists()) m.setDataSource(milik.path)
-            else ctx.assets.openFd("suara/${kunci(isi[i])}.mp3").use { m.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-            m.setOnPreparedListener {
-                if (nomor != giliran) { it.release(); return@setOnPreparedListener }
-                val laju = k.tempo / NORMAL
-                it.start()
-                if (!milik.exists() && laju !in 0.98f..1.02f) try { it.playbackParams = it.playbackParams.setSpeed(laju) } catch (e: Exception) {}
-            }
-            m.setOnCompletionListener { it.release(); if (pemutar === it) pemutar = null; if (nomor == giliran) lanjut() }
-            m.setOnErrorListener { it2, _, _ -> it2.release(); if (pemutar === it2) pemutar = null; if (nomor == giliran) lanjut(); true }
-            m.prepareAsync()
-        } catch (e: Exception) { m.release(); if (pemutar === m) pemutar = null; lanjut() }
-    }
-    fun diam() {
-        giliran++; bicara = false; kini = null; ulangNanti = null
-        pemutar?.let { try { it.release() } catch (e: Exception) {} }; pemutar = null
-    }
+    fun diam() { giliran++; bicara = false; kini = null; ulangNanti = null; kalimat = null; mulut = 0f }
     /** Aplikasi ditinggal di tengah kalimat: berhenti, lalu diulang waktu kembali. */
     fun tinggalkan() { val x = kini; berhentiRekam(); diam(); ulangNanti = x }
     fun kembali() { ulangNanti?.let { ucap(*it.toTypedArray()) } }
+
+    /* ---- aliran suara ---- */
+    /** Satu kalimat di dalam aliran: letaknya, dan keras suaranya tiap LANGKAH contoh. */
+    private class Bagian(val teks: String, val awal: Int, val panjang: Int, val keras: FloatArray)
+
+    private fun mainkan(isi: List<String>, nomor: Int, tunggu: Long) {
+        if (nomor != giliran) return
+        terdengar = null
+        val ukuran = maxOf(AudioTrack.getMinBufferSize(LAJU, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT), LAJU)
+        val t = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(LAJU).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(ukuran).setTransferMode(AudioTrack.MODE_STREAM).build()
+        try {
+            val laju = k.tempo / NORMAL
+            if (laju !in 0.98f..1.02f) try { t.playbackParams = PlaybackParams().setSpeed(laju).setPitch(1f) } catch (e: Exception) {}
+            val bagian = ArrayList<Bagian>(); var tertulis = 0; var mulai = false
+            fun tulis(pcm: ShortArray): Boolean {
+                var i = 0
+                while (i < pcm.size) {
+                    if (nomor != giliran) return false
+                    val n = t.write(pcm, i, min(LANGKAH, pcm.size - i)); if (n < 0) return false
+                    i += n; tertulis += n; ikuti(t, bagian, nomor)
+                    // Diputar setelah kalimat pertama siap, supaya awalnya tidak tersendat.
+                    if (!mulai && tertulis * 2 >= ukuran * 3 / 4) { t.play(); mulai = true }
+                }
+                return true
+            }
+            if (!tulis(ShortArray((LAJU * (AWAL + tunggu) / 1000).toInt()))) return
+            isi.forEach { x ->
+                val pcm = bunyi(x) ?: return@forEach
+                if (bagian.isNotEmpty() && !tulis(ShortArray(LAJU * JEDA_KALIMAT / 1000))) return
+                bagian += Bagian(x, tertulis, pcm.size, FloatArray(pcm.size / LANGKAH + 1) { n -> var puncak = 0; for (s in n * LANGKAH until min(pcm.size, (n + 1) * LANGKAH) step 8) puncak = maxOf(puncak, abs(pcm[s].toInt())); puncak / 32768f })
+                if (!tulis(pcm)) return
+            }
+            if (bagian.isEmpty() || !tulis(ShortArray(LAJU * EKOR / 1000))) return
+            if (!mulai) t.play(); t.stop()
+            val batas = SystemClock.uptimeMillis() + (ukuran / 2 * 1000L / LAJU / laju).toLong() + 1_500
+            while (nomor == giliran && t.playbackHeadPosition < tertulis && SystemClock.uptimeMillis() < batas) { ikuti(t, bagian, nomor); Thread.sleep(16) }
+            tersendat += t.underrunCount
+        } finally {
+            // Dipotong di tengah: volumenya diturunkan dulu supaya tidak berbunyi "tek".
+            if (nomor != giliran) for (v in floatArrayOf(.6f, .3f, .1f, 0f)) { t.setVolume(v); Thread.sleep(9) }
+            try { t.pause(); t.flush() } catch (e: Exception) {}
+            t.release()
+        }
+    }
+    private fun ikuti(t: AudioTrack, bagian: List<Bagian>, nomor: Int) {
+        val kepala = t.playbackHeadPosition; val b = bagian.lastOrNull { kepala >= it.awal }
+        val x = if (b != null && kepala < b.awal + b.panjang) b else null
+        if (nomor != giliran) return
+        mulut = if (x == null) 0f else min(1f, x.keras[min(x.keras.lastIndex, (kepala - x.awal) / LANGKAH)] * 1.9f)
+        if (x?.teks != terdengar) { terdengar = x?.teks; val y = terdengar; utama.post { if (nomor == giliran) kalimat = y } }
+    }
+    private var terdengar: String? = null
+
+    private val simpanan = object : LruCache<String, ShortArray>(6 * 1024) { override fun sizeOf(k: String, v: ShortArray) = v.size / 512 + 1 }
+    /** Isi rekaman satu kalimat, sudah dibersihkan dari diam di kedua ujungnya. Null kalau tidak ada. */
+    private fun bunyi(teks: String): ShortArray? {
+        val milik = berkas(teks); val nama = if (milik.exists()) milik.path + milik.lastModified() else kunci(teks)
+        simpanan.get(nama)?.let { return it }
+        val pcm = try { if (milik.exists()) dekode { it.setDataSource(milik.path) } else ctx.assets.openFd("suara/${kunci(teks)}.mp3").use { f -> dekode { it.setDataSource(f.fileDescriptor, f.startOffset, f.length) } } } catch (e: Exception) { return null }
+        var a = 0; var z = pcm.size; while (a < z && abs(pcm[a].toInt()) < 130) a++; while (z > a && abs(pcm[z - 1].toInt()) < 130) z--
+        if (z - a < LAJU / 20) return null
+        a = maxOf(0, a - LAJU / 100); z = min(pcm.size, z + LAJU / 50); val r = pcm.copyOfRange(a, z); val f = min(LAJU / 200, r.size / 2)
+        for (i in 0 until f) { r[i] = (r[i] * i / f).toShort(); r[r.size - 1 - i] = (r[r.size - 1 - i] * i / f).toShort() }
+        simpanan.put(nama, r); return r
+    }
+    private fun dekode(buka: (MediaExtractor) -> Unit): ShortArray {
+        val e = MediaExtractor(); val isi = ByteArrayOutputStream(); var laju: Int; var kanal: Int
+        try {
+            buka(e); val nomor = (0 until e.trackCount).first { e.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/") }; val f = e.getTrackFormat(nomor); e.selectTrack(nomor)
+            laju = f.getInteger(MediaFormat.KEY_SAMPLE_RATE); kanal = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val c = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!)
+            try {
+                c.configure(f, null, null, 0); c.start(); val info = MediaCodec.BufferInfo(); var masuk = false; val batas = SystemClock.uptimeMillis() + 8_000
+                while (SystemClock.uptimeMillis() < batas) {
+                    if (!masuk) { val i = c.dequeueInputBuffer(2_000); if (i >= 0) { val n = e.readSampleData(c.getInputBuffer(i)!!, 0)
+                        if (n < 0) { c.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); masuk = true } else { c.queueInputBuffer(i, 0, n, e.sampleTime, 0); e.advance() } } }
+                    val o = c.dequeueOutputBuffer(info, 2_000)
+                    if (o >= 0) { val b = c.getOutputBuffer(o)!!; val x = ByteArray(info.size); b.position(info.offset); b.get(x); isi.write(x); c.releaseOutputBuffer(o, false); if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break }
+                    else if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { laju = c.outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE); kanal = c.outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT) }
+                }
+            } finally { c.release() }
+        } finally { e.release() }
+        val x = isi.toByteArray(); val n = x.size / 2 / kanal
+        val satu = ShortArray(n) { i -> var j = 0; for (q in 0 until kanal) { val p = (i * kanal + q) * 2; j += (x[p + 1].toInt() shl 8) or (x[p].toInt() and 255) }; (j / kanal).toShort() }
+        if (laju == LAJU) return satu
+        return ShortArray((n.toLong() * LAJU / laju).toInt()) { i -> val p = i.toDouble() * laju / LAJU; val a = p.toInt().coerceAtMost(n - 1); val b = min(a + 1, n - 1); (satu[a] + (satu[b] - satu[a]) * (p - a)).toInt().toShort() }
+    }
 
     /* ---- bunyi kecil ---- */
     fun nada(n: IntArray) {
@@ -120,8 +202,12 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
 
     companion object {
         const val NORMAL = 0.9f
-        private const val JEDA_KALIMAT = 380L
+        /** Diam di awal supaya pengeras suara sempat menyala, di antara kalimat, dan di akhir. Dalam milidetik. */
+        private const val AWAL = 80L
+        private const val JEDA_KALIMAT = 340
+        private const val EKOR = 60
         private const val LAJU = 44100
+        private const val LANGKAH = 1024
         val BENAR = intArrayOf(660, 880, 1175); val LEMBUT = intArrayOf(392, 330); val KETUK = intArrayOf(520); val MENANG = intArrayOf(523, 659, 784, 1047)
         /** Nama berkas rekaman dari teksnya. Harus sama dengan key() di versi web. */
         fun kunci(t: String): String { var h = 5381; for (c in t) h = (h * 33) xor c.code; return "r" + h.toUInt().toString(36) }
