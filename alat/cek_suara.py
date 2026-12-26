@@ -10,11 +10,11 @@ def kunci(t):
         if not h: return 'r'+s
 I=json.load(open(A+'assets/isi.json'));P=set();F={k:v['name'] for k,v in I['F'].items()}
 for c in I['STORIES'].values():
-    P.add('Misi di sekolah: '+c['mission']);P.add(c['mission'])
+    P|={('Misi di rumah: ' if 'tebak-tebakan ini' in c['mission'] else 'Misi di sekolah: ')+c['mission'],c['mission']}
     for a in c['steps']: P|={a['narr'],a['line'],a['q']}|{x for o in a['opts'] for x in (o[0],o[2])}
 for i,w in enumerate(I['WEEKS']):
     P|={k[0] for k in w['kind']}|{' '.join(b) for b in w['build']}|{x for r in w['role'] for x in r}|{w['weekMission'],'Misi di sekolah: '+w['weekMission'],f"Minggu {i+1}. Minggu ini kita belajar: {w['skill']}.",f"Minggu ini selesai! Kamu dapat stiker {w['sticker'][1]}, dan {F[w['f']]} jadi temanmu."}
-P|={x[1] for x in I.get('TAMU',[])}|set(I.get('UCAPAN',{}).values())|{t for g in I.get('TANGGA',[]) for t in g}|{x for _,n,_ in I.get('MAKANAN',[]) for x in (n+'.',f'Aku suka {n[0].lower()+n[1:]}!')}
+P|={x[1] for x in I.get('TAMU',[])}|set(I.get('UCAPAN',{}).values())|{x for i,g in enumerate(I.get('TANGGA',[])) for t in g for x in (t,('Misi di rumah: ' if i==0 else 'Misi di sekolah: ')+t)}|{x for _,n,_ in I.get('MAKANAN',[]) for x in (n+'.',f'Aku suka {n[0].lower()+n[1:]}!')}
 for n in F.values(): P|={f'Gimana perasaan {n}?'}|{f'Betul! {n} lagi {m}.' for m in ('senang','sedih','marah','takut')}
 kode=''.join(open(A+'java/id/ayoberteman/'+f).read() for f in os.listdir(A+'java/id/ayoberteman'))
 for m in re.finditer(r'(?:s\.ucap|UcapSaatMuncul)\(',kode):

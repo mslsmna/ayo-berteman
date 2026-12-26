@@ -58,7 +58,7 @@ fun MainLari(berdua: Boolean, terjeda: Boolean, lanjut: () -> Unit) {
     when (fase) {
         Fase.PILIH -> PilihHewan(if (berdua) "Biru, pilih hewanmu!" else "Pilih hewanmu!", true, if (berdua) "Sudah" else "Lari!", warna = if (berdua) BIRU else Warna.Merah, ucapan = if (berdua) "Biru, pilih hewanmu!" else "Pilih hewanmu!") { k.pilihHewan(it); fase = if (berdua) Fase.PILIH2 else Fase.SIAP }
         Fase.PILIH2 -> key(2) { PilihHewan("Merah, pilih hewanmu!", true, "Balapan!", awal = k.pemain.first { it != k.hewanPilih }, ucapan = "Merah, pilih hewanmu!", bawah = { Tombol("Nggak ada lawan, lanjut aja", { s.diam(); lanjut() }, warna = Color.White, ukuran = 18, tinggi = 50.dp) }) { kedua = it; ronde++; fase = Fase.SIAP } }
-        else -> Box(Modifier.fillMaxSize()) {
+        else -> Box(Modifier.fillMaxSize().background(SUASANA[(main[0].tingkat - 1) / 2 % SUASANA.size].tanah)) {
             Arena(main, bekal, fase, terjeda, { fase = Fase.LARI }) { if (main.any { it.tertangkap }) { gagal++; fase = Fase.KENA } else { if (!berdua) { k.selesaiLari(main[0].bintang, bekal.take(main[0].barang)); gagal = 0 }; fase = Fase.MENANG } }
             if (fase == Fase.KENA) Tertangkap(k.hewanPilih) { ronde++; fase = Fase.SIAP }
             if (fase == Fase.MENANG) if (berdua) Juara(main, { ronde++; fase = Fase.SIAP }, lanjut) else Lolos(main[0], bekal, { ronde++; fase = Fase.SIAP }, { ronde++; fase = Fase.PILIH }, lanjut)
@@ -87,7 +87,7 @@ private fun Arena(main: List<Lari>, bekal: List<String>, fase: Fase, terjeda: Bo
                 guncang[i] = (guncang[i] - d * 3).coerceAtLeast(0f); rata[i] = (rata[i] - d * 6).coerceAtLeast(0f); val it2 = p.iterator(); while (it2.hasNext()) { val r = it2.next(); r.umur -= d; r.vy -= 2400 * d; r.x += (r.vx - x.laju * if (fase == Fase.LARI) .6f else 0f) * d; r.y += r.vy * d; if (r.umur <= 0) it2.remove() } }
             if (barang.intValue != main[0].barang) barang.intValue = main[0].barang; if (bintang.intValue != main[0].bintang) bintang.intValue = main[0].bintang; tik.longValue = t
             if (fase == Fase.LARI && !habis && main.any { it.sampai || it.tertangkap }) { habis = true; b.main(if (main.any { it.tertangkap }) "tangkap" else "menang"); akhir.value() } } }
-    Box(Modifier.fillMaxSize().semantics { contentDescription = "Arena lari" }.pointerInput(main) { val jari = HashMap<PointerId, Int>()
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).semantics { contentDescription = "Arena lari" }.pointerInput(main) { val jari = HashMap<PointerId, Int>()
         awaitEachGesture { do { val e = awaitPointerEvent(); e.changes.forEach { c -> if (c.changedToDown()) { val i = if (dua && c.position.x > size.width / 2) 1 else 0; jari[c.id] = i; main[i].tekan(); c.consume() } else if (c.changedToUp()) { jari.remove(c.id)?.let { main[it].lepas() }; c.consume() } } } while (e.changes.any { it.pressed }); jari.clear(); main.forEach { it.lepas() } } }) {
         Canvas(Modifier.fillMaxSize()) { val t = tik.longValue / 1e9f; val tinggi = size.height / main.size
             main.forEachIndexed { i, x -> clipRect(0f, tinggi * i, size.width, tinggi * (i + 1)) { translate(0f, tinggi * i) { lintasan(x, g, i, tinggi, t, percik[i], guncang[i], rata[i], dua) } }; if (i > 0) drawRect(Color.White, Offset(0f, tinggi * i - 4), Size(size.width, 8f)) } }
@@ -106,12 +106,12 @@ private fun acak(n: Int, i: Int) = ((n * 7349 + i * 1913) and 1023) / 1023f
 
 private fun DrawScope.lintasan(x: Lari, g: Pentas, nomor: Int, tinggi: Float, t: Float, percik: List<Percik>, guncang: Float, rata: Float, dua: Boolean) {
     // Satuan lintasan ke piksel. Di layar tegak dunianya diperkecil supaya rintangan tetap kelihatan dari jauh.
-    val u = min(tinggi / 1000f, size.width / 1450f); val lebar = size.width / u; val tanahY = tinggi * if (tinggi > size.width * .8f) .72f else .8f; val aku = lebar * .27f; val w = SUASANA[(x.tingkat - 1) / 2 % SUASANA.size]; val geserX = sin(t * 70) * guncang * 13 * u
+    val u = min(tinggi / 1000f, size.width / if (tinggi > size.width) 1250f else 1450f); val lebar = size.width / u; val tanahY = tinggi * if (tinggi > size.width * .8f) .72f else .8f; val aku = lebar * .27f; val w = SUASANA[(x.tingkat - 1) / 2 % SUASANA.size]; val geserX = sin(t * 70) * guncang * 13 * u
     fun px(d: Float) = (d - x.jarak + aku) * u + geserX
     fun py(y: Float) = tanahY - y * u
     // langit dan bukit
-    val tj = tanahY * 1.06f; val lj = tj * g.jauh.width / g.jauh.height; val o = x.jarak * u * .1f; var n = floor(o / lj).toInt(); drawRect(Color(0xFFCFE9EE), size = Size(size.width, tinggi))
-    while (n * lj - o < size.width) { val kiri = n * lj - o; val cermin = n % 2 != 0; scale(if (cermin) -1f else 1f, 1f, Offset(kiri + lj / 2, 0f)) { drawImage(g.jauh, dstOffset = IntOffset(kiri.roundToInt(), 0), dstSize = IntSize(lj.roundToInt() + 1, tj.roundToInt())) }; n++ }
+    val lj = maxOf(tanahY * 1.06f * g.jauh.width / g.jauh.height, size.width * 1.2f); val tj = lj * g.jauh.height / g.jauh.width; val aj = tanahY * 1.06f - tj; val o = x.jarak * u * .1f; var n = floor(o / lj).toInt(); drawRect(Color(0xFFCFE9EE), size = Size(size.width, tinggi))
+    while (n * lj - o < size.width) { val kiri = n * lj - o; val cermin = n % 2 != 0; scale(if (cermin) -1f else 1f, 1f, Offset(kiri + lj / 2, 0f)) { drawImage(g.jauh, dstOffset = IntOffset(kiri.roundToInt(), aj.roundToInt()), dstSize = IntSize(lj.roundToInt() + 1, tj.roundToInt())) }; n++ }
     // pohon di kejauhan, bergeser setengah kecepatan tanahnya
     val o2 = x.jarak * .5f; for (i in floor((o2 - 300) / 520f).toInt()..((o2 + lebar + 300) / 520f).toInt()) { val a = acak(i, 1); val xx = (i * 520 + a * 260 - o2) * u; val b = (.75f + acak(i, 2) * .5f) * u; pohon(xx, tanahY + 6 * u, b, w.daun, w.palem && acak(i, 3) > .35f) }
     if (w.gelap > 0) drawRect(Color(0xFF10234A), size = Size(size.width, tanahY), alpha = w.gelap)

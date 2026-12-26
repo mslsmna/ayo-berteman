@@ -135,6 +135,8 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
         for (i in 0 until f) { r[i] = (r[i] * i / f).toShort(); r[r.size - 1 - i] = (r[r.size - 1 - i] * i / f).toShort() }
         simpanan.put(nama, r); return r
     }
+    /** Isi satu berkas bunyi utuh, untuk dicampur dengan bunyi lain. Kosong kalau gagal dibaca. */
+    fun muatPcm(aset: String): ShortArray = try { ctx.assets.openFd(aset).use { f -> dekode { it.setDataSource(f.fileDescriptor, f.startOffset, f.length) } } } catch (e: Exception) { ShortArray(0) }
     private fun dekode(buka: (MediaExtractor) -> Unit): ShortArray {
         val e = MediaExtractor(); val isi = ByteArrayOutputStream(); var laju: Int; var kanal: Int
         try {

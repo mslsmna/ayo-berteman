@@ -71,7 +71,7 @@ import kotlinx.coroutines.delay
 
 private const val PUJIAN = "Bagus sekali! Itu cara yang ramah."
 private const val UCAPKAN = "Sekarang coba ucapkan keras-keras."
-private const val SERU = "Haha, seru! Coba ceritakan ke temanmu."
+private const val SERU = "Haha, seru! Coba kasih ke orang di rumah."
 private const val BERANI = "Hebat, kamu berani!"
 
 @Composable
@@ -119,6 +119,7 @@ fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, lagi: (String, List<Babak>)
                     Babak.Menggambar -> Menggambar(::lanjut)
                     is Babak.Pamit -> Pamit(b.tamu, keluar)
                     is Babak.Mukbang -> MainMukbang(b.gambar, terjeda, ::lanjut)
+                    Babak.Konser -> MainKonser(terjeda, ::lanjut)
                     is Babak.Lari -> MainLari(b.berdua, terjeda, ::lanjut)
                     is Babak.Tamat -> Tamat(l.hari, l.babak, lagi, keluar)
                 }
@@ -210,11 +211,11 @@ private fun TanyaMisi(hari: Int, bintang: () -> Unit, lanjut: () -> Unit) {
 
 /** Tamunya pulang, dan besok yang datang teman lain. */
 @Composable
-private fun Pamit(t: Tamu, keluar: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val misi = if (t.jenis == "cerita") Isi.cerita.getValue(t.isi).misi else ""
-    LaunchedEffect(Unit) { k.tamuPulang(); s.nada(Suara.MENANG); if (misi.isEmpty()) s.ucap(PAMIT) else s.ucap("Misi di sekolah: $misi", PAMIT) }
+private fun Pamit(t: Tamu, keluar: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val misi = if (t.jenis == "cerita") Isi.cerita.getValue(t.isi).misi else ""; val tempat = if (t.isi.startsWith("t_")) "Misi di rumah" else "Misi di sekolah"
+    LaunchedEffect(Unit) { k.tamuPulang(); s.nada(Suara.MENANG); if (misi.isEmpty()) s.ucap(PAMIT) else s.ucap("$tempat: $misi", PAMIT) }
     Buku("taman", Gambar.anak(t.teman, "happy"), naik = true) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(3) { Ikon("star", 60.dp, null) } }
-        if (misi.isNotEmpty()) { Teks("Misi di sekolah:", 20); Teks(misi, 30, tebal = true) }; Teks(PAMIT, if (misi.isEmpty()) 34 else 22, tebal = misi.isEmpty())
+        if (misi.isNotEmpty()) { Teks("$tempat:", 20); Teks(misi, 30, tebal = true) }; Teks(PAMIT, if (misi.isEmpty()) 34 else 22, tebal = misi.isEmpty())
         Tombol("Selesai", { s.nada(Suara.KETUK); keluar() }, utama = true) } }
 private const val PAMIT = "Makasih sudah main! Besok ada tamu baru."
 

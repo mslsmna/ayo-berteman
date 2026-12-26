@@ -39,7 +39,7 @@ class JalanTest {
     private fun geserTurun() { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 3 / 4, hp.displayWidth * 3 / 4, hp.displayHeight / 2, 90); SystemClock.sleep(600) }
     private fun naik() { SystemClock.sleep(700) }
     /** Berjalan di pulau sampai tempatnya kelihatan, lalu diketuk. Arah kanan dulu, baru kembali ke kiri. */
-    private fun keTempat(nama: String) { val w = hp.displayWidth; val y = hp.displayHeight * 45 / 100
+    private fun keTempat(nama: String) { val w = hp.displayWidth; val y = hp.displayHeight * 68 / 100
         for (i in 0 until 26) { val o = cari(By.desc(nama)); val b = try { o?.visibleBounds } catch (e: StaleObjectException) { null }
             if (b != null && b.width() > w / 10 && b.centerX() in w / 12..w * 11 / 12) { hp.click(b.centerX(), b.centerY()); SystemClock.sleep(1100); return }
             if (i < 9) hp.swipe(w * 4 / 5, y, w / 4, y, 25) else hp.swipe(w / 4, y, w * 4 / 5, y, 25); SystemClock.sleep(900) }
@@ -85,6 +85,7 @@ class JalanTest {
         assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
         tekan("Selesai"); SystemClock.sleep(5000); potret("beranda-besok"); assertTrue("$baru disapa di pulau", ada(baru)); assertTrue(ada("Main lagi?"))
     }
+    @Test fun konser() { mainkan("Taman bermain", "Bikin lagu"); SystemClock.sleep(2500); potret("konser"); segar(); hp.findObjects(By.descContains(": ")).take(4).forEach { it.click(); SystemClock.sleep(300) }; SystemClock.sleep(1500); potret("konser-main"); tekan("Kejutan", false); SystemClock.sleep(900); assertTrue(cari(By.descContains(", main")) != null); tekan("Selesai", false) }
     /** Kejaran buaya yang gagal, balapan berdua, menggambar makanan, dan membuka hewan. */
     @Test fun mainBaru() {
         mainkan("Taman bermain", "Lari, ada buaya!"); tekan("Lari!", false); for (i in 0 until 120) { if (ada("Kena!")) break; if (i == 9) potret("lari-hampir"); SystemClock.sleep(900) }; tunggu(By.text("Kena!")); SystemClock.sleep(800); potret("lari-kena"); tekan("Lari lagi!", false); SystemClock.sleep(1500); potret("lari-siap"); hp.pressBack(); SystemClock.sleep(900); naik()
@@ -104,7 +105,7 @@ class JalanTest {
         hp.swipe(w / 6, h / 3, w / 2, h / 2, 20); hp.swipe(w / 2, h / 3, w / 6, h / 2, 20); potret("gambar"); tekan("Selesai", false); potret("gambar-selesai"); tekanKet("Kembali"); naik()
         mainkan("Tenda cerita", "Napas tenang"); tekan("Mulai", false); SystemClock.sleep(2600); potret("napas"); tekanKet("Kembali"); naik()
         val o = tunggu(By.desc("Untuk orang tua, tahan dua detik")); hp.swipe(o.visibleCenter.x, o.visibleCenter.y, o.visibleCenter.x, o.visibleCenter.y, 450); SystemClock.sleep(900)
-        potret("orangtua"); tunggu(By.textContains("Pembaruan aplikasi"))
+        potret("orangtua"); tunggu(By.textContains("Pembaruan aplikasi"), 60_000, true)
         tunggu(By.text(Pattern.compile("Pengaturan|Kecepatan suara|Coba suara")), 60_000, true); potret("orangtua-pengaturan"); tunggu(By.text(Pattern.compile("Rekam suara keluarga|Umum")), 60_000, true); geserTurun(); tekan("Umum"); potret("orangtua-rekam")
         val t = app.kemajuan.cadangan(); alat.runOnMainSync { app.kemajuan.hapusSemua(); assertTrue(app.kemajuan.pulihkan(t)) }; assertEquals(12, app.kemajuan.selesai.size); assertEquals(148, app.kemajuan.bintang)
         // batas waktu dan istirahat
