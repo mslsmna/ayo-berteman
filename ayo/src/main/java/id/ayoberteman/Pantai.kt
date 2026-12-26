@@ -82,7 +82,8 @@ private val BESAR = setOf("istana", "sepeda", "pelangi", "tenda", "payung", "ben
 fun LayarPantai(tombol: String, baru: String? = null, keluar: () -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val hp = LokalUkuran.current == Ukuran.HP
     val semua = k.milik.map { it.id to "benda_${it.id}" } + k.temanPantai.map { "t_$it" to Gambar.anak(it) }; val ditaruh = semua.filter { k.letak.containsKey(it.first) }; val sisa = semua.filter { !k.letak.containsKey(it.first) }
-    fun taruh(id: String) { s.nada(Suara.BENAR); k.taruh(id, Offset(.25f + Random.nextFloat() * .5f, .62f + Random.nextFloat() * .24f)) }
+    fun taruh(id: String) { s.nada(Suara.BENAR); // Dicari tempat yang paling lapang, supaya tidak bertumpuk.
+        k.taruh(id, List(24) { Offset(.1f + Random.nextFloat() * .8f, .6f + Random.nextFloat() * .32f) }.maxBy { o -> k.letak.values.minOfOrNull { (it - o).getDistance() } ?: Random.nextFloat() }) }
     UcapSaatMuncul(Unit, "Ini pantaimu. Taruh bendanya di mana saja."); LaunchedEffect(Unit) { if (baru != null && !k.letak.containsKey(baru)) { delay(500); taruh(baru) } }
     Column(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) { val dasar = if (hp) 84.dp else 132.dp; Tempat("pantai", Modifier.fillMaxSize(), Alignment.BottomCenter)

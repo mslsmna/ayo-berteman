@@ -75,10 +75,10 @@ class JalanTest {
     @Test fun layarLain() {
         alat.runOnMainSync { for (i in 0..11) app.kemajuan.tandaiSelesai(i); app.kemajuan.bukaSekarang(12); app.kemajuan.aturNama("Ari"); repeat(148) { app.kemajuan.tambahBintang() } }
         potret("beranda-minggu3"); tunggu(By.text("Peta 8 minggu"), 60_000, true); geserTurun(); potret("peta"); repeat(4) { geserTurun() }; potret("peta-bawah"); naik()
-        tekanKet("Album stiker dan teman"); potret("album"); hp.pressBack(); SystemClock.sleep(700)
-        tekan("Cerita"); potret("pustaka"); tekanKet("Kembali")
+        tekanKet("Album stiker dan teman"); potret("album"); hp.pressBack(); SystemClock.sleep(700); naik()
+        tekan("Cerita"); potret("pustaka"); tekanKet("Kembali"); naik()
         tekan("Gambar buat teman"); val w = hp.displayWidth; val h = hp.displayHeight
-        hp.swipe(w / 6, h / 3, w / 2, h / 2, 20); hp.swipe(w / 2, h / 3, w / 6, h / 2, 20); potret("gambar"); tekan("Selesai", false); potret("gambar-selesai"); tekanKet("Kembali")
+        hp.swipe(w / 6, h / 3, w / 2, h / 2, 20); hp.swipe(w / 2, h / 3, w / 6, h / 2, 20); potret("gambar"); tekan("Selesai", false); potret("gambar-selesai"); tekanKet("Kembali"); naik()
         tekan("Napas tenang"); tekan("Mulai", false); SystemClock.sleep(2600); potret("napas"); tekanKet("Kembali"); naik()
         val o = tunggu(By.desc("Untuk orang tua, tahan dua detik")); hp.swipe(o.visibleCenter.x, o.visibleCenter.y, o.visibleCenter.x, o.visibleCenter.y, 450); SystemClock.sleep(900)
         potret("orangtua"); tunggu(By.textContains("Pembaruan aplikasi"))

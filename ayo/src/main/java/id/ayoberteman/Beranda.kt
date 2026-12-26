@@ -106,7 +106,7 @@ fun LayarBeranda(mulaiHari: (Int) -> Unit, mulaiBebas: (String, List<Babak>, Lay
 /** Kartu bergambar untuk memilih permainan. */
 @Composable
 fun KartuMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = Timbul(tekan, modifier, sudut = 18.dp) {
-    Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth().padding(6.dp)); Box(Modifier.height(50.dp), Alignment.Center) { Teks(nama, 20, tebal = true, rata = TextAlign.Center) } }
+    Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth().padding(6.dp)); Box(Modifier.height(58.dp), Alignment.Center) { Teks(nama, if (nama.length > 14) 18 else 20, tebal = true, rata = TextAlign.Center) } }
 }
 @Composable
 private fun KartuPantai(tekan: () -> Unit) { val k = LokalKemajuan.current; val hp = LokalUkuran.current == Ukuran.HP
