@@ -22,6 +22,9 @@ fun koma(v: Double): String { val r = (v * 10).roundToInt() / 10.0; return (if (
 fun ribuan(n: Int): String = (if (n < 0) "-" else "") + abs(n).toString().reversed().chunked(3).joinToString(".").reversed()
 fun rupiah(n: Int) = "Rp" + ribuan(n)
 
+/** "06.30" menjadi 6,5. */
+fun jamAngka(t: String) = t.split('.', ':').let { it[0].toFloat() + it[1].toFloat() / 60 }
+
 /** Langkah latihan di penghitung waktu. */
 class Langkah(val judul: String, val ket: String, val detik: Int, val istirahat: Boolean = false)
 class Titik(val minggu: Int, val kg: Double)
