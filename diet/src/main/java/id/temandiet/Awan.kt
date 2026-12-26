@@ -25,7 +25,9 @@ object Awan {
     fun pilih(ctx: Context, u: Uri, isi: String) { try { ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (e: SecurityException) { }; simpanan(ctx).edit().putString("berkas", u.toString()).apply(); aktif = true; tulis(ctx, isi) }
     fun matikan(ctx: Context) { simpanan(ctx).edit().remove("berkas").remove("kapan").apply(); aktif = false; keadaan = "" }
     /** Ditulis beberapa detik setelah perubahan terakhir, supaya satu rangkaian ketukan jadi satu kali unggah. */
-    fun berubah(ctx: Context, isi: () -> String) { if (!aktif) return; tunda?.let { utama.removeCallbacks(it) }; tunda = Runnable { tulis(ctx, isi()) }.also { utama.postDelayed(it, 6_000) } }
+    fun berubah(ctx: Context, isi: () -> String) { if (!aktif) return; tunda?.let { utama.removeCallbacks(it) }; tunda = Runnable { tunda = null; tulis(ctx, isi()) }.also { utama.postDelayed(it, 6_000) } }
+    /** Aplikasi ditinggal: yang masih menunggu langsung ditulis. */
+    fun tuntaskan() { tunda?.let { utama.removeCallbacks(it); it.run() } }
     fun tulis(ctx: Context, isi: String) { val u = tujuan(ctx) ?: return
         kerja.execute { val hasil = try { ctx.contentResolver.openOutputStream(u, "wt")!!.use { it.write(isi.toByteArray()) }; LocalDateTime.now().let { "${it.dayOfMonth} ${it.toLocalDate().bulan}, ${"%02d.%02d".format(it.hour, it.minute)}" } } catch (e: Exception) { "gagal, buka lagi berkasnya" }
             utama.post { keadaan = hasil; simpanan(ctx).edit().putString("kapan", hasil).apply() } } }

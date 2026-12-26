@@ -100,7 +100,7 @@ class Warna(val gelap: Boolean) {
     val tinta = p(0xFF13242E, 0xFFE6EDEF); val redup = p(0xFF566D78, 0xFF93A9B4); val garis = p(0x1C13242E, 0x1FE6EDEF)
     val isi = p(0xFF2F6F88, 0xFF8FC3D6); val lampu = p(0xFFC03F2A, 0xFFF07F6A); val kuning = p(0xFF9A7212, 0xFFE9C46A)
     /** Manekin peraga: badan, sisi jauh, dan otot yang dilatih. */
-    val badan = p(0xFF3B5563, 0xFFD5E0E4); val jauh = p(0xFF8DA6B2, 0xFF7D95A2); val otot = p(0xFFE0A526, 0xFFE9C46A); val besi = p(0xFF13242E, 0xFFB9CBD3)
+    val badan = p(0xFF3B5563, 0xFFD5E0E4); val jauh = p(0xFF8DA6B2, 0xFF7D95A2); val otot = p(0xFFE0A526, 0xFFE9C46A); val besi = p(0xFF0E7C9B, 0xFF5E8FA6)
 }
 val LokalWarna = staticCompositionLocalOf { Warna(true) }
 val Instrumen = FontFamily(Font(R.font.instrument_biasa, FontWeight.Normal), Font(R.font.instrument_sedang, FontWeight.Medium), Font(R.font.instrument_tebal, FontWeight.SemiBold), Font(R.font.instrument_miring, FontWeight.Normal, FontStyle.Italic), Font(R.font.instrument_miring_tebal, FontWeight.SemiBold, FontStyle.Italic))

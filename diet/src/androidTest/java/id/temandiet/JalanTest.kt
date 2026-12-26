@@ -51,7 +51,7 @@ class JalanTest {
     /** Tombol di bilah bawah, bukan judul halaman dengan nama yang sama. */
     private fun tab(t: String) { segar(); val o = hp.findObjects(By.text(t)); (if (hp.displayWidth > hp.displayHeight) o.minBy { it.visibleCenter.x } else o.maxBy { it.visibleCenter.y }).click(); SystemClock.sleep(900) }
     /** Mengetik lewat papan ketik, seperti pemakai. */
-    private fun isi(label: String, t: String) { sentuh(By.desc(label)); hp.executeShellCommand("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL".repeat(12)); hp.executeShellCommand("input text $t"); SystemClock.sleep(900) }
+    private fun isi(label: String, t: String) { sentuh(By.desc(label)); hp.executeShellCommand("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL".repeat(12) + " KEYCODE_FORWARD_DEL".repeat(12)); hp.executeShellCommand("input text $t"); SystemClock.sleep(900) }
     private fun ada(t: String) = cari(By.textContains(t)) != null
     private fun ket(t: String, geser: Boolean = true) = sentuh(By.descContains(t), geser)
     private fun naik() { repeat(8) { hp.swipe(hp.displayWidth / 2, hp.displayHeight / 3, hp.displayWidth / 2, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }

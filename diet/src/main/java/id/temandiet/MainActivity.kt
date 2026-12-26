@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onStart() { super.onStart(); Pembaruan.layarTerbuka = true; Pembaruan.periksa(this); app.segarkanProgram() }
     // Penghitung latihan masih jalan: pembaruan ditunda sampai aplikasi ditinggal lagi.
-    override fun onStop() { super.onStop(); val latihan = app.milik?.penghitung?.jalan == true; Pembaruan.layarTerbuka = latihan; if (!latihan) Pembaruan.pasangKalauSiap(this) }
+    override fun onStop() { super.onStop(); Awan.tuntaskan(); val latihan = app.milik?.penghitung?.jalan == true; Pembaruan.layarTerbuka = latihan; if (!latihan) Pembaruan.pasangKalauSiap(this) }
 }
 
 /** Posisi di aplikasi: tab, halaman yang ditumpuk di atasnya, dan lembar dari bawah. */
@@ -98,7 +98,8 @@ class Arah(tab: String = "hari", sub: String = "menu", lembar: String = "", tump
     fun buka(halaman: String) { lembar = ""; tumpuk += halaman }
     fun kembali() { if (tumpuk.isNotEmpty()) tumpuk.removeAt(tumpuk.lastIndex) else tab = "hari" }
     fun bukaMakan(m: Milik, i: Int) { val t = maxOf(hariIni(), m.hitung.mulai); lembar = "makan:$t:$i" }
-    companion object { val Simpanan = listSaver<Arah, String>({ listOf(it.tab, it.sub, it.lembar) + it.tumpuk }) { Arah(it[0], it[1], it[2], it.drop(3)) } }
+    /** Angka 2 menandai susunan alamat. Posisi dari versi lama diabaikan, supaya tidak dibaca dengan arti yang salah. */
+    companion object { val Simpanan = listSaver<Arah, String>({ listOf("2", it.tab, it.sub, it.lembar) + it.tumpuk }) { if (it.size < 4 || it[0] != "2") Arah() else Arah(it[1], it[2], it[3], it.drop(4)) } }
 }
 val LokalArah = staticCompositionLocalOf<Arah> { error("Arah belum dipasang") }
 

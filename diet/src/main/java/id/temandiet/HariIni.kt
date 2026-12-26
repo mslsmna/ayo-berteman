@@ -78,7 +78,11 @@ fun PasangSurut(isi: List<Puncak>, pilih: Int, kini: Float?, modifier: Modifier 
         drawPath(jalur(true, 1f, 0f, terisi), w.b2); drawPath(jalur(true, .76f, 5.dp.toPx(), terisi), w.b3); drawPath(jalur(true, .48f, 11.dp.toPx(), terisi), w.b4)
         drawPath(jalur(false, 1f, 0f, terisi), w.isi, style = Stroke(2.dp.toPx()))
         for (j in listOf(6, 9, 12, 15, 18, 21)) if (j > a + .4f && j < b - .4f) { val t = tulis.measure("$j", kecil); drawText(t, topLeft = Offset(x(j.toFloat()) - t.size.width / 2, size.height - 21.dp.toPx())) }
-        if (kini != null && kini > a && kini < b) { val k = x(kini); drawLine(w.lampu, Offset(k, 9.dp.toPx()), Offset(k, dasar), 1.5.dp.toPx()); val s = 5.dp.toPx(); drawPath(Path().apply { moveTo(k - s, 2.dp.toPx()); lineTo(k + s, 2.dp.toPx()); lineTo(k, 2.dp.toPx() + s * 1.5f); close() }, w.lampu) }
+        if (kini != null && kini > a && kini < b) { val k = x(kini)
+            // Garisnya berhenti di sekitar angka, supaya kkal-nya tetap terbaca.
+            val sela = isi.indices.map { i -> val px = x(isi[i].jam); val besar = i == pilih; val lebar = (if (besar) 24 else 20).dp.toPx(); val bawah = y(px, penuh) - (if (besar) 18 else 11).dp.toPx(); if (abs(px - k) < lebar) bawah - (if (besar) 28 else 24).dp.toPx() to bawah else 0f to 0f }.filter { it.second > 0 }.sortedBy { it.first }
+            var dari = 9.dp.toPx(); (sela + (dasar to dasar)).forEach { (p, q) -> if (p > dari) drawLine(w.lampu, Offset(k, dari), Offset(k, minOf(p, dasar)), 1.5.dp.toPx()); dari = maxOf(dari, q) }
+            val s = 5.dp.toPx(); drawPath(Path().apply { moveTo(k - s, 2.dp.toPx()); lineTo(k + s, 2.dp.toPx()); lineTo(k, 2.dp.toPx() + s * 1.5f); close() }, w.lampu) }
         isi.forEachIndexed { i, m -> val px = x(m.jam); val py = y(px, penuh); val dekat = (1 - abs(sorot - i)).coerceIn(0f, 1f); val t = tulis.measure("${tinggi[i].value.toInt()}", if (i == pilih) dugaBesar else duga)
             drawText(t, topLeft = Offset((px - t.size.width / 2).coerceIn(4f, size.width - t.size.width - 4), py - (13 + 7 * dekat).dp.toPx() - t.size.height))
             val r = (5 + 6 * dekat).dp.toPx(); drawCircle(w.latar, r, Offset(px, py)); drawCircle(if (dekat > .5f) w.tinta else if (m.sudah) w.isi else w.b5, r - .9.dp.toPx(), Offset(px, py), style = Stroke(1.8.dp.toPx())); val dalam = if (m.sudah) maxOf(.55f, dekat * .55f) else dekat * .46f; if (dalam > 0) drawCircle(if (m.sudah) w.isi else w.tinta, r * dalam + if (m.sudah && dekat < .5f) 2.dp.toPx() else 0f, Offset(px, py)) }
