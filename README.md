@@ -2,7 +2,7 @@
 
 Dua aplikasi Android yang memperbarui dirinya sendiri. Keduanya ditulis dengan Kotlin dan Jetpack Compose, tanpa WebView.
 
-- **Ayo Berteman** (`ayo/`): latihan 8 minggu buat anak SD kelas awal untuk ngobrol dan berteman. Semua cerita, gambar, dan suara ada di dalam aplikasi, jadi bisa dipakai tanpa internet.
+- **Ayo Berteman** (`ayo/`): latihan 8 minggu buat anak SD kelas awal untuk ngobrol dan berteman, sekitar 5 menit sehari dengan permainan yang berganti tiap hari. Semua cerita, gambar, dan suara ada di dalam aplikasi, jadi bisa dipakai tanpa internet.
 - **Teman Diet** (`diet/`): menu, belanja, latihan, dan catatan berat. Programnya milik pribadi, jadi disimpan terkunci di `diet/src/main/assets/program.kunci` dan baru terbuka setelah kodenya dimasukkan di HP.
 
 ## Cara pembaruannya bekerja

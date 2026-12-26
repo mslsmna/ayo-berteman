@@ -11,6 +11,8 @@ class Adegan(val suasana: String, val narasi: String, val ucapan: String, val ta
 }
 class Cerita(val id: String, val judul: String, val tempat: String, val teman: String, val misi: String, val adegan: List<Adegan>)
 class Ucapan(val teks: String, val ramah: Boolean)
+class Benda(val id: String, val nama: String)
+class Bantuan(val teman: String, val keadaan: String, val benda: String, val lain: List<String>)
 class Minggu(
     val skill: String, val tempat: String, val teman: String, val stiker: String, val namaStiker: String,
     val cerita: List<String>, val ucapan: List<Ucapan>, val susun: List<List<String>>,
@@ -21,6 +23,10 @@ object Isi {
     lateinit var teman: Map<String, String>; private set
     lateinit var cerita: Map<String, Cerita>; private set
     lateinit var minggu: List<Minggu>; private set
+    /** Isi kotak kejutan. Dua yang pertama sudah ada di pantai sejak awal. */
+    lateinit var benda: List<Benda>; private set
+    lateinit var gerak: List<Pair<String, String>>; private set
+    lateinit var bantu: List<Bantuan>; private set
     val perasaan = listOf("happy" to "Senang", "sad" to "Sedih", "angry" to "Marah", "scared" to "Takut")
     val jumlahHari get() = minggu.size * 5
 
@@ -36,6 +42,9 @@ object Isi {
                 })
             }
         }
+        benda = j.getJSONArray("BENDA").larik { Benda(it.getString(0), it.getString(1)) }
+        gerak = j.getJSONArray("GERAK").larik { it.getString(0) to it.getString(1) }
+        bantu = j.getJSONArray("BANTU").larik { Bantuan(it.getString(0), it.getString(1), it.getString(2), it.getJSONArray(3).teks()) }
         minggu = j.getJSONArray("WEEKS").objek { w ->
             Minggu(
                 w.getString("skill"), w.getString("place"), w.getString("f"), w.getJSONArray("sticker").getString(0), w.getJSONArray("sticker").getString(1),
@@ -64,13 +73,20 @@ sealed interface Babak {
     class Napas(val n: Int) : Babak
     data object Bareng : Babak
     class Tantangan(val adegan: List<AdeganCerita>) : Babak
+    class Gerak(val gerakan: List<Pair<String, String>>) : Babak
+    class Balon(val rasa: List<String>) : Babak
+    class Kartu(val pasang: List<Pair<String, String>>) : Babak
+    class Bayangan(val orang: List<String>) : Babak
+    class Giliran(val teman: String) : Babak
+    class Bantu(val isi: List<Bantuan>) : Babak
     data object Hadiah : Babak
+    class Kejutan(val hari: Int) : Babak
     data object Menggambar : Babak
     class Tamat(val misi: String) : Babak
 }
 
 object Rencana {
-    val namaHari = listOf("Cerita baru dan 4 permainan", "Cerita baru dan 4 permainan", "Cerita baru, napas tenang, dan permainan", "Latihan bareng dan 4 permainan", "Tantangan, permainan, dan hadiah")
+    val namaHari = listOf("Cerita baru dan 2 permainan", "Cerita baru dan 2 permainan", "Cerita baru, permainan, dan napas tenang", "Permainan dan latihan bareng", "Tantangan, permainan, dan stiker")
 
     fun label(hari: Int) = "Minggu ${hari / 5 + 1}, hari ${hari % 5 + 1}"
     fun misi(hari: Int): String {
@@ -89,15 +105,27 @@ object Rencana {
         return Babak.Ulang(hasil)
     }
 
+    /* Permainan cepat: hampir tanpa membaca, tiap hari beda. Dipakai juga di Main bebas. */
+    val cepat = listOf("balon" to "Pecahkan balon", "gerak" to "Ikuti gerakan", "bantu" to "Bantu teman", "kartu" to "Kartu kembar", "bayangan" to "Siapa ini?", "giliran" to "Menara gantian")
+    fun mainCepat(id: String, hari: Int): Babak { val orang = Isi.teman.keys.shuffled(); val rasa = Isi.perasaan.map { it.first }.shuffled()
+        return when (id) {
+            "balon" -> Babak.Balon(rasa.take(2)); "gerak" -> Babak.Gerak(Isi.gerak.shuffled().take(3)); "bantu" -> Babak.Bantu(Isi.bantu.shuffled().distinctBy { it.teman }.take(3))
+            "kartu" -> Babak.Kartu(orang.take(if (hari < 10) 3 else 4).mapIndexed { n, o -> o to rasa[n % rasa.size] }); "bayangan" -> Babak.Bayangan(orang.take(3)); else -> Babak.Giliran(Isi.minggu[hari / 5].teman)
+        } }
+    /** Permainan hari ke-i. Pergeserannya membuat dua hari berurutan tidak pernah dapat permainan yang sama. */
+    private fun giliranCepat(i: Int) = mainCepat(cepat[(i + i / cepat.size) % cepat.size].first, i)
+    private fun giliranKata(i: Int): Babak = when ((i + i / 3) % 3) { 0 -> Babak.Ramah(Isi.minggu[i / 5].ucapan.shuffled().take(4)); 1 -> Babak.Susun(listOf(susunSampai(i).takeLast(4).random())); else -> Babak.Tebak(3) }
+
+    /** Satu hari sekitar lima menit: cerita, satu atau dua permainan, lalu kejutan. Urutannya berubah tiap hari. */
     fun hari(i: Int, k: Kemajuan): List<Babak> {
-        val w = Isi.minggu[i / 5]; val campur = ucapanSampai(i).shuffled().take(6)
-        val awal = if (i > 0 && k.selesai.containsKey(i - 1) && !k.misi.containsKey(i - 1) && !k.selesai.containsKey(i)) listOf(Babak.TanyaMisi(i - 1)) else emptyList()
+        val w = Isi.minggu[i / 5]; val baru = !k.selesai.containsKey(i)
+        val awal = if (i > 0 && baru && k.selesai.containsKey(i - 1) && !k.misi.containsKey(i - 1)) listOf(Babak.TanyaMisi(i - 1)) else emptyList()
         return awal + when (i % 5) {
-            0 -> listOf(Babak.Pembuka, ceritaUtuh(w.cerita[0]), Babak.Tebak(4), Babak.Ramah(w.ucapan.shuffled().take(4)), Babak.Susun(listOf(w.susun[0])))
-            1 -> listOf(ceritaUtuh(w.cerita[1]), Babak.Ramah(w.ucapan.shuffled()), Babak.Tebak(4), ulang(i, 2, false))
-            2 -> listOf(ceritaUtuh(w.cerita[2]), Babak.Susun(w.susun), Babak.Napas(4), ulang(i, 2, false), Babak.Tebak(4))
-            3 -> listOf(Babak.Susun(w.susun), Babak.Bareng, Babak.Ramah(campur), ulang(i, 2, true), Babak.Tebak(4))
-            else -> listOf(Babak.Tantangan(w.cerita.map { id -> Isi.cerita.getValue(id).let { AdeganCerita(it, it.adegan[1]) } }.shuffled()), Babak.Ramah(campur), Babak.Susun(susunSampai(i).shuffled().take(2)), Babak.Tebak(4), Babak.Hadiah)
-        } + Babak.Tamat(misi(i))
+            0 -> listOf(Babak.Pembuka, ceritaUtuh(w.cerita[0]), giliranCepat(i), giliranKata(i))
+            1 -> listOf(giliranCepat(i), ceritaUtuh(w.cerita[1]), giliranKata(i))
+            2 -> listOf(ceritaUtuh(w.cerita[2]), giliranCepat(i), Babak.Napas(3))
+            3 -> listOf(giliranCepat(i), Babak.Bareng, ulang(i, 2, true))
+            else -> listOf(Babak.Tantangan(w.cerita.map { id -> Isi.cerita.getValue(id).let { AdeganCerita(it, it.adegan[1]) } }.shuffled()), giliranCepat(i), Babak.Hadiah)
+        } + (if (baru && i % 5 != 4) listOf(Babak.Kejutan(i)) else emptyList()) + Babak.Tamat(misi(i))
     }
 }

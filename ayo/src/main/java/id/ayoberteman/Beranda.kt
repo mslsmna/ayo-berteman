@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -48,7 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
-private val BEBAS = listOf("lib" to "Cerita", "feel" to "Tebak perasaan", "kind" to "Ramah atau nggak", "build" to "Susun kalimat", "draw" to "Gambar buat teman", "breath" to "Napas tenang")
+private val BEBAS = Rencana.cepat + listOf("lib" to "Cerita", "feel" to "Tebak perasaan", "kind" to "Ramah atau nggak", "build" to "Susun kalimat", "draw" to "Gambar buat teman", "breath" to "Napas tenang")
 
 @Composable
 fun Bintang(modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
@@ -64,18 +65,19 @@ fun Bilah(judul: String, kembali: () -> Unit, kanan: @Composable RowScope.() -> 
     }
 
 @Composable
-fun LayarBeranda(mulaiHari: (Int) -> Unit, mulaiBebas: (String, List<Babak>, Layar) -> Unit, pustaka: () -> Unit, album: () -> Unit, orangTua: () -> Unit) {
+fun LayarBeranda(mulaiHari: (Int) -> Unit, mulaiBebas: (String, List<Babak>, Layar) -> Unit, pustaka: () -> Unit, album: () -> Unit, pantai: () -> Unit, orangTua: () -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val u = LokalUkuran.current
     var mingguDibuka by remember { mutableStateOf<Int?>(null) }
     val pinggir = if (u == Ukuran.HP) 16.dp else 24.dp
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HariIni(mulaiHari, album, orangTua)
+        HariIni(mulaiHari, { mulaiBebas("Main lagi", Rencana.cepat.shuffled().take(2).map { (id, _) -> Rencana.mainCepat(id, maxOf(0, k.hariBerikut - 1)) }, Layar.Beranda) }, album, orangTua)
         Column(Modifier.padding(pinggir, 26.dp), Arrangement.spacedBy(16.dp)) {
-            Teks("Main bebas", 28, tebal = true)
+            KartuPantai { s.nada(Suara.KETUK); pantai() }
+            Teks("Main bebas", 28, Modifier.padding(top = 10.dp), tebal = true)
             BEBAS.chunked(when (u) { Ukuran.LEBAR -> 6; Ukuran.TEGAK -> 3; Ukuran.HP -> 2 }).forEach { baris ->
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
                     baris.forEach { (id, nama) ->
-                        Timbul({
+                        KartuMain(id, nama, Modifier.weight(1f).height(if (u == Ukuran.HP) 165.dp else 185.dp)) {
                             s.nada(Suara.KETUK); val h = minOf(k.hariBerikut, Isi.jumlahHari - 1)
                             when (id) {
                                 "lib" -> pustaka()
@@ -84,11 +86,7 @@ fun LayarBeranda(mulaiHari: (Int) -> Unit, mulaiBebas: (String, List<Babak>, Lay
                                 "build" -> mulaiBebas(nama, listOf(Babak.Susun(Rencana.susunSampai(h).shuffled().take(3))), Layar.Beranda)
                                 "draw" -> mulaiBebas(nama, listOf(Babak.Menggambar), Layar.Beranda)
                                 "breath" -> mulaiBebas(nama, listOf(Babak.Napas(5)), Layar.Beranda)
-                            }
-                        }, Modifier.weight(1f).height(if (u == Ukuran.HP) 165.dp else 185.dp), sudut = 18.dp) {
-                            Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth().padding(6.dp))
-                                Box(Modifier.height(56.dp), Alignment.Center) { Teks(nama, 20, tebal = true, rata = TextAlign.Center) }
+                                else -> mulaiBebas(nama, listOf(Rencana.mainCepat(id, h)), Layar.Beranda)
                             }
                         }
                     }
@@ -105,8 +103,19 @@ fun LayarBeranda(mulaiHari: (Int) -> Unit, mulaiBebas: (String, List<Babak>, Lay
     mingguDibuka?.let { i -> PilihHari(i, { mingguDibuka = null }) { mingguDibuka = null; mulaiHari(it) } }
 }
 
+/** Kartu bergambar untuk memilih permainan. */
 @Composable
-private fun HariIni(mulaiHari: (Int) -> Unit, album: () -> Unit, orangTua: () -> Unit) {
+fun KartuMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = Timbul(tekan, modifier, sudut = 18.dp) {
+    Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth().padding(6.dp)); Box(Modifier.height(58.dp), Alignment.Center) { Teks(nama, if (nama.length > 14) 18 else 20, tebal = true, rata = TextAlign.Center) } }
+}
+@Composable
+private fun KartuPantai(tekan: () -> Unit) { val k = LokalKemajuan.current; val hp = LokalUkuran.current == Ukuran.HP
+    Timbul(tekan, Modifier.fillMaxWidth().height(if (hp) 150.dp else 190.dp), sudut = 22.dp, ket = "Pantaiku") { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))) { Tempat("pantai", Modifier.fillMaxSize(), Alignment.Center)
+        Row(Modifier.align(Alignment.BottomEnd).padding(end = if (hp) 12.dp else 40.dp, bottom = 10.dp), Arrangement.spacedBy(if (hp) 6.dp else 18.dp), Alignment.Bottom) { k.milik.takeLast(if (hp) 2 else 5).forEach { Lukisan("benda_${it.id}", Modifier.size(if (hp) 62.dp else 104.dp)) } }
+        Column(Modifier.align(Alignment.CenterStart).padding(start = if (hp) 14.dp else 28.dp).background(Color.White, RoundedCornerShape(16.dp)).padding(20.dp, 10.dp)) { Teks("Pantaiku", 28, tebal = true, warna = Warna.Gelap); Teks("${k.milik.size} dari ${Isi.benda.size} benda", 18, warna = Warna.Gelap) } } } }
+
+@Composable
+private fun HariIni(mulaiHari: (Int) -> Unit, mainLagi: () -> Unit, album: () -> Unit, orangTua: () -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val u = LokalUkuran.current; val hp = u == Ukuran.HP
     val n = k.hariBerikut; val tamat = n >= Isi.jumlahHari; val buka = k.terbuka(n)
     val mi = minOf(n / 5, Isi.minggu.size - 1); val m = Isi.minggu[mi]
@@ -131,7 +140,7 @@ private fun HariIni(mulaiHari: (Int) -> Unit, album: () -> Unit, orangTua: () ->
                 buka -> { Teks("$salam Hari ini kita belajar:", 22, warna = Warna.Gelap); Teks(m.skill, 48, tebal = true, warna = Warna.Gelap)
                     Tombol("Main", { s.nada(Suara.KETUK); mulaiHari(n) }, if (hp) Modifier.fillMaxWidth() else Modifier.width(200.dp), utama = true, ikon = "play", ukuran = 30, tinggi = 84.dp) }
                 else -> { Teks("$salam Latihan hari ini selesai.", 22, warna = Warna.Gelap); Teks("Sampai besok, ya!", 44, tebal = true, warna = Warna.Gelap); Teks("Jangan lupa misi di sekolah: ${Rencana.misi(n - 1)}", 22, warna = Warna.Gelap)
-                    Tombol("Main lagi", { s.nada(Suara.KETUK); mulaiHari(maxOf(0, n - 1)) }, warna = Color(0xFFE6F1F3), tepi = Color(0xFFB9D0D5), tinta = Warna.Gelap) }
+                    Tombol("Main lagi", { s.nada(Suara.KETUK); mainLagi() }, warna = Color(0xFFE6F1F3), tepi = Color(0xFFB9D0D5), tinta = Warna.Gelap) }
             }
             if (!tamat) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (h in 0..4) { val i = mi * 5 + h; val kini = i == n && buka
