@@ -40,7 +40,9 @@ class JalanTest {
     }
     private fun siap(waktu: LocalDateTime, atur: () -> Unit = {}) { if (app.milik == null) alat.runOnMainSync { app.pakai(Program.buka(app, KODE)!!) }; jam = { waktu }; alat.runOnMainSync { c.hapusSemua(); atur() }; buka(waktu) }
     private fun potret(nama: String) { SystemClock.sleep(700); hp.takeScreenshot(File(map, "%02d-%s.png".format(++n, nama)), .6f, 90) }
-    private fun cari(s: BySelector): UiObject2? = try { hp.findObject(s) } catch (e: StaleObjectException) { null }
+    /** Susunan layar yang tersimpan di alat uji bisa ketinggalan, jadi dibuang dulu. */
+    private fun segar() { if (android.os.Build.VERSION.SDK_INT >= 34) alat.uiAutomation.clearCache() }
+    private fun cari(s: BySelector): UiObject2? = try { segar(); hp.findObject(s) } catch (e: StaleObjectException) { null }
     private fun turun() { hp.swipe(hp.displayWidth / 2, hp.displayHeight * 3 / 4, hp.displayWidth / 2, hp.displayHeight / 2, 90); SystemClock.sleep(600) }
     private fun tunggu(s: BySelector, geser: Boolean = true): UiObject2 {
         repeat(45) { k -> cari(s)?.let { return it }; if (geser && k > 3) turun() else SystemClock.sleep(500) }
@@ -49,7 +51,7 @@ class JalanTest {
     private fun sentuh(s: BySelector, geser: Boolean = true) = repeat(4) { k -> try { if (geser && tunggu(s).visibleCenter.y > hp.displayHeight * .82) turun(); tunggu(s).click(); SystemClock.sleep(700); return } catch (e: StaleObjectException) { if (k == 3) throw e } }
     private fun tekan(t: String, geser: Boolean = true) = sentuh(By.text(t), geser)
     /** Tombol di bilah bawah, bukan judul halaman dengan nama yang sama. */
-    private fun tab(t: String) { val o = hp.findObjects(By.text(t)); (if (hp.displayWidth > hp.displayHeight) o.minBy { it.visibleCenter.x } else o.maxBy { it.visibleCenter.y }).click(); SystemClock.sleep(900) }
+    private fun tab(t: String) { segar(); val o = hp.findObjects(By.text(t)); (if (hp.displayWidth > hp.displayHeight) o.minBy { it.visibleCenter.x } else o.maxBy { it.visibleCenter.y }).click(); SystemClock.sleep(900) }
     /** Mengetik lewat papan ketik, seperti pemakai. */
     private fun isi(label: String, t: String) { sentuh(By.desc(label)); hp.executeShellCommand("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL".repeat(12)); hp.executeShellCommand("input text $t"); SystemClock.sleep(900) }
     private fun ada(t: String) = cari(By.textContains(t)) != null
