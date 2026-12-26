@@ -50,7 +50,7 @@ import java.time.LocalDate
 @Composable
 fun Belanja(m: Milik) = Isi {
     val p = m.program; val h = m.hitung; val a = h.adaptif; val c = m.catatan; val w = LokalWarna.current; val arah = LokalArah.current; val total = h.belanjaSebulan; val lewat = total > p.budget
-    Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.Bottom) { Angka(rupiah(angkaJalan(total)), Modifier.weight(1f).alignByBaseline(), 38); Teks(if (lewat) "lewat ${rupiah(total - p.budget)}" else "sisa ${rupiah(p.budget - total)}", Modifier.alignByBaseline(), 15, warna = if (lewat) w.lampu else w.redup, miring = true) }
+    Angka(rupiah(angkaJalan(total)), Modifier.padding(top = 18.dp), 38); Teks((if (lewat) "lewat ${rupiah(total - p.budget)}" else "sisa ${rupiah(p.budget - total)}") + " dari budget sebulan", Modifier.padding(top = 4.dp), 15, warna = if (lewat) w.lampu else w.redup, miring = true)
     Batang(total / p.budget.toFloat(), Modifier.padding(top = 10.dp), if (lewat) w.lampu else w.isi); if (lewat) Redup(p.teks.getValue("lewat"), Modifier.padding(top = 10.dp))
     val berubah = a.berubah; if (berubah > 0) Baris(Ikon.Tukar, "$berubah menu menyesuaikan", Modifier.padding(top = 10.dp), warna = w.lampu) { arah.sub = "menu" } else Celah(14.dp)
     val hari = a.jadwal.groupBy { it.tanggal!! }.toSortedMap()
@@ -71,10 +71,11 @@ private fun Simpul(isi: Float, kini: Boolean) { val w = LokalWarna.current; val 
 @Composable
 fun HalamanBelanja(m: Milik, alamat: String) = Isi { val c = m.catatan; val h = m.hitung; val a = h.adaptif; val w = LokalWarna.current; val arah = LokalArah.current; val v = LocalView.current
     val isi = if (alamat == "kapan") a.kalauAda else a.jadwal.filter { it.tanggal.toString() == alamat }
-    Redup(if (alamat == "kapan") "Centang yang sedang ada. Menunya ikut menyesuaikan." else "Yang nggak dicentang dianggap nggak ada, dan menunya ikut menyesuaikan.", Modifier.padding(bottom = 6.dp))
+    Redup(if (alamat == "kapan") "Centang yang sedang ada. Menunya ikut menyesuaikan." else "Begitu ada yang dicentang di satu bagian, sisanya di bagian itu dianggap nggak ada dan menunya menyesuaikan.", Modifier.padding(bottom = 6.dp))
     val berubah = a.berubah; AnimatedVisibility(berubah > 0) { Baris(Ikon.Tukar, "$berubah menu menyesuaikan", warna = w.lampu) { arah.ke("dapur"); arah.sub = "menu" } }
     isi.forEach { k -> if (alamat != "kapan") { val penuh = k.jenis.barang.all { c.cek(k.kunci(it.nama)) }
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Judul(k.jenis.nama, ukuran = 20); Redup(rupiah(h.biaya(k.jenis)), ukuran = 14, miring = true) }; TombolTeks(if (penuh) "Hapus centang" else "Centang semua", warna = w.tinta) { v.getar(true); c.centangSemua(k.jenis.barang.map { k.kunci(it.nama) }, !penuh) } } }
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Judul(k.jenis.nama, ukuran = 20); Redup(rupiah(h.biaya(k.jenis)), ukuran = 14, miring = true) }; TombolTeks(if (penuh) "Hapus centang" else "Centang semua", warna = w.tinta) { v.getar(true); c.centangSemua(k.jenis.barang.map { k.kunci(it.nama) }, !penuh) } }
+            if (!a.disentuh(k)) Redup("Belum dicentang, jadi masih dianggap lengkap.", Modifier.padding(top = 2.dp), 14) }
         k.jenis.barang.forEachIndexed { i, b -> if (i > 0) Garis(); val ya = if (alamat == "kapan") a.ada(b.nama) else c.cek(k.kunci(b.nama))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).ketuk(peran = androidx.compose.ui.semantics.Role.Checkbox) { v.getar(!ya); c.aturCek(k.kunci(b.nama), !ya) }.semantics(mergeDescendants = true) { toggleableState = if (ya) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }.heightIn(min = 62.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Centangan(ya); Column { Teks(b.nama, warna = if (ya) w.redup else w.tinta); Redup(b.jumlah, ukuran = 14, miring = true) } }

@@ -110,8 +110,16 @@ fun Tema(pilihan: String, isi: @Composable () -> Unit) {
     val gelap = when (pilihan) { "terang" -> false; "gelap" -> true; else -> isSystemInDarkTheme() }
     val w = remember(gelap) { Warna(gelap) }
     val skema = (if (gelap) darkColorScheme() else lightColorScheme()).copy(primary = w.tinta, onPrimary = w.latar, surface = w.b1, onSurface = w.tinta, background = w.latar, onBackground = w.tinta, surfaceContainerLow = w.b1, scrim = Color(0xFF060D12))
-    MaterialTheme(skema) { CompositionLocalProvider(LokalWarna provides w, content = isi) }
+    // Huruf HP yang sangat besar dibatasi, supaya jam dan angka tetap di satu baris.
+    val d = LocalDensity.current; val padat = remember(d) { androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.3f)) }
+    MaterialTheme(skema) { CompositionLocalProvider(LokalWarna provides w, LocalDensity provides padat, content = isi) }
 }
+/** Lebar kolom yang ikut membesar bersama hurufnya. */
+@Composable
+fun lebar(dp: Int): Dp = (dp * maxOf(1f, LocalDensity.current.fontScale)).dp
+/** Tulisan di bilah yang tempatnya terbatas: ukurannya tidak ikut huruf HP. */
+@Composable
+fun TeksTetap(t: String, ukuran: Int, tebal: Boolean, warna: Color, miring: Boolean = false) { val u = with(LocalDensity.current) { ukuran.dp.toSp() }; Text(t, style = gaya(ukuran, if (tebal) FontWeight.SemiBold else FontWeight.Normal, warna, miring).copy(fontSize = u, lineHeight = u * 1.4f), maxLines = 1, softWrap = false) }
 
 /* ---- tulisan ---- */
 private val Tengah = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
@@ -124,11 +132,11 @@ fun Teks(t: String, modifier: Modifier = Modifier, ukuran: Int = 16, tebal: Bool
 fun Redup(t: String, modifier: Modifier = Modifier, ukuran: Int = 15, miring: Boolean = false, rata: TextAlign = TextAlign.Start, baris: Int = Int.MAX_VALUE) = Teks(t, modifier, ukuran, warna = LokalWarna.current.redup, miring = miring, rata = rata, baris = baris)
 @Composable
 fun Judul(t: String, modifier: Modifier = Modifier, ukuran: Int = 25, baris: Int = Int.MAX_VALUE) = Text(t, modifier.semantics { heading() }, style = gaya(ukuran, FontWeight.SemiBold, LokalWarna.current.tinta, baris = 1.18f), maxLines = baris)
-/** Angka besar. Ukurannya dalam dp supaya tetap muat saat huruf HP diperbesar. */
+/** Angka besar. Ukurannya dalam dp supaya tetap muat saat huruf HP diperbesar. Kerning dimatikan, karena titik di "1.703" jadi terjepit di antara angkanya. */
 @Composable
 fun Angka(t: String, modifier: Modifier = Modifier, ukuran: Int = 68, warna: Color = LokalWarna.current.tinta, rata: TextAlign = TextAlign.Start) {
     val u = with(LocalDensity.current) { ukuran.dp.toSp() }
-    Text(t, modifier, style = TextStyle(warna, u, FontWeight.Medium, fontFamily = Instrumen, letterSpacing = (-.03).em, lineHeight = u, lineHeightStyle = Tengah, fontFeatureSettings = if (ukuran < 40) "tnum" else "pnum"), maxLines = 1, softWrap = false, textAlign = rata)
+    Text(t, modifier, style = TextStyle(warna, u, FontWeight.Medium, fontFamily = Instrumen, letterSpacing = (-.02).em, lineHeight = u, lineHeightStyle = Tengah, fontFeatureSettings = if (ukuran < 40) "tnum" else "pnum, kern 0"), maxLines = 1, softWrap = false, textAlign = rata)
 }
 /** Angka yang berjalan ke nilai barunya. */
 @Composable
@@ -201,9 +209,9 @@ fun TombolTeks(teks: String, modifier: Modifier = Modifier, warna: Color = Lokal
 fun <T> Pilihan(isi: List<Pair<T, String>>, kini: T, modifier: Modifier = Modifier, pilih: (T) -> Unit) { val w = LokalWarna.current; val letak by animateFloatAsState(isi.indexOfFirst { it.first == kini }.coerceAtLeast(0).toFloat(), spring(dampingRatio = .85f, stiffness = 420f), label = "pilihan"); val v = LocalView.current
     Box(modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(w.b1)) {
         Canvas(Modifier.matchParentSize()) { val l = size.width / isi.size; val j = 3.dp.toPx(); drawRoundRect(w.b3, Offset(l * letak + j, j), androidx.compose.ui.geometry.Size(l - 2 * j, size.height - 2 * j), androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
-        Row(Modifier.fillMaxWidth().fillMaxHeight()) { isi.forEach { (k, t) -> Box(Modifier.weight(1f).fillMaxHeight().ketuk(peran = Role.Tab) { if (k != kini) { v.getar(); pilih(k) } }, Alignment.Center) { Teks(t, ukuran = 15, tebal = k == kini, warna = if (k == kini) w.tinta else w.redup, baris = 1) } } } } }
+        Row(Modifier.fillMaxWidth().fillMaxHeight()) { isi.forEach { (k, t) -> Box(Modifier.weight(1f).fillMaxHeight().ketuk(peran = Role.Tab) { if (k != kini) { v.getar(); pilih(k) } }, Alignment.Center) { TeksTetap(t, 15, k == kini, if (k == kini) w.tinta else w.redup) } } } } }
 @Composable
-fun AngkaKecil(angka: String, kata: String, modifier: Modifier = Modifier, ukuran: Int = 27) = Column(modifier.semantics(mergeDescendants = true) { }) { Angka(angka, ukuran = ukuran); Redup(kata, Modifier.padding(top = 3.dp), 14, miring = true, baris = 1) }
+fun AngkaKecil(angka: String, kata: String, modifier: Modifier = Modifier, ukuran: Int = 27) = Column(modifier.semantics(mergeDescendants = true) { }) { Angka(angka, ukuran = ukuran); Box(Modifier.padding(top = 3.dp)) { if (' ' in kata) Redup(kata, ukuran = 14, miring = true, baris = 2) else TeksTetap(kata, 14, false, LokalWarna.current.redup, miring = true) } }
 @Composable
 fun Batang(bagian: Float, modifier: Modifier = Modifier, warna: Color = LokalWarna.current.isi) { val w = LokalWarna.current; val v by animateFloatAsState(bagian.coerceIn(0f, 1f), tween(700, easing = FastOutSlowInEasing), label = "batang")
     Canvas(modifier.fillMaxWidth().height(3.dp)) { val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2); drawRoundRect(w.b2, cornerRadius = r); if (v > 0) drawRoundRect(warna, size = androidx.compose.ui.geometry.Size(size.width * v, size.height), cornerRadius = r) } }
