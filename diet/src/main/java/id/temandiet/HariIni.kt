@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,7 +102,7 @@ fun LayarHariIni(m: Milik) {
     fun centang(x: Tugas) { val ya = !x.selesai; v.getar(ya); when (x.jenis) { Jenis.MAKAN -> c.centangMakan(x.ke, ya, menu.makan[x.ke]); Jenis.LATIHAN -> c.aturGerak(ya); Jenis.BEKAL -> c.aturCek(harian.kunciMasak(hari, x.resep!!), ya); Jenis.MALAM -> c.aturCek(harian.kunciMalam(hari), ya); Jenis.TIMBANG -> arah.lembar = "catat:bb"; Jenis.BELANJA -> arah.buka("belanja:${x.alamat}"); Jenis.SIAPKAN -> arah.buka("plastik") }; if (ya) pilih = "" }
     fun lihat(kunci: String) { v.getar(); pilih = kunci; lingkup.launch { atas.bringIntoView() } }
     Column {
-        Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp).then(Modifier.bringIntoViewRequester(atas)), verticalAlignment = Alignment.CenterVertically) { Judul("${hari.hari} ${hari.dayOfMonth} ${hari.bulan}", Modifier.weight(1f), 20); TombolAtur() }
+        Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp).bringIntoViewRequester(atas), verticalAlignment = Alignment.CenterVertically) { Judul("${hari.hari} ${hari.dayOfMonth} ${hari.bulan}", Modifier.weight(1f), 20); TombolAtur() }
             AnimatedContent(tampil?.kunci ?: "", Modifier.fillMaxWidth(), transitionSpec = { (slideInHorizontally(spring(dampingRatio = .9f, stiffness = 320f)) { it / 4 } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(tween(180)) { -it / 6 } + fadeOut(tween(120))) }, label = "sekarang") { k ->
                 val x = daftar.find { it.kunci == k }; if (x == null) Beres(harian, n) else Dikerjakan(m, harian, x, if (x.kunci != sekarang?.kunci) x.pukul else if (kini >= x.mulai) "" else "Berikutnya, ${x.pukul}") { centang(x) } }
         }
