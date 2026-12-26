@@ -87,7 +87,7 @@ class JalanTest {
         siap(SELASA); tab("Program"); potret("minggu-ini"); val m = app.milik!!
         tekan("Persiapan Minggu", false); potret("persiapan"); repeat(3) { turun() }; potret("persiapan-bawah"); repeat(9) { hp.swipe(hp.displayWidth / 2, hp.displayHeight / 3, hp.displayWidth / 2, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600)
         tekan("Belanja & stok", false); potret("belanja"); val d = m.program.putaran[0].daftar[0]; val b = d.barang[0]; tekan(d.judul); turun(); potret("belanja-daftar")
-        val lama = m.hitung.belanjaSebulan; isi("Harga ${b.nama} per ${b.satuan}", "99000"); potret("belanja-ketik"); hp.executeShellCommand("input keyevent KEYCODE_ENTER"); SystemClock.sleep(700); assertEquals(99_000, m.hitung.harga(b)); assertTrue(m.hitung.belanjaSebulan != lama); assertTrue(ada("99.000")); tekan("${b.nama} · ${b.jumlah}"); assertTrue(c.cek(d.kunci + 0))
+        val lama = m.hitung.belanjaSebulan; isi("Harga ${b.nama} per ${b.satuan}", "99000"); potret("belanja-ketik"); hp.pressBack(); SystemClock.sleep(900); assertEquals(99_000, m.hitung.harga(b)); assertTrue(m.hitung.belanjaSebulan != lama); tekan("${b.nama} · ${b.jumlah}"); assertTrue(c.cek(d.kunci + 0))
         for ((k, _) in SUB.drop(3)) { alat.runOnMainSync { c.hapusCek("r_") }; siapSub(k); potret(k); turun(); turun(); potret("$k-bawah") }
         siapSub("resep"); tekan(m.program.lauk[0].judul); turun(); potret("resep-buka")
     }

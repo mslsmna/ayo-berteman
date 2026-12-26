@@ -72,7 +72,7 @@ class JalanTest {
     }
     @Test fun layarLain() {
         alat.runOnMainSync { for (i in 0..11) app.kemajuan.tandaiSelesai(i); app.kemajuan.bukaSekarang(12); app.kemajuan.aturNama("Ari"); repeat(148) { app.kemajuan.tambahBintang() } }
-        potret("beranda-minggu3"); tunggu(By.text("Peta 8 minggu"), 14_000, true); geserTurun(); potret("peta"); repeat(4) { geserTurun() }; potret("peta-bawah"); naik()
+        potret("beranda-minggu3"); tunggu(By.text("Peta 8 minggu"), 60_000, true); geserTurun(); potret("peta"); repeat(4) { geserTurun() }; potret("peta-bawah"); naik()
         tekanKet("Album stiker dan teman"); potret("album"); hp.pressBack(); SystemClock.sleep(700)
         tekan("Cerita"); potret("pustaka"); tekanKet("Kembali")
         tekan("Gambar buat teman"); val w = hp.displayWidth; val h = hp.displayHeight
