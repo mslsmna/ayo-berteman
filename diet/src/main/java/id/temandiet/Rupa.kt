@@ -132,11 +132,11 @@ fun Teks(t: String, modifier: Modifier = Modifier, ukuran: Int = 16, tebal: Bool
 fun Redup(t: String, modifier: Modifier = Modifier, ukuran: Int = 15, miring: Boolean = false, rata: TextAlign = TextAlign.Start, baris: Int = Int.MAX_VALUE) = Teks(t, modifier, ukuran, warna = LokalWarna.current.redup, miring = miring, rata = rata, baris = baris)
 @Composable
 fun Judul(t: String, modifier: Modifier = Modifier, ukuran: Int = 25, baris: Int = Int.MAX_VALUE) = Text(t, modifier.semantics { heading() }, style = gaya(ukuran, FontWeight.SemiBold, LokalWarna.current.tinta, baris = 1.18f), maxLines = baris)
-/** Angka besar. Ukurannya dalam dp supaya tetap muat saat huruf HP diperbesar. */
+/** Angka besar. Ukurannya dalam dp supaya tetap muat saat huruf HP diperbesar. Kerning dimatikan, karena titik di "1.703" jadi terjepit di antara angkanya. */
 @Composable
 fun Angka(t: String, modifier: Modifier = Modifier, ukuran: Int = 68, warna: Color = LokalWarna.current.tinta, rata: TextAlign = TextAlign.Start) {
     val u = with(LocalDensity.current) { ukuran.dp.toSp() }
-    Text(t, modifier, style = TextStyle(warna, u, FontWeight.Medium, fontFamily = Instrumen, letterSpacing = (-.03).em, lineHeight = u, lineHeightStyle = Tengah, fontFeatureSettings = if (ukuran < 40) "tnum" else "pnum"), maxLines = 1, softWrap = false, textAlign = rata)
+    Text(t, modifier, style = TextStyle(warna, u, FontWeight.Medium, fontFamily = Instrumen, letterSpacing = (-.02).em, lineHeight = u, lineHeightStyle = Tengah, fontFeatureSettings = if (ukuran < 40) "tnum" else "pnum, kern 0"), maxLines = 1, softWrap = false, textAlign = rata)
 }
 /** Angka yang berjalan ke nilai barunya. */
 @Composable
