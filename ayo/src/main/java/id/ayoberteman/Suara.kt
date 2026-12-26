@@ -98,10 +98,12 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
                 bagian += Bagian(x, tertulis, pcm.size, FloatArray(pcm.size / LANGKAH + 1) { n -> var puncak = 0; for (s in n * LANGKAH until min(pcm.size, (n + 1) * LANGKAH) step 8) puncak = maxOf(puncak, abs(pcm[s].toInt())); puncak / 32768f })
                 if (!tulis(pcm)) return
             }
-            if (bagian.isEmpty() || !tulis(ShortArray(LAJU * EKOR / 1000))) return
-            if (!mulai) t.play(); t.stop()
-            val batas = SystemClock.uptimeMillis() + (ukuran / 2 * 1000L / LAJU / laju).toLong() + 1_500
-            while (nomor == giliran && t.playbackHeadPosition < tertulis && SystemClock.uptimeMillis() < batas) { ikuti(t, bagian, nomor); Thread.sleep(16) }
+            // Android baru mulai memutar kalau penampungnya penuh, jadi kalimat pendek ditambah diam di belakangnya.
+            if (bagian.isEmpty() || !tulis(ShortArray(maxOf(LAJU * EKOR / 1000, ukuran / 2 - tertulis + LANGKAH)))) return
+            if (!mulai) t.play()
+            val akhir = bagian.last().let { it.awal + it.panjang }; val batas = SystemClock.uptimeMillis() + (ukuran / 2 * 1000L / LAJU / laju).toLong() + 1_200
+            while (nomor == giliran && t.playbackHeadPosition < akhir && SystemClock.uptimeMillis() < batas) { ikuti(t, bagian, nomor); Thread.sleep(16) }
+            if (nomor == giliran) Thread.sleep(EKOR.toLong())
             tersendat += t.underrunCount
         } finally {
             // Dipotong di tengah: volumenya diturunkan dulu supaya tidak berbunyi "tek".

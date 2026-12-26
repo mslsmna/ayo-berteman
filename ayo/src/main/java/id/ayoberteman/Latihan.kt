@@ -5,9 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,13 +41,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -136,11 +134,13 @@ fun Buku(tempat: String?, tokoh: String, wajah: Boolean = false, ucapan: Pair<St
         panggung(Modifier.fillMaxHeight().fillMaxWidth(.44f).clipToBounds())
         Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.57f).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 28.dp, top = 18.dp, bottom = 18.dp), Alignment.Center) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(w.halaman).verticalScroll(gulirOtomatis()).padding(34.dp, 28.dp), Arrangement.spacedBy(16.dp)) { halaman() } }
-    } else Column(Modifier.fillMaxSize().background(w.kuningLuas)) { val hp = u == Ukuran.HP
-        Box(Modifier.fillMaxWidth().weight(if (hp) .7f else .8f)) { if (tempat != null) Tempat(tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxSize().clipToBounds().padding(bottom = 22.dp)) }
-        Column(Modifier.fillMaxWidth().weight(1f).offset(y = (-26).dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(w.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (hp) 18.dp else 38.dp, 22.dp), Arrangement.spacedBy(16.dp)) { halaman() }
-    }
+    } else Tumpuk(if (u == Ukuran.HP) .43f else .46f, w.kuningLuas, { if (tempat != null) Tempat(tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxSize().clipToBounds().padding(bottom = 26.dp)) }) { halaman() }
 }
+/** Layar tegak: gambarnya di atas, isinya di lembar yang sedikit menumpang di bawahnya. */
+@Composable
+fun Tumpuk(bagian: Float, latar: Color, gambar: @Composable BoxScope.() -> Unit, isi: @Composable () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(latar)) { val hp = LokalUkuran.current == Ukuran.HP; val atas = maxHeight * bagian
+    Box(Modifier.fillMaxWidth().height(atas).clipToBounds(), content = gambar)
+    Column(Modifier.padding(top = atas - 26.dp).fillMaxSize().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(LokalWarna.current.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (hp) 18.dp else 38.dp, 22.dp), Arrangement.spacedBy(16.dp)) { isi() } }
 /** Balon ucapan teman, ekornya menunjuk ke temannya. */
 @Composable
 fun BalonTeman(ucapan: Pair<String, String>, modifier: Modifier = Modifier) { val hp = LokalUkuran.current == Ukuran.HP; val muncul = remember(ucapan.second) { Animatable(.7f) }; LaunchedEffect(ucapan.second) { muncul.animateTo(1f, spring(dampingRatio = .55f, stiffness = 320f)) }
@@ -236,7 +236,7 @@ private fun Adegan1(x: AdeganCerita, bintang: () -> Unit, lanjut: () -> Unit) {
     }
     if (lebarLayar) Box(Modifier.fillMaxSize()) { Tempat(x.cerita.tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxHeight().fillMaxWidth(.44f))
         Column(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.58f).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 40.dp, top = 18.dp, bottom = 18.dp), Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) { isi() }
-    } else Column(Modifier.fillMaxSize().background(w.tipis)) { Box(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .66f else .8f)) { Tempat(x.cerita.tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxSize()) }
+    } else Column(Modifier.fillMaxSize().background(w.tipis)) { Box(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .56f else .8f)) { Tempat(x.cerita.tempat, Modifier.fillMaxSize()); panggung(Modifier.fillMaxSize()) }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 26.dp, top = 14.dp, bottom = 14.dp), Arrangement.spacedBy(12.dp)) { isi() } }
 }
 /** Muncul satu per satu dari arah anaknya. */

@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +69,7 @@ fun Utama() {
     var pagar by remember { mutableStateOf<Pagar?>(null) }
     var sisa by remember { mutableIntStateOf(0) }
     /** Letak terakhir di pulau, supaya sesudah bermain kembali ke tempat yang sama. */
-    val gulirPulau = rememberScrollState()
+    val jejak = remember { JejakPulau() }
     fun ke(l: Layar) { s.berhentiRekam(); s.diam(); layar = l }
     fun mulaiHari(i: Int) = ke(Layar.Latihan(Rencana.label(i), i, Rencana.hari(i, k), false))
     fun mulaiBebas(judul: String, babak: List<Babak>, asal: Layar = Layar.Beranda) = ke(Layar.Latihan(judul, minOf(k.hariBerikut, Isi.jumlahHari - 1), babak, true, asal))
@@ -95,7 +94,7 @@ fun Utama() {
 
     Box(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
         when (val l = layar) {
-            Layar.Beranda -> LayarBeranda(gulirPulau, ::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Peta) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) })
+            Layar.Beranda -> LayarBeranda(jejak, ::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Peta) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) })
             Layar.Peta -> LayarPeta({ ke(Layar.Beranda) }, ::mulaiHari)
             Layar.Kelas -> LayarKelas { ke(Layar.Beranda) }
             is Layar.Latihan -> LayarLatihan(l, pagar != null, { judul, babak -> mulaiBebas(judul, babak) }) { ke(l.asal) }

@@ -108,8 +108,7 @@ private fun Dua(latar: Color, gambar: @Composable BoxScope.() -> Unit, isi: @Com
     val u = LokalUkuran.current; val w = LokalWarna.current
     if (u == Ukuran.LEBAR) Box(Modifier.fillMaxSize().background(latar)) { Box(Modifier.fillMaxHeight().fillMaxWidth(.44f).clipToBounds(), content = gambar)
         Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.57f).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 28.dp, top = 18.dp, bottom = 18.dp), Alignment.Center) { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(w.halaman).verticalScroll(gulirOtomatis()).padding(34.dp, 26.dp), Arrangement.spacedBy(14.dp)) { isi() } } }
-    else Column(Modifier.fillMaxSize().background(latar)) { val hp = u == Ukuran.HP; Box(Modifier.fillMaxWidth().weight(if (hp) .72f else .9f).clipToBounds()) { Box(Modifier.fillMaxSize().padding(bottom = 22.dp), content = gambar) }
-        Column(Modifier.fillMaxWidth().weight(1f).offset(y = (-26).dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(w.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (hp) 18.dp else 34.dp, 20.dp), Arrangement.spacedBy(14.dp)) { isi() } }
+    else Tumpuk(if (u == Ukuran.HP) .42f else .48f, latar, { Box(Modifier.fillMaxSize().padding(bottom = 26.dp), content = gambar) }) { isi() }
 }
 
 /* ---------- tebak hewan ---------- */
