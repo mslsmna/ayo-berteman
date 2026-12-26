@@ -34,6 +34,9 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
     var versiRekaman by mutableIntStateOf(0); private set
     var sedangMerekam by mutableStateOf<String?>(null); private set
 
+    private val rekamanBawaan by lazy { ctx.assets.list("suara")?.toHashSet() ?: hashSetOf() }
+    /** Ada rekamannya, bawaan atau buatan keluarga. */
+    fun ada(teks: String) = kunci(teks) + ".mp3" in rekamanBawaan || berkas(teks).exists()
     fun ucap(vararg teks: String) {
         val isi = teks.filter { it.isNotEmpty() }; if (isi.isEmpty()) return
         diam(); kini = isi; bicara = true

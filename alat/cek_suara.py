@@ -19,6 +19,6 @@ kode=''.join(open(A+'java/id/ayoberteman/'+f).read() for f in os.listdir(A+'java
 for m in re.finditer(r'(?:s\.ucap|UcapSaatMuncul)\(',kode):
     for t in re.findall(r'"((?:[^"\\]|\\.)*)"',kode[m.end():kode.index('\n',m.end())]):
         if '$' not in t and re.search(r'[.!?]$|^Tarik|^Buang',t): P.add(t.replace('\\"','"'))
-P.discard('')
+P={t for t in P if re.search(r'\w',t)}
 kurang=[t for t in P if (t not in ada if ada else not os.path.exists(A+'assets/suara/'+kunci(t)+'.mp3'))]
 print(len(P),'kalimat dipakai,',len(kurang),'tanpa rekaman');[print('  ',t) for t in kurang];sys.exit(bool(kurang))

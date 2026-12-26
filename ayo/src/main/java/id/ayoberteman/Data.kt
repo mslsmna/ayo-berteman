@@ -1,10 +1,13 @@
 package id.ayoberteman
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Isi program: 8 minggu, 24 cerita, 8 teman. Sumbernya assets/isi.json. */
+/** Isi program: 8 minggu tiap kelas, 48 cerita, 8 teman, 30 hewan. Sumbernya assets/isi.json. */
 class Pilihan(val teks: String, val ramah: Boolean, val balasan: String)
 class Adegan(val suasana: String, val narasi: String, val ucapan: String, val tanya: String, val pilihan: List<Pilihan>) {
     val benar: Pilihan get() = pilihan.first { it.ramah }
@@ -12,6 +15,8 @@ class Adegan(val suasana: String, val narasi: String, val ucapan: String, val ta
 class Cerita(val id: String, val judul: String, val tempat: String, val teman: String, val misi: String, val adegan: List<Adegan>)
 class Ucapan(val teks: String, val ramah: Boolean)
 class Benda(val id: String, val nama: String)
+class Hewan(val id: String, val nama: String, val kaki: Int, val tempat: String, val fakta: String, val petunjuk: List<String>)
+class Fakta(val teks: String, val betul: Boolean, val jelas: String)
 class Bantuan(val teman: String, val keadaan: String, val benda: String, val lain: List<String>)
 class Minggu(
     val skill: String, val tempat: String, val teman: String, val stiker: String, val namaStiker: String,
@@ -22,7 +27,14 @@ class Minggu(
 object Isi {
     lateinit var teman: Map<String, String>; private set
     lateinit var cerita: Map<String, Cerita>; private set
-    lateinit var minggu: List<Minggu>; private set
+    /** Program tiap kelas: kelas 1 cerita dasar, kelas 3 cerita yang lebih rumit, kelas 2 campurannya. */
+    private lateinit var perKelas: List<List<Minggu>>
+    private var kelas by mutableIntStateOf(1)
+    val minggu: List<Minggu> get() = perKelas[kelas - 1]
+    fun aturKelas(k: Int) { kelas = k.coerceIn(1, 3) }
+    lateinit var hewan: List<Hewan>; private set
+    lateinit var fakta: List<Fakta>; private set
+    fun hewan(id: String) = hewan.first { it.id == id }
     /** Isi kotak kejutan. Dua yang pertama sudah ada di pantai sejak awal. */
     lateinit var benda: List<Benda>; private set
     lateinit var gerak: List<Pair<String, String>>; private set
@@ -45,7 +57,9 @@ object Isi {
         benda = j.getJSONArray("BENDA").larik { Benda(it.getString(0), it.getString(1)) }
         gerak = j.getJSONArray("GERAK").larik { it.getString(0) to it.getString(1) }
         bantu = j.getJSONArray("BANTU").larik { Bantuan(it.getString(0), it.getString(1), it.getString(2), it.getJSONArray(3).teks()) }
-        minggu = j.getJSONArray("WEEKS").objek { w ->
+        hewan = j.getJSONArray("HEWAN").larik { Hewan(it.getString(0), it.getString(1), it.getInt(2), it.getString(3), it.getString(4), it.getJSONArray(5).teks()) }
+        fakta = j.getJSONArray("FAKTA").larik { Fakta(it.getString(0), it.getInt(1) == 1, it.getString(2)) }
+        val satu = j.getJSONArray("WEEKS").objek { w ->
             Minggu(
                 w.getString("skill"), w.getString("place"), w.getString("f"), w.getJSONArray("sticker").getString(0), w.getJSONArray("sticker").getString(1),
                 w.getJSONArray("stories").teks(), w.getJSONArray("kind").larik { Ucapan(it.getString(0), it.getInt(1) == 1) },
@@ -53,6 +67,9 @@ object Isi {
                 w.getString("weekMission"), w.getString("tip"),
             )
         }
+        val tiga = j.getJSONArray("KELAS3").objek { w -> Triple(w.getJSONArray("stories").teks(), w.getJSONArray("kind").larik { Ucapan(it.getString(0), it.getInt(1) == 1) }, w.getJSONArray("build").larik { it.teks() }) }
+        fun ganti(m: Minggu, cerita: List<String>, ucapan: List<Ucapan>, susun: List<List<String>>) = Minggu(m.skill, m.tempat, m.teman, m.stiker, m.namaStiker, cerita, ucapan, susun, m.peran, m.misi, m.saran)
+        perKelas = listOf(satu, satu.mapIndexed { i, m -> tiga[i].let { (c, u, s) -> ganti(m, m.cerita.take(2) + c[0], m.ucapan + u, m.susun + s.take(1)) } }, satu.mapIndexed { i, m -> tiga[i].let { (c, u, s) -> ganti(m, c, u, s) } })
     }
     private fun <T> JSONArray.objek(f: (JSONObject) -> T) = List(length()) { f(getJSONObject(it)) }
     private fun <T> JSONArray.larik(f: (JSONArray) -> T) = List(length()) { f(getJSONArray(it)) }
@@ -79,6 +96,11 @@ sealed interface Babak {
     class Bayangan(val orang: List<String>) : Babak
     class Giliran(val teman: String) : Babak
     class Bantu(val isi: List<Bantuan>) : Babak
+    class Tebakan(val hewan: List<Hewan>) : Babak
+    class Faktakah(val isi: List<Fakta>) : Babak
+    class Berhitung(val banyak: Int) : Babak
+    class Video(val klip: List<Klip>) : Babak
+    data object Balapan : Babak
     data object Hadiah : Babak
     class Kejutan(val hari: Int) : Babak
     data object Menggambar : Babak
@@ -105,27 +127,32 @@ object Rencana {
         return Babak.Ulang(hasil)
     }
 
-    /* Permainan cepat: hampir tanpa membaca, tiap hari beda. Dipakai juga di Main bebas. */
-    val cepat = listOf("balon" to "Pecahkan balon", "gerak" to "Ikuti gerakan", "bantu" to "Bantu teman", "kartu" to "Kartu kembar", "bayangan" to "Siapa ini?", "giliran" to "Menara gantian")
-    fun mainCepat(id: String, hari: Int): Babak { val orang = Isi.teman.keys.shuffled(); val rasa = Isi.perasaan.map { it.first }.shuffled()
+    /* Permainan. Dipakai di latihan harian dan di Main bebas. */
+    val permainan = listOf("tebak" to "Tebak hewan", "hitung" to "Berhitung", "video" to "Video hewan", "fakta" to "Fakta atau bohong", "balapan" to "Balapan berdua", "kartu" to "Kartu kembar", "giliran" to "Menara gantian", "gerak" to "Ikuti gerakan", "bantu" to "Bantu teman", "balon" to "Pecahkan balon", "bayangan" to "Siapa ini?")
+    fun main(id: String, hari: Int, kelas: Int): Babak { val orang = Isi.teman.keys.shuffled(); val rasa = Isi.perasaan.map { it.first }.shuffled()
         return when (id) {
             "balon" -> Babak.Balon(rasa.take(2)); "gerak" -> Babak.Gerak(Isi.gerak.shuffled().take(3)); "bantu" -> Babak.Bantu(Isi.bantu.shuffled().distinctBy { it.teman }.take(3))
-            "kartu" -> Babak.Kartu(orang.take(if (hari < 10) 3 else 4).mapIndexed { n, o -> o to rasa[n % rasa.size] }); "bayangan" -> Babak.Bayangan(orang.take(3)); else -> Babak.Giliran(Isi.minggu[hari / 5].teman)
+            "tebak" -> Babak.Tebakan(Isi.hewan.shuffled().take(3)); "fakta" -> Babak.Faktakah(Isi.fakta.shuffled().take(5)); "hitung" -> Babak.Berhitung(5); "video" -> Babak.Video(Klip.acak(kelas)); "balapan" -> Babak.Balapan
+            "kartu" -> Babak.Kartu(orang.take(minOf(6, (if (hari < 10) 2 else 3) + kelas)).mapIndexed { n, o -> o to rasa[n % rasa.size] }); "bayangan" -> Babak.Bayangan(orang.take(3)); else -> Babak.Giliran(Isi.minggu[hari / 5].teman)
         } }
-    /** Permainan hari ke-i. Pergeserannya membuat dua hari berurutan tidak pernah dapat permainan yang sama. */
-    private fun giliranCepat(i: Int) = mainCepat(cepat[(i + i / cepat.size) % cepat.size].first, i)
-    private fun giliranKata(i: Int): Babak = when ((i + i / 3) % 3) { 0 -> Babak.Ramah(Isi.minggu[i / 5].ucapan.shuffled().take(4)); 1 -> Babak.Susun(listOf(susunSampai(i).takeLast(4).random())); else -> Babak.Tebak(3) }
+    /* Urutan putarannya sembilan, dan permainan yang sama selalu berjarak empat, jadi dua hari berurutan tidak pernah sama. */
+    private val putaran = listOf(
+        listOf("balon", "hitung", "gerak", "tebak", "bantu", "kartu", "video", "bayangan", "giliran"),
+        listOf("hitung", "tebak", "video", "kartu", "hitung", "fakta", "bantu", "giliran", "gerak"),
+        listOf("hitung", "tebak", "video", "fakta", "hitung", "tebak", "video", "kartu", "giliran"))
+    private fun giliranMain(i: Int, ke: Int, kelas: Int) = main(putaran[kelas - 1].let { it[(2 * i + ke) % it.size] }, i, kelas)
+    private fun giliranKata(i: Int, kelas: Int): Babak = when ((i + i / 3) % 3) { 0 -> Babak.Ramah(Isi.minggu[i / 5].ucapan.shuffled().take(4)); 1 -> Babak.Susun(susunSampai(i).takeLast(4).shuffled().take(if (kelas == 1) 1 else 2)); else -> if (kelas == 3) Babak.Ramah(ucapanSampai(i).shuffled().take(5)) else Babak.Tebak(3) }
 
     /** Satu hari sekitar lima menit: cerita, satu atau dua permainan, lalu kejutan. Urutannya berubah tiap hari. */
     fun hari(i: Int, k: Kemajuan): List<Babak> {
-        val w = Isi.minggu[i / 5]; val baru = !k.selesai.containsKey(i)
+        val w = Isi.minggu[i / 5]; val baru = !k.selesai.containsKey(i); val kelas = k.kelasPakai
         val awal = if (i > 0 && baru && k.selesai.containsKey(i - 1) && !k.misi.containsKey(i - 1)) listOf(Babak.TanyaMisi(i - 1)) else emptyList()
         return awal + when (i % 5) {
-            0 -> listOf(Babak.Pembuka, ceritaUtuh(w.cerita[0]), giliranCepat(i), giliranKata(i))
-            1 -> listOf(giliranCepat(i), ceritaUtuh(w.cerita[1]), giliranKata(i))
-            2 -> listOf(ceritaUtuh(w.cerita[2]), giliranCepat(i), Babak.Napas(3))
-            3 -> listOf(giliranCepat(i), Babak.Bareng, ulang(i, 2, true))
-            else -> listOf(Babak.Tantangan(w.cerita.map { id -> Isi.cerita.getValue(id).let { AdeganCerita(it, it.adegan[1]) } }.shuffled()), giliranCepat(i), Babak.Hadiah)
+            0 -> listOf(Babak.Pembuka, ceritaUtuh(w.cerita[0]), giliranMain(i, 0, kelas), giliranMain(i, 1, kelas))
+            1 -> listOf(giliranMain(i, 0, kelas), ceritaUtuh(w.cerita[1]), giliranKata(i, kelas))
+            2 -> listOf(ceritaUtuh(w.cerita[2]), giliranMain(i, 0, kelas), if (kelas == 3) giliranMain(i, 1, kelas) else Babak.Napas(3))
+            3 -> listOf(giliranMain(i, 0, kelas), Babak.Bareng, ulang(i, 2, true))
+            else -> listOf(Babak.Tantangan(w.cerita.map { id -> Isi.cerita.getValue(id).let { AdeganCerita(it, it.adegan[1]) } }.shuffled()), giliranMain(i, 0, kelas), Babak.Hadiah)
         } + (if (baru && i % 5 != 4) listOf(Babak.Kejutan(i)) else emptyList()) + Babak.Tamat(misi(i))
     }
 }
