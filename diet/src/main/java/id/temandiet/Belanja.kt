@@ -50,7 +50,7 @@ import java.time.LocalDate
 @Composable
 fun Belanja(m: Milik) = Isi {
     val p = m.program; val h = m.hitung; val a = h.adaptif; val c = m.catatan; val w = LokalWarna.current; val arah = LokalArah.current; val total = h.belanjaSebulan; val lewat = total > p.budget
-    Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.Bottom) { Angka(rupiah(angkaJalan(total)), Modifier.weight(1f).alignByBaseline(), 38); Teks(if (lewat) "lewat ${rupiah(total - p.budget)}" else "sisa ${rupiah(p.budget - total)}", Modifier.alignByBaseline(), 15, warna = if (lewat) w.lampu else w.redup, miring = true) }
+    Angka(rupiah(angkaJalan(total)), Modifier.padding(top = 18.dp), 38); Teks((if (lewat) "lewat ${rupiah(total - p.budget)}" else "sisa ${rupiah(p.budget - total)}") + " dari budget sebulan", Modifier.padding(top = 4.dp), 15, warna = if (lewat) w.lampu else w.redup, miring = true)
     Batang(total / p.budget.toFloat(), Modifier.padding(top = 10.dp), if (lewat) w.lampu else w.isi); if (lewat) Redup(p.teks.getValue("lewat"), Modifier.padding(top = 10.dp))
     val berubah = a.berubah; if (berubah > 0) Baris(Ikon.Tukar, "$berubah menu menyesuaikan", Modifier.padding(top = 10.dp), warna = w.lampu) { arah.sub = "menu" } else Celah(14.dp)
     val hari = a.jadwal.groupBy { it.tanggal!! }.toSortedMap()
