@@ -121,15 +121,15 @@ fun Timbul(
     val turun by sumber.collectIsPressedAsState()
     val timbul = aktif && !rata
     Box(
-        modifier.then(if (ket != null) Modifier.semantics { contentDescription = ket } else Modifier)
-            .drawBehind {
+        modifier.drawBehind {
                 if (timbul) { val t = 5.dp.toPx(); drawRoundRect(tepi, Offset(0f, t), Size(size.width, size.height - t), CornerRadius(sudut.toPx())) }
             }.padding(bottom = 5.dp),
         propagateMinConstraints = true,
     ) {
         Box(
             Modifier.offset(y = if (turun && timbul) 4.dp else 0.dp).background(warna, RoundedCornerShape(sudut))
-                .clickable(sumber, null, enabled = aktif, role = Role.Button, onClick = tekan),
+                .clickable(sumber, null, enabled = aktif, role = Role.Button, onClick = tekan)
+                .then(if (ket != null) Modifier.semantics { contentDescription = ket } else Modifier),
             contentAlignment = letak, content = isi,
         )
     }

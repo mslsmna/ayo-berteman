@@ -17,7 +17,7 @@ concurrency:
 jobs:
   coba:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:

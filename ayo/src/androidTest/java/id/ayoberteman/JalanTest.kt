@@ -1,94 +1,92 @@
 package id.ayoberteman
 
-import android.graphics.Bitmap
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.geometry.Offset
+import android.content.Intent
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Memakai aplikasi seperti anak dan orang tua, sambil memotret tiap layar. */
+/** Menyentuh layar seperti anak dan orang tua, sambil memotret tiap layar. */
 @RunWith(AndroidJUnit4::class)
 class JalanTest {
-    @get:Rule val r = createAndroidComposeRule<MainActivity>()
-    private val app get() = r.activity.application as Aplikasi
+    private val alat = InstrumentationRegistry.getInstrumentation()
+    private val hp = UiDevice.getInstance(alat)
+    private val app get() = alat.targetContext.applicationContext as Aplikasi
     private var n = 0
 
-    private fun potret(nama: String) {
-        r.mainClock.advanceTimeBy(400); Thread.sleep(350)
-        val b = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        val f = File(r.activity.getExternalFilesDir(null), "potret").apply { mkdirs() }
-        File(f, "%02d-%s.png".format(++n, nama)).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    @Before fun buka() {
+        Configurator.getInstance().waitForIdleTimeout = 0
+        alat.runOnMainSync { app.kemajuan.hapusSemua(); app.kemajuan.aturNama(""); app.kemajuan.aturBatas(0); app.kemajuan.aturJeda(0) }
+        alat.targetContext.startActivity(Intent(alat.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        tunggu(By.text("Main bebas").pkg(app.packageName), 40_000, geser = true); naik()
     }
-    private fun tekan(t: String, sebagian: Boolean = false) {
-        val x = r.onAllNodesWithText(t, substring = sebagian).onFirst()
-        try { x.performScrollTo() } catch (e: AssertionError) {}
-        x.performClick(); maju()
+    private fun potret(nama: String) { SystemClock.sleep(700); val f = File(app.getExternalFilesDir(null), "potret").apply { mkdirs() }; hp.takeScreenshot(File(f, "%02d-%s.png".format(++n, nama)), 0.6f, 90) }
+    private fun cari(s: BySelector): UiObject2? = try { hp.findObject(s) } catch (e: StaleObjectException) { null }
+    private fun geserTurun() { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 3 / 4, hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, 25); SystemClock.sleep(500) }
+    private fun naik() { repeat(6) { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, hp.displayWidth * 3 / 4, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
+    private fun tunggu(s: BySelector, ms: Long = 8000, geser: Boolean = false): UiObject2 {
+        val t = SystemClock.uptimeMillis(); var g = 0
+        while (SystemClock.uptimeMillis() - t < ms) { cari(s)?.let { return it }; SystemClock.sleep(200); if (geser && SystemClock.uptimeMillis() - t > 1200 && g++ < 14) geserTurun() }
+        potret("GAGAL"); throw AssertionError("tidak ketemu: $s")
     }
-    private fun maju(ms: Long = 500) { r.mainClock.advanceTimeBy(ms) }
-    private fun ada(t: String) = r.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun ada(t: String) = cari(By.textContains(t)) != null
+    private fun tekan(t: String, geser: Boolean = true) {
+        val o = tunggu(By.text(t), 14_000, geser)
+        // Tombol yang mepet tepi bawah digeser dulu supaya benar-benar tersentuh.
+        if (geser && o.visibleCenter.y > hp.displayHeight * 0.9) { geserTurun(); tunggu(By.text(t)).click() } else o.click()
+        SystemClock.sleep(550)
+    }
+    private fun tekanKet(t: String) { tunggu(By.desc(t)).click(); SystemClock.sleep(900) }
+    private fun lanjut() { if (ada("Berikutnya")) tekan("Berikutnya") else tekan("Lanjut") }
 
     @Test fun jelajah() {
-        r.mainClock.autoAdvance = false
-        r.runOnUiThread { app.kemajuan.hapusSemua(); app.kemajuan.aturBatas(0); app.kemajuan.aturJeda(0) }
-        maju(800); potret("beranda")
-        tekan("Main"); maju(); potret("pembuka"); assertTrue(app.suara.bicara)
+        potret("beranda"); tekan("Main", false); potret("pembuka"); assertTrue("suara pembuka terdengar", app.suara.bicara)
         tekan("Ayo mulai"); potret("cerita")
-        // cerita pertama: pilih yang salah dulu, lalu yang ramah
         val c = Isi.cerita.getValue(Isi.minggu[0].cerita[0])
-        tekan(c.adegan[0].pilihan.first { !it.ramah }.teks); maju(800); potret("cerita-salah")
-        c.adegan.forEachIndexed { i, a -> tekan(a.benar.teks); maju(800); if (i == 0) potret("cerita-benar"); tekan("Aku udah bilang!"); tekan("Lanjut"); maju() }
+        tekan(c.adegan[0].pilihan.first { !it.ramah }.teks); potret("cerita-salah")
+        c.adegan.forEachIndexed { i, a -> tekan(a.benar.teks); if (i == 0) potret("cerita-benar"); tekan("Aku udah bilang!"); tekan("Lanjut") }
         potret("tebak")
-        for (k in 0 until 4) { listOf("Senang", "Sedih", "Marah", "Takut").forEach { if (!ada("Berikutnya") && !ada("Lanjut")) { tekan(it); maju() } }; if (k == 0) potret("tebak-benar"); if (ada("Berikutnya")) tekan("Berikutnya") else tekan("Lanjut"); maju() }
+        repeat(4) { k -> for (p in listOf("Senang", "Sedih", "Marah", "Takut")) { if (ada("Betul!")) break; tekan(p) }; if (k == 0) potret("tebak-benar"); lanjut() }
         potret("ramah")
-        for (k in 0 until 4) { tekan("Ramah"); maju(); if (!ada("Berikutnya") && !ada("Lanjut")) { tekan("Kurang ramah"); maju() }; if (k == 0) potret("ramah-benar"); if (ada("Berikutnya")) tekan("Berikutnya") else tekan("Lanjut"); maju() }
-        potret("susun")
-        Isi.minggu[0].susun[0].forEach { tekan(it) }; maju(); potret("susun-jadi"); tekan("Lanjut"); maju(800); potret("tamat")
-        assertTrue(app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
-        tekan("Selesai"); maju(800); potret("beranda-besok"); assertTrue(ada("Sampai besok"))
-
-        // hari-hari berikutnya dan layar lain
-        r.runOnUiThread { for (i in 0..11) app.kemajuan.tandaiSelesai(i); app.kemajuan.bukaSekarang(12); app.kemajuan.aturNama("Ari") }
-        maju(800); potret("beranda-minggu3")
-        tekan("Peta 8 minggu"); r.onAllNodesWithText("Minggu 1").onFirst().performScrollTo(); maju(); potret("peta")
-        r.onNodeWithContentDescription("Album stiker dan teman").performScrollTo().performClick(); maju(800); potret("album"); kembali()
-        tekan("Cerita"); maju(800); potret("pustaka"); kembali()
-        tekan("Gambar buat teman"); maju(800)
-        r.onAllNodes(hasText("Kuas besar")).onFirst().performClick(); maju()
-        potret("gambar"); tekan("Selesai"); maju(); potret("gambar-selesai"); kembali()
-        tekan("Napas tenang"); maju(800); tekan("Mulai"); maju(3000); potret("napas"); kembali()
-        orangTua(); maju(800); potret("orangtua")
-        r.onAllNodesWithText("Pengaturan").onFirst().performScrollTo(); maju(); potret("orangtua-pengaturan")
-        r.onAllNodesWithText("Rekam suara keluarga").onFirst().performScrollTo(); maju(); tekan("Umum"); maju(); potret("orangtua-rekam")
-        // cadangan bolak-balik
-        r.runOnUiThread { val t = app.kemajuan.cadangan(); app.kemajuan.hapusSemua(); assertTrue(app.kemajuan.pulihkan(t)); assertEquals(12, app.kemajuan.selesai.size) }
+        repeat(4) { k -> tekan("Ramah"); if (!ada("Betul, itu")) tekan("Kurang ramah"); if (k == 0) potret("ramah-benar"); lanjut() }
+        potret("susun"); val kata = Isi.minggu[0].susun[0]
+        kata.forEach { w -> val o = hp.findObjects(By.text(w)).maxBy { it.visibleCenter.y }; o.click(); SystemClock.sleep(500) }
+        potret("susun-jadi"); tekan("Lanjut"); potret("tamat")
+        assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
+        tekan("Selesai"); SystemClock.sleep(600); potret("beranda-besok"); assertTrue(ada("Sampai besok"))
     }
-    private fun kembali() { r.onNodeWithContentDescription("Kembali").performClick(); maju(800) }
-    private fun orangTua() { r.onNodeWithContentDescription("Untuk orang tua, tahan dua detik").performScrollTo().performTouchInput { down(center) }; maju(2000); r.waitForIdle(); r.onAllNodesWithText("Untuk orang tua").fetchSemanticsNodes().also { assertTrue("menu orang tua terbuka", it.isNotEmpty()) } }
-
-    /** Tiap kalimat harus benar-benar bisa diputar sampai habis di Android. */
+    @Test fun layarLain() {
+        alat.runOnMainSync { for (i in 0..11) app.kemajuan.tandaiSelesai(i); app.kemajuan.bukaSekarang(12); app.kemajuan.aturNama("Ari"); repeat(148) { app.kemajuan.tambahBintang() } }
+        potret("beranda-minggu3"); tunggu(By.text("Peta 8 minggu"), 14_000, true); geserTurun(); potret("peta"); repeat(4) { geserTurun() }; potret("peta-bawah"); naik()
+        tekanKet("Album stiker dan teman"); potret("album"); hp.pressBack(); SystemClock.sleep(700)
+        tekan("Cerita"); potret("pustaka"); tekanKet("Kembali")
+        tekan("Gambar buat teman"); val w = hp.displayWidth; val h = hp.displayHeight
+        hp.swipe(w / 6, h / 3, w / 2, h / 2, 20); hp.swipe(w / 2, h / 3, w / 6, h / 2, 20); potret("gambar"); tekan("Selesai", false); potret("gambar-selesai"); tekanKet("Kembali")
+        tekan("Napas tenang"); tekan("Mulai", false); SystemClock.sleep(2600); potret("napas"); tekanKet("Kembali"); naik()
+        val o = tunggu(By.desc("Untuk orang tua, tahan dua detik")); hp.swipe(o.visibleCenter.x, o.visibleCenter.y, o.visibleCenter.x, o.visibleCenter.y, 450); SystemClock.sleep(900)
+        potret("orangtua"); assertTrue("menu orang tua terbuka", ada("Pembaruan aplikasi"))
+        tunggu(By.text("Pengaturan"), 20_000, true); geserTurun(); potret("orangtua-pengaturan"); tunggu(By.text("Rekam suara keluarga"), 14_000, true); geserTurun(); tekan("Umum"); potret("orangtua-rekam")
+        val t = app.kemajuan.cadangan(); alat.runOnMainSync { app.kemajuan.hapusSemua(); assertTrue(app.kemajuan.pulihkan(t)) }; assertEquals(12, app.kemajuan.selesai.size); assertEquals(148, app.kemajuan.bintang)
+        // batas waktu dan istirahat
+        hp.pressBack(); alat.runOnMainSync { app.kemajuan.aturJeda(15); app.kemajuan.sejakIstirahat = 15 * 60 }; SystemClock.sleep(2500); potret("istirahat"); assertTrue(ada("Istirahat sebentar"))
+    }
+    /** Tiap rekaman ada, dan dua kalimat benar-benar diputar sampai habis. */
     @Test fun suaraTerputar() {
-        val k = listOf("Halo, apa kabar?", "Bagus sekali! Itu cara yang ramah."); r.runOnUiThread { app.suara.ucap(*k.toTypedArray()) }
-        val t = System.currentTimeMillis(); while (app.suara.bicara && System.currentTimeMillis() - t < 20_000) Thread.sleep(50)
-        val lama = System.currentTimeMillis() - t; assertTrue("dua kalimat selesai diputar dalam $lama ms", lama in 2500..19_000)
-        val kosong = Isi.cerita.values.flatMap { c -> c.adegan.flatMap { listOf(it.narasi, it.tanya) } }.filter { x -> try { app.assets.openFd("suara/${Suara.kunci(x)}.mp3").close(); false } catch (e: Exception) { true } }
-        assertEquals(emptyList<String>(), kosong)
+        alat.runOnMainSync { app.suara.ucap("Halo, apa kabar?", "Bagus sekali! Itu cara yang ramah.") }
+        val t = SystemClock.uptimeMillis(); while (app.suara.bicara && SystemClock.uptimeMillis() - t < 25_000) SystemClock.sleep(50)
+        val lama = SystemClock.uptimeMillis() - t; assertTrue("diputar $lama ms", lama in 3000..20_000)
+        val hilang = Isi.cerita.values.flatMap { c -> c.adegan.flatMap { listOf(it.narasi, it.tanya) } }.filter { x -> try { app.assets.openFd("suara/${Suara.kunci(x)}.mp3").close(); false } catch (e: Exception) { true } }
+        assertEquals(emptyList<String>(), hilang)
     }
 }
