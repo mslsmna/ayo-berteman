@@ -19,7 +19,9 @@ class Fase(val nama: String, val dari: Int, val ke: Int, val kkal: Int, val prot
 data class Makan(val label: String, val judul: String, val kkal: Int, val protein: Int, val karbo: Int, val lemak: Int, val catatan: String, val jenis: String = "", val resep: Int? = null, val pokok: String = "", val sayur: String = "", val bekal: Boolean = false, val pengganti: String = "")
 data class HariMenu(val makan: List<Makan>) { val kkal get() = makan.sumOf { it.kkal } }
 /** `butuh` sejajar dengan `bahan`: tiap bahan butuh beberapa kelompok barang, dan satu barang per kelompok sudah cukup. */
-class Resep(val judul: String, val porsi: String, val waktu: String, val bahan: List<String>, val langkah: List<String>, val pasangan: String, val simpan: String, val catatan: String, val gizi: List<Int>, val butuh: List<List<List<String>>>, val kelompok: String, val utama: List<List<String>>)
+class Resep(val judul: String, val porsi: String, val waktu: String, val bahan: List<String>, val langkah: List<String>, val pasangan: String, val simpan: String, val catatan: String, val gizi: List<Int>, val butuh: List<List<List<String>>>, val kelompok: String, val utama: List<List<String>>,
+    /** Letak tiap bahan: p sudah di plastik, t toples dabu-dabu, b wadah bumbu beku, s diambil saat masak. */
+    val tempat: String, val isi: String)
 class Pokok(val nama: String, val barang: String, val mentah: Int)
 class Sayur(val nama: String, val barang: String)
 class Cadangan(val makan: Makan, val butuh: List<List<String>>)
@@ -31,7 +33,7 @@ class Gerakan(val nama: String, val alat: String, val set: String, val tempo: St
 class PaketLatihan(val a: List<Gerakan>, val b: List<Gerakan>, val stepper: String, val progres: String)
 /** Kalimat pendek untuk layar, dan versi lengkapnya kalau diketuk. */
 class Poin(val pendek: String, val lengkap: String, val awal: String = "")
-class Persiapan(val langkah: List<Poin>, val beku: List<Pair<String, List<String>>>, val rak: List<Pair<String, List<String>>>, val malam: List<Triple<String, List<String>, String>>, val rabu: String, val aman: List<Poin>, val mulai: List<Poin>)
+class Persiapan(val langkah: List<Poin>, val beku: List<Pair<String, List<String>>>, val rak: List<Pair<String, List<String>>>, val malam: List<Triple<String, List<String>, String>>, val rabu: String, val aman: List<Poin>, val mulai: List<Poin>, val wadah: List<Poin>)
 
 /**
  * Isi program: menu, resep, latihan, belanja, jadwal. Program ini milik satu orang, sedangkan kode aplikasinya terbuka,
@@ -64,7 +66,7 @@ class Program(j: JSONObject) {
     val online = j.getJSONObject("online").getJSONArray("items").obj { Online(it.getString("id"), it.getString("nama"), it.getString("unit"), it.getDouble("harian"), it.getInt("awal"), it.getInt("isi"), it.getInt("harga"), it.getString("ket")) }
     val persiapan = j.getJSONObject("prep").let { p ->
         Persiapan(p.getJSONArray("langkah").poinJam(), p.getJSONArray("beku").pasangDaftar(), p.getJSONArray("rak").pasangDaftar(),
-            p.getJSONArray("malam").larik { Triple(it.getString(0), it.getJSONArray(1).teks(), if (it.length() > 2 && !it.isNull(2)) it.getString(2) else "") }, p.getString("rabu"), p.getJSONArray("aman").poin(), p.getJSONArray("mulai").poin())
+            p.getJSONArray("malam").larik { Triple(it.getString(0), it.getJSONArray(1).teks(), if (it.length() > 2 && !it.isNull(2)) it.getString(2) else "") }, p.getString("rabu"), p.getJSONArray("aman").poin(), p.getJSONArray("mulai").poin(), p.getJSONArray("wadah").poin())
     }
     val teks = j.getJSONObject("teks").let { o -> o.kunci().associateWith { o.getString(it) } }
     val mulai: String = j.getJSONObject("awal").getString("mulai"); val budget = j.getJSONObject("awal").getInt("budget")
@@ -78,7 +80,7 @@ class Program(j: JSONObject) {
     private fun resep(j: JSONObject, k: String) = j.getJSONObject("resep").getJSONArray(k).obj { r ->
         val porsi = r.getString("porsi")
         Resep(r.getString("judul"), if (porsi.all { it.isDigit() }) "$porsi porsi" else porsi, r.ada("waktu"), r.getJSONArray("bahan").teks(), r.getJSONArray("langkah").teks(), r.ada("pasangan"), r.ada("simpan"), r.ada("catatan"), r.getJSONArray("mac").let { m -> List(m.length()) { m.getInt(it) } },
-            r.getJSONArray("barang").larik { g -> g.larik { it.teks() } }, r.ada("kelompok"), if (r.has("utama")) r.getJSONArray("utama").larik { it.teks() } else emptyList())
+            r.getJSONArray("barang").larik { g -> g.larik { it.teks() } }, r.ada("kelompok"), if (r.has("utama")) r.getJSONArray("utama").larik { it.teks() } else emptyList(), r.ada("tempat"), r.ada("isi"))
     }
     private fun gerakan(a: JSONArray) = a.larik { Gerakan(it.getString(0), it.getString(1), it.getString(2), it.getString(3), it.getString(4)) }
     private fun barang(a: JSONArray) = a.larik { x -> Barang(x.getString(0), x.getString(1), x.kalauAda(3), x.kalauAda(4), if (x.isNull(5)) null else x.getDouble(5), x.kalauAda(6).ifEmpty { "item" }, if (x.isNull(7)) x.getInt(2) else x.getInt(7)) }

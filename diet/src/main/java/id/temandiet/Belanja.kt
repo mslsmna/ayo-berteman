@@ -83,7 +83,7 @@ fun HalamanBelanja(m: Milik, alamat: String) = Isi { val c = m.catatan; val h = 
 }
 @Composable
 fun HalamanPulang(m: Milik, alamat: String) = Isi { val c = m.catatan
-    m.hitung.adaptif.jadwal.filter { it.tanggal.toString() == alamat }.forEach { k -> k.jenis.sesudah?.let { (waktu, langkah) -> KepalaBagian(k.jenis.nama, waktu.removeSuffix(" setelah pulang"), Modifier.padding(top = 18.dp, bottom = 2.dp)); langkah.forEachIndexed { i, x -> if (i > 0) Garis(); BarisCek(x, c.cek(k.kunciPulang(i))) { c.aturCek(k.kunciPulang(i), it) } } } } }
+    m.hitung.adaptif.jadwal.filter { it.tanggal.toString() == alamat }.forEach { k -> k.jenis.sesudah?.let { (waktu, langkah) -> KepalaBagian(k.jenis.nama, waktu.removeSuffix(" setelah pulang"), Modifier.padding(top = 18.dp, bottom = 2.dp)); langkah.forEachIndexed { i, x -> if (i > 0) Garis(); BarisCek(x, c.cek(k.kunciPulang(i))) { c.aturCek(k.kunciPulang(i), it) } }; if (k.jenis.tiap == 14) { val arah = LokalArah.current; Tombol("Lihat isi tiap plastik", Modifier.fillMaxWidth().padding(top = 12.dp), utama = true) { arah.buka("plastik") } } } } }
 @Composable
 fun LembarBarang(m: Milik, b: Barang) { val c = m.catatan; val h = m.hitung
     Row(Modifier.padding(bottom = 18.dp)) { Judul(b.nama, Modifier.weight(1f).alignByBaseline()); Angka(rupiah(h.biaya(b)), Modifier.alignByBaseline(), 24) }

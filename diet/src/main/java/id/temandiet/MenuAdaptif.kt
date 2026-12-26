@@ -1,5 +1,6 @@
 package id.temandiet
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** Satu kali belanja: daftarnya dan tanggalnya. Tanpa tanggal berarti dibeli kalau lagi ada. */
@@ -91,10 +92,28 @@ class MenuAdaptif(private val h: Hitung) {
     /** Lauk makan siang yang dimasak besok, cukup direndam sebentar sebelum masak. */
     fun rendam(t: LocalDate): String? = masakBesok(t, "siang")
     private fun masakBesok(t: LocalDate, jenis: String): String? = menu(t.plusDays(1)).makan.find { it.jenis == jenis && !it.bekal }?.resep?.let { p.lauk[it].kelompok }?.takeIf { it !in listOf("telur", "tahu", "") }?.let { if (it == "sapi") "daging sapi" else it }
-    /** Isi kantong untuk satu hari: lauk mentah dan pokoknya. */
-    fun kantong(t: LocalDate): List<Pair<String, String>> { val hari = t.hari.take(3)
-        return menu(t).makan.filter { it.jenis in listOf("siang", "malam") && !it.bekal && it.resep != null }.flatMap { m -> val porsi = if ("bekal" in m.label) 2 else 1; val kapan = if (m.jenis == "siang") "Makan siang" else "Makan malam"
-            val beku = p.persiapan.beku.find { it.first == "$hari · $kapan" }; val rak = p.persiapan.rak.find { it.first == "$hari · $kapan" }
-            if (m.pengganti.isEmpty() && c.tukar(t, menu(t).makan.indexOf(m)) == null) (beku?.second.orEmpty() + rak?.second.orEmpty()).map { pisahTakaran(it) }
-            else listOfNotNull(pisahTakaran(p.lauk[m.resep!!].bahan.first()), p.pokok.find { it.nama == m.pokok }?.let { it.barang to "${it.mentah * porsi} g" }) } }
+    /** Yang diambil untuk satu hari: masakannya dan takaran pokoknya. */
+    fun ambil(t: LocalDate): List<Pair<Makan, String>> { val hari = t.hari.take(3)
+        return menu(t).makan.filter { it.jenis in listOf("siang", "malam") && !it.bekal && it.resep != null }.map { m -> val porsi = if ("bekal" in m.label) 2 else 1; val kapan = if (m.jenis == "siang") "Makan siang" else "Makan malam"
+            val rak = p.persiapan.rak.find { it.first == "$hari · $kapan" }?.second?.firstOrNull()?.let { pisahTakaran(it) }; val pokok = p.pokok.find { it.nama == m.pokok }
+            val sesuai = rak != null && pokok != null && kunciGambar(rak.first) == kunciGambar(pokok.barang)
+            m to (if (pokok == null) "" else "${namaPendek(pokok.barang).replace("nasi", "beras")} ${if (sesuai) rak!!.second else "${pokok.mentah * porsi} g"}") } }
+    /** Porsi oat yang direndam sekaligus malam ini. Direndam Sabtu dan Selasa malam, ditambah malam sebelum program mulai. */
+    fun rendamOat(t: LocalDate): Int { val malam = { d: LocalDate -> d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.TUESDAY }
+        if (!malam(t) && t.plusDays(1) != h.mulai || t.plusDays(1) < h.mulai) return 0
+        var n = 0; var d = t.plusDays(1); do { if (menu(d).makan[0].judul.startsWith("Overnight")) n++; d = d.plusDays(1) } while (!malam(d.minusDays(1))); return n }
+
+    /* ---- plastik lauk ---- */
+    /** Senin pertama yang memakai belanja dua mingguan terakhir. */
+    val awalPaket: LocalDate get() { val t = maxOf(hariIni(), belanjaMulai); val jarak = selisih(belanjaMulai, t).floorDiv(14) * 14L; val b = belanjaMulai.plusDays(jarak); return b.plusDays((8L - b.dayOfWeek.value) % 7) }
+    /** Masakan dua minggu dikelompokkan menurut lauknya, dua masakan per plastik. Yang dipakai duluan di atas. */
+    fun paket(): List<Plastik> { val awal = awalPaket
+        val semua = (0L..13L).flatMap { d -> val t = awal.plusDays(d); if (t < h.mulai) emptyList() else menu(t).makan.filter { it.jenis in listOf("siang", "malam") && !it.bekal && it.resep != null }.map { Ruang(t, it.resep!!, it.sayur == "kangkung") } }
+        return semua.filter { 'p' in p.lauk[it.resep].tempat && !dagingBeku(it.resep) }.groupBy { p.lauk[it.resep].kelompok }.flatMap { (k, isi) -> isi.chunked(2).map { Plastik(k, it) } } }
+    /** Daging sapi sudah beku di kantongnya sendiri, jadi bumbunya diambil dari wadah bumbu beku. */
+    fun dagingBeku(resep: Int) = p.lauk[resep].let { it.kelompok == "sapi" && 'b' in it.tempat }
 }
+/** Satu masakan di dalam plastik. */
+class Ruang(val tanggal: LocalDate, val resep: Int, val kangkung: Boolean) { val kunci get() = "pl_${tanggal}_$resep" }
+/** Satu plastik berisi satu atau dua masakan dari lauk yang sama, diikat karet di tengahnya. */
+class Plastik(val lauk: String, val ruang: List<Ruang>)
