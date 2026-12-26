@@ -130,6 +130,9 @@ fun LayarBeranda(jejak: JejakPulau, mulaiHari: (Int) -> Unit, mulaiBebas: (Strin
         val tuju = with(kepadatan) { ((1790f * sat.value).dp - layar * .5f).roundToPx() }
         // Pertama dibuka, pulaunya diperlihatkan dulu, lalu berhenti di sekolah.
         LaunchedEffect(gulir.maxValue) { if (gulir.maxValue in 1 until Int.MAX_VALUE && !jejak.diatur) { jejak.diatur = true; if (Kunjungan.sudah) { gulir.scrollTo(tuju.coerceIn(0, gulir.maxValue)); return@LaunchedEffect }; Kunjungan.sudah = true; gulir.scrollTo((tuju + with(kepadatan) { (900f * sat.value).dp.roundToPx() }).coerceAtMost(gulir.maxValue)); if (n == 0) s.ucap("Ini pulaumu. Ketuk hewannya, yuk!"); gulir.animateScrollTo(tuju, tween(2200, easing = FastOutSlowInEasing)) } }
+        // Hewan yang baru didapat langsung didatangi, supaya kelihatan dia sekarang tinggal di pulau.
+        LaunchedEffect(gulir.maxValue) { if (gulir.maxValue !in 1 until Int.MAX_VALUE) return@LaunchedEffect; val punya = k.kartuHewan.toSet(); val baru = jejak.dilihat?.let { (punya - it).firstOrNull() }; jejak.dilihat = punya; val r = baru?.let { RUMAH[it.drop(2)] } ?: return@LaunchedEffect
+            delay(500); gulir.animateScrollTo(with(kepadatan) { ((r.x * sat.value).dp - layar * .5f).roundToPx() }.coerceIn(0, gulir.maxValue), tween(1500, easing = FastOutSlowInEasing)); s.nada(Suara.BENAR); sapa = Isi.hewan(baru.drop(2)) }
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(tinggi)) {
             Jauh(tinggi, layar, gulir, waktu)
             Box(Modifier.fillMaxSize().horizontalScroll(gulir)) { Box(Modifier.size((LEBAR_PULAU * sat.value).dp, tinggi)) {
@@ -152,7 +155,9 @@ fun LayarBeranda(jejak: JejakPulau, mulaiHari: (Int) -> Unit, mulaiBebas: (Strin
 /** Pulau hanya diperlihatkan sekali tiap aplikasi dibuka. */
 private object Kunjungan { var sudah = false }
 /** Letak terakhir di pulau, supaya sesudah bermain kembali ke tempat yang sama. */
-class JejakPulau { val gulir = ScrollState(0); var diatur = false }
+class JejakPulau { val gulir = ScrollState(0); var diatur = false
+    /** Hewan yang sudah pernah dilihat di sini. Yang belum ada di daftar ini baru saja didapat. */
+    var dilihat: Set<String>? = null }
 private val LANGIT = Color(0xFFCFE9EE); private val RUMPUT = Color(0xFF86BB6C)
 
 /* ---------- pemandangan ---------- */

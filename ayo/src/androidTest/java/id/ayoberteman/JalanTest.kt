@@ -75,9 +75,9 @@ class JalanTest {
             tunggu(By.textContains("Pop!")); if (k == 0) potret("balon-pecah"); lanjut() }
         potret("hitung"); jawabHitung(); potret("hitung-habis"); lanjut()
         potret("kotak"); repeat(3) { tunggu(By.desc("Kotak kejutan")).click(); SystemClock.sleep(500) }; SystemClock.sleep(900); potret("kotak-buka"); assertEquals(3, app.kemajuan.milik.size)
-        tekan("Taruh di pantai"); SystemClock.sleep(1500); potret("pantai-pertama"); assertEquals(1, app.kemajuan.letak.size); tekan("Selesai", false); SystemClock.sleep(900); potret("tamat")
+        val baru = Barang(app.kemajuan.kartuHewan[0]).nama; tekan("Masuk ke pulau"); SystemClock.sleep(900); potret("tamat")
         assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
-        tekan("Selesai"); SystemClock.sleep(600); potret("beranda-besok"); assertTrue(ada("Sampai besok"))
+        tekan("Selesai"); SystemClock.sleep(5000); potret("beranda-besok"); assertTrue("$baru disapa di pulau", ada(baru)); assertTrue(ada("Sampai besok"))
     }
     @Test fun layarLain() {
         alat.runOnMainSync { for (i in 0..11) app.kemajuan.tandaiSelesai(i); app.kemajuan.bukaSekarang(12); app.kemajuan.aturNama("Ari"); repeat(148) { app.kemajuan.tambahBintang() } }

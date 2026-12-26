@@ -71,7 +71,7 @@ fun BukaKejutan(hari: Int, lanjut: () -> Unit) {
                 Lukisan("kotak_tutup", Modifier.fillMaxSize().graphicsLayer { rotationZ = goyang.value * 1.4f + buka.value * 38; translationX = buka.value * size.width * .5f; translationY = -buka.value * size.height * .75f; alpha = 1 - buka.value * buka.value })
             }
             if (terbuka && hewan != null) Teks(hewan.fakta, 26, rata = androidx.compose.ui.text.style.TextAlign.Center)
-            Box(Modifier.height(74.dp)) { if (terbuka) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { Tombol("Taruh di pantai", { s.nada(Suara.KETUK); hias = true }, utama = true) } }
+            Box(Modifier.height(74.dp)) { if (terbuka) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { if (hewan != null) Tombol("Masuk ke pulau", { s.nada(Suara.KETUK); lanjut() }, utama = true) else Tombol("Taruh di pantai", { s.nada(Suara.KETUK); hias = true }, utama = true) } }
         }
         if (terbuka) Kertas()
     }
