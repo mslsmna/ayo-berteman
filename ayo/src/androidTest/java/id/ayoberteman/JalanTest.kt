@@ -42,14 +42,17 @@ class JalanTest {
         potret("GAGAL"); throw AssertionError("tidak ketemu: $s")
     }
     private fun ada(t: String) = cari(By.textContains(t)) != null
-    private fun tekan(t: String, geser: Boolean = true) {
-        val o = tunggu(By.text(t), 14_000, geser)
-        // Tombol yang mepet tepi bawah digeser dulu supaya benar-benar tersentuh.
-        if (geser && o.visibleCenter.y > hp.displayHeight * 0.9) { geserTurun(); tunggu(By.text(t)).click() } else o.click()
-        SystemClock.sleep(550)
+    private fun sentuh(s: BySelector, geser: Boolean) {
+        // Layar yang masih bergerak bisa membuat hasil pencarian basi, jadi dicoba lagi.
+        repeat(4) { k -> try {
+            val y = tunggu(s, 20_000, geser).visibleCenter.y
+            if (geser && y > hp.displayHeight * 0.88) geserTurun()
+            tunggu(s, 6000).click(); SystemClock.sleep(650); return
+        } catch (e: StaleObjectException) { if (k == 3) throw e; SystemClock.sleep(400) } }
     }
+    private fun tekan(t: String, geser: Boolean = true) = sentuh(By.text(t), geser)
     private fun tekanKet(t: String) { tunggu(By.desc(t)).click(); SystemClock.sleep(900) }
-    private fun lanjut() { SystemClock.sleep(900); tunggu(By.text(Pattern.compile("Berikutnya|Lanjut")), 14_000, true).click(); SystemClock.sleep(900) }
+    private fun lanjut() { SystemClock.sleep(900); sentuh(By.text(Pattern.compile("Berikutnya|Lanjut")), true); SystemClock.sleep(400) }
 
     @Test fun jelajah() {
         potret("beranda"); tekan("Main", false); potret("pembuka"); assertTrue("suara pembuka terdengar", app.suara.bicara)

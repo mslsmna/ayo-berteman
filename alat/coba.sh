@@ -1,5 +1,6 @@
 # Dipanggil di emulator oleh .github/workflows/coba-ayo.yml
 mkdir -p potret
+adb shell settings put global hide_error_dialogs 1
 adb install -r ayo/build/outputs/apk/debug/ayo-debug.apk
 adb install -r ayo/build/outputs/apk/androidTest/debug/ayo-debug-androidTest.apk
 adb logcat -c
