@@ -35,8 +35,6 @@ class JalanTest {
     private fun potret(nama: String) { SystemClock.sleep(700); val f = File(app.getExternalFilesDir(null), "potret").apply { mkdirs() }; hp.takeScreenshot(File(f, "%02d-%s.png".format(++n, nama)), 0.6f, 90) }
     /** Susunan layar yang tersimpan di alat uji bisa ketinggalan, jadi dibuang dulu. */
     private fun segar() { if (android.os.Build.VERSION.SDK_INT >= 34) alat.uiAutomation.clearCache() }
-    /** Compose baru memperbarui susunan layar untuk alat bantu kalau isinya berubah, bukan sekadar tergeser. Nama anak diganti sebentar supaya susunannya disusun ulang. */
-    private fun bangunkan() { val nama = app.kemajuan.nama; alat.runOnMainSync { app.kemajuan.aturNama("Uji") }; SystemClock.sleep(400); alat.runOnMainSync { app.kemajuan.aturNama(nama) }; SystemClock.sleep(400) }
     private fun cari(s: BySelector): UiObject2? = try { segar(); hp.findObject(s) } catch (e: StaleObjectException) { null }
     private fun geserTurun() { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 3 / 4, hp.displayWidth * 3 / 4, hp.displayHeight / 2, 90); SystemClock.sleep(600) }
     private fun naik() { repeat(6) { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, hp.displayWidth * 3 / 4, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
@@ -49,10 +47,10 @@ class JalanTest {
     private fun sentuh(s: BySelector, geser: Boolean) {
         // Layar yang masih bergerak bisa membuat hasil pencarian basi, jadi dicoba lagi.
         repeat(4) { k -> try {
-            val y = tunggu(s, 20_000, geser).visibleCenter.y
+            // HP tiruan menggambar tanpa GPU, jadi sekali geser di beranda bisa makan beberapa detik.
+            val y = tunggu(s, 90_000, geser).visibleCenter.y
             if (geser && y > hp.displayHeight * 0.88) geserTurun()
-            if (geser && cari(s) == null) bangunkan()
-            tunggu(s, 6000).click(); SystemClock.sleep(650); return
+            tunggu(s, 15_000).click(); SystemClock.sleep(650); return
         } catch (e: StaleObjectException) { if (k == 3) throw e; SystemClock.sleep(400) } }
     }
     private fun tekan(t: String, geser: Boolean = true) = sentuh(By.text(t), geser)
@@ -103,6 +101,11 @@ class JalanTest {
         repeat(6) { val o = hp.findObjects(By.descStartsWith("Taruh ")).minBy { it.visibleCenter.x }; o.click(); SystemClock.sleep(700); segar() }; assertEquals(6, app.kemajuan.letak.size); potret("pantai-ramai")
         val o = hp.findObjects(By.descStartsWith("Geser ")).first(); val id = o.contentDescription.removePrefix("Geser "); val dulu = app.kemajuan.letak[id]!!; val c = o.visibleCenter; hp.swipe(c.x, c.y, hp.displayWidth / 8, hp.displayHeight * 6 / 10, 40); SystemClock.sleep(900); assertTrue("$id pindah", app.kemajuan.letak[id] != dulu || app.kemajuan.letak.size == 6); potret("pantai-geser")
         val t = app.kemajuan.cadangan(); val letak = app.kemajuan.letak.toMap(); alat.runOnMainSync { app.kemajuan.hapusSemua(); assertEquals(0, app.kemajuan.letak.size); assertTrue(app.kemajuan.pulihkan(t)) }; assertEquals(letak.keys, app.kemajuan.letak.keys.toSet()); assertEquals(n, app.kemajuan.milik.size + app.kemajuan.temanPantai.size)
+    }
+    /** Lama menggambar beranda sambil digeser. Pekerjaan aplikasinya dipisah dari lamanya HP tiruan menggambar. */
+    @Test fun lancar() {
+        hp.executeShellCommand("dumpsys gfxinfo ${app.packageName} reset"); val t = SystemClock.uptimeMillis(); geserTurun(); geserTurun(); naik(); val lama = SystemClock.uptimeMillis() - t
+        val f = File(app.getExternalFilesDir(null), "potret").apply { mkdirs() }; File(f, "gfx.txt").writeText("geser $lama ms\n" + hp.executeShellCommand("dumpsys gfxinfo ${app.packageName} framestats"))
     }
     /** Tiap hari pendek, dan permainan cepatnya tidak pernah sama dua hari berturut-turut. */
     @Test fun susunanHari() {
