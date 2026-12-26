@@ -37,6 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -113,7 +118,9 @@ fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, lagi: (String, List<Babak>)
                     Babak.Hadiah -> Hadiah(l.hari / 5, ::lanjut)
                     Babak.Menggambar -> Menggambar(::lanjut)
                     is Babak.Pamit -> Pamit(b.tamu, keluar)
-                    is Babak.Tamat -> Tamat(l.hari, b.misi, l.babak, lagi, keluar)
+                    is Babak.Mukbang -> MainMukbang(b.gambar, terjeda, ::lanjut)
+                    is Babak.Lari -> MainLari(b.berdua, terjeda, ::lanjut)
+                    is Babak.Tamat -> Tamat(l.hari, l.babak, lagi, keluar)
                 }
             }
         }
@@ -189,11 +196,11 @@ private fun Pembuka(hari: Int, lanjut: () -> Unit) {
 }
 @Composable
 private fun TanyaMisi(hari: Int, bintang: () -> Unit, lanjut: () -> Unit) {
-    val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val misi = Rencana.misi(hari); var pilih by remember { mutableStateOf<String?>(null) }
-    UcapSaatMuncul(Unit, "Kemarin ada misi di sekolah.", misi, "Gimana, sudah dicoba?")
+    val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val misi = remember { k.misiKini }; val dirumah = remember { k.anak == 0 }; var pilih by remember { mutableStateOf<String?>(null) }
+    UcapSaatMuncul(Unit, if (dirumah) "Kemarin ada misi di rumah." else "Kemarin ada misi di sekolah.", misi, "Gimana, sudah dicoba?")
     val balas = mapOf("tried" to "Hebat! Mencoba itu berani, apa pun hasilnya.", "later" to "Nggak apa-apa. Nanti kita coba lagi, ya.", "hard" to "Wajar kok kalau masih susah. Coba latihan dulu sama orang di rumah.")
     Buku("kelas", Gambar.anak("lia")) {
-        Teks("Kemarin ada misi di sekolah:", 22); Teks(misi, 34, tebal = true); Teks("Gimana, sudah dicoba?", 22)
+        Teks(if (dirumah) "Kemarin ada misi di rumah:" else "Kemarin ada misi di sekolah:", 22); Teks(misi, 34, tebal = true); Teks("Gimana, sudah dicoba?", 22)
         listOf("tried" to "Aku sudah coba!", "later" to "Belum sempat", "hard" to "Masih susah").filter { pilih == null || pilih == it.first }.forEach { (v, t) ->
             Timbul({ if (pilih == null) { pilih = v; k.catatMisi(hari, v); if (v == "tried") { bintang(); s.nada(Suara.BENAR) } else s.nada(Suara.KETUK); s.ucap(balas.getValue(v)) } },
                 Modifier.fillMaxWidth().heightIn(min = 81.dp), if (pilih == v) w.daunTipis else w.tipis, sudut = 18.dp, rata = pilih == v, letak = Alignment.CenterStart) { Teks(t, 24, Modifier.padding(22.dp, 10.dp), tebal = true, warna = if (pilih == v) w.daun else w.tinta) } }
@@ -369,39 +376,50 @@ private fun Napas(n: Int, terjeda: Boolean, lanjut: () -> Unit) {
     }
 }
 private class Goresan(val warna: Color, val tebal: Float, val titik: MutableList<Offset>)
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private fun Goresan.jalur() = Path().also { p -> p.moveTo(titik[0].x, titik[0].y); for (i in 1 until titik.size) { val a = titik[i - 1]; val b = titik[i]; p.quadraticTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2) } }
+/** Gambarnya dipotong pas di pinggir, diberi tepi putih seperti stiker, dan latarnya bening. */
+private fun List<Goresan>.jadiStiker(sisi: Int = 400): android.graphics.Bitmap? { val t = flatMap { g -> g.titik.map { it to g.tebal } }; if (t.isEmpty()) return null
+    val x0 = t.minOf { it.first.x - it.second }; val x1 = t.maxOf { it.first.x + it.second }; val y0 = t.minOf { it.first.y - it.second }; val y1 = t.maxOf { it.first.y + it.second }; val skala = (sisi - 28f) / maxOf(x1 - x0, y1 - y0, 1f)
+    val b = android.graphics.Bitmap.createBitmap(sisi, sisi, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b); c.translate((sisi - (x1 - x0) * skala) / 2, (sisi - (y1 - y0) * skala) / 2); c.scale(skala, skala); c.translate(-x0, -y0)
+    val kuas = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND }
+    for (lapis in 0..1) forEach { g -> kuas.color = if (lapis == 0) android.graphics.Color.WHITE else g.warna.toArgb(); kuas.strokeWidth = g.tebal + if (lapis == 0) 16 / skala else 0f; if (g.titik.size == 1) c.drawPoint(g.titik[0].x, g.titik[0].y, kuas) else c.drawPath(g.jalur().asAndroidPath(), kuas) }
+    return b }
+/** Kertas, warna, dan kuas. Dipakai untuk menggambar bebas dan menggambar makanan. */
 @Composable
-private fun Menggambar(lanjut: () -> Unit) {
-    val s = LokalSuara.current; val w = LokalWarna.current
-    val ajakan = remember { listOf("Gambar kamu dan teman lagi main bareng.", "Gambar hadiah buat temanmu.", "Gambar muka teman yang lagi senang.", "Gambar tempat main favoritmu di sekolah.", "Gambar kamu lagi bilang \"Halo\" ke teman baru.").random() }
-    val cat = remember { listOf(0xFF22313F to "Hitam", 0xFFE8634A to "Oranye", 0xFFF2B33D to "Kuning", 0xFF3E8E5C to "Hijau", 0xFF2F6FD6 to "Biru", 0xFF8A4F9C to "Ungu", 0xFF8A5634 to "Cokelat", 0xFFF08C8C to "Merah muda").map { Color(it.first) to it.second } }
-    var warna by remember { mutableStateOf(cat[1].first) }; var besar by remember { mutableStateOf(false) }; var selesai by remember { mutableStateOf(false) }
-    val gores = remember { mutableStateListOf<Goresan>() }; var gambarUlang by remember { mutableIntStateOf(0) }
-    UcapSaatMuncul(Unit, ajakan)
+private fun PapanGambar(ajakan: String, tombol: String, lewati: (() -> Unit)? = null, selesai: (List<Goresan>) -> Unit) {
+    val s = LokalSuara.current; val w = LokalWarna.current; val hp = LokalUkuran.current != Ukuran.LEBAR
+    val cat = remember { listOf(0xFF22313F to "Hitam", 0xFFD9382C to "Merah", 0xFFF08A2C to "Oranye", 0xFFF6C433 to "Kuning", 0xFF3E8E5C to "Hijau", 0xFF2F6FD6 to "Biru", 0xFF8A4F9C to "Ungu", 0xFF7A4B28 to "Cokelat", 0xFFF08CA8 to "Merah muda", 0xFFFFFFFF to "Putih").map { Color(it.first) to it.second } }
+    var warna by remember { mutableStateOf(cat[2].first) }; var besar by remember { mutableIntStateOf(1) }; val gores = remember { mutableStateListOf<Goresan>() }; var gambarUlang by remember { mutableIntStateOf(0) }
     val kanvas: @Composable (Modifier) -> Unit = { m ->
-        Canvas(m.clipToBounds().background(Color.White).pointerInput(Unit) {
-            awaitEachGesture {
-                val d = awaitFirstDown(); val g = Goresan(warna, (if (besar) 24.dp else 10.dp).toPx(), mutableListOf(d.position)); gores += g; d.consume()
-                while (true) { val e = awaitPointerEvent(); val c = e.changes.firstOrNull { it.id == d.id } ?: break; if (!c.pressed) break; c.historical.forEach { g.titik += it.position }; g.titik += c.position; c.consume(); gambarUlang++ }
-            }
-        }) {
-            gambarUlang
-            gores.forEach { g -> if (g.titik.size == 1) drawCircle(g.warna, g.tebal / 2, g.titik[0]) else { val p = Path(); p.moveTo(g.titik[0].x, g.titik[0].y); for (i in 1 until g.titik.size) { val a = g.titik[i - 1]; val b = g.titik[i]; p.quadraticTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2) }; drawPath(p, g.warna, style = Stroke(g.tebal, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) } }
-        }
+        Canvas(m.clip(RoundedCornerShape(20.dp)).background(Color(0xFFFDFBF4)).semantics { contentDescription = "Kertas gambar" }.pointerInput(Unit) {
+            awaitEachGesture { val d = awaitFirstDown(); val g = Goresan(warna, floatArrayOf(8f, 18f, 40f)[besar].dp.toPx(), mutableListOf(d.position)); gores += g; d.consume()
+                while (true) { val e = awaitPointerEvent(); val c = e.changes.firstOrNull { it.id == d.id } ?: break; if (!c.pressed) break; c.historical.forEach { g.titik += it.position }; g.titik += c.position; c.consume(); gambarUlang++ } }
+        }) { gambarUlang; gores.forEach { g -> if (g.titik.size == 1) drawCircle(g.warna, g.tebal / 2, g.titik[0]) else drawPath(g.jalur(), g.warna, style = Stroke(g.tebal, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)) } }
     }
     val alat: @Composable (Modifier, Int) -> Unit = { m, kolom ->
-        Column(m, Arrangement.spacedBy(10.dp)) {
-            cat.chunked(kolom).forEach { b -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { b.forEach { (c, nama) -> Timbul({ warna = c; s.nada(Suara.KETUK) }, Modifier.weight(1f).height(57.dp).then(if (warna == c) Modifier.border(5.dp, Color.White, RoundedCornerShape(14.dp)) else Modifier), c, Color.Black.copy(alpha = .35f), 14.dp, ket = nama) {} } } }
-            Tombol(if (besar) "Kuas kecil" else "Kuas besar", { besar = !besar }, Modifier.fillMaxWidth(), ukuran = 20, tinggi = 56.dp); Tombol("Hapus semua", { gores.clear() }, Modifier.fillMaxWidth(), ukuran = 20, tinggi = 56.dp)
-            Tombol("Selesai", { selesai = true; s.nada(Suara.BENAR); s.ucap("Gambarnya bagus! Kamu bisa ceritakan gambarmu ke teman atau keluarga.") }, Modifier.fillMaxWidth(), utama = true, tinggi = 56.dp)
+        Column(m, Arrangement.spacedBy(9.dp)) {
+            cat.chunked(kolom).forEach { b -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { b.forEach { (c, nama) -> Timbul({ warna = c; s.nada(Suara.KETUK) }, Modifier.weight(1f).height(if (hp) 50.dp else 54.dp).then(if (warna == c) Modifier.border(5.dp, Warna.Gelap, RoundedCornerShape(14.dp)) else Modifier), c, Color.Black.copy(alpha = .35f), 14.dp, ket = nama) {} } } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (i in 0..2) Timbul({ besar = i; s.nada(Suara.KETUK) }, Modifier.weight(1f).height(58.dp), if (besar == i) Warna.Kuning else w.tipis, sudut = 14.dp, ket = listOf("Kuas kecil", "Kuas sedang", "Kuas besar")[i]) { Box(Modifier.size(listOf(8, 18, 32)[i].dp).background(Warna.Gelap, CircleShape)) }
+                if (hp) { Tombol("Mundur", { gores.removeLastOrNull() }, Modifier.weight(1.6f), ukuran = 18, tinggi = 53.dp) } }
+            if (!hp) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tombol("Mundur", { gores.removeLastOrNull() }, Modifier.weight(1f), ukuran = 17, tinggi = 52.dp); Timbul({ gores.clear() }, Modifier.width(62.dp).height(57.dp), sudut = 14.dp, ket = "Hapus semua") { Ikon("trash", 28.dp) } }
+            Tombol(tombol, { if (gores.isNotEmpty()) selesai(gores.toList()) }, Modifier.fillMaxWidth(), utama = true, tinggi = 62.dp, ukuran = 22); if (lewati != null) Tombol("Kembali", lewati, Modifier.fillMaxWidth(), ukuran = 18, tinggi = 50.dp)
         }
     }
-    if (selesai) Penuh(w.kuningLuas) { Teks("Gambarnya bagus!", 42, tebal = true); Teks("Kamu bisa ceritakan gambarmu ke teman atau keluarga.", 24, rata = TextAlign.Center); Tombol("Gambar lagi", { selesai = false; s.diam() }, warna = w.halaman); Tombol("Lanjut", lanjut, utama = true) }
-    else Column(Modifier.fillMaxSize().background(w.meja).windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp, 14.dp), Arrangement.spacedBy(12.dp)) {
-        Teks(ajakan, 28, tebal = true)
-        if (LokalUkuran.current == Ukuran.LEBAR) Row(Modifier.weight(1f), Arrangement.spacedBy(22.dp)) { kanvas(Modifier.weight(1f).fillMaxHeight()); alat(Modifier.width(210.dp), 2) }
-        else { kanvas(Modifier.weight(1f).fillMaxWidth()); alat(Modifier.fillMaxWidth(), 8) }
+    Column(Modifier.fillMaxSize().background(w.meja).windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp, 14.dp), Arrangement.spacedBy(12.dp)) {
+        Teks(ajakan, 28, tebal = true, warna = Color.White)
+        if (!hp) Row(Modifier.weight(1f), Arrangement.spacedBy(22.dp)) { kanvas(Modifier.weight(1f).fillMaxHeight()); alat(Modifier.width(230.dp).verticalScroll(rememberScrollState()), 2) }
+        else { kanvas(Modifier.weight(1f).fillMaxWidth()); alat(Modifier.fillMaxWidth(), 5) }
     }
+}
+/** Makanan buatan sendiri, langsung masuk meja mukbang. */
+@Composable
+fun GambarMakanan(lewati: (() -> Unit)?, jadi: () -> Unit) { val s = LokalSuara.current; val ctx = LocalContext.current; UcapSaatMuncul(Unit, "Gambar makanan buat dia!")
+    PapanGambar("Gambar makanan buat dia!", "Kasih makan!", lewati) { g -> g.jadiStiker()?.let { Gambarku.simpan(ctx, it) }; s.diam(); jadi() } }
+@Composable
+private fun Menggambar(lanjut: () -> Unit) { val s = LokalSuara.current; val w = LokalWarna.current; val ajakan = remember { listOf("Gambar kamu dan teman lagi main bareng.", "Gambar hadiah buat temanmu.", "Gambar muka teman yang lagi senang.").random() }; var selesai by remember { mutableStateOf(false) }
+    UcapSaatMuncul(Unit, ajakan)
+    if (selesai) Penuh(w.kuningLuas) { Teks("Gambarnya bagus!", 42, tebal = true); Teks("Kamu bisa ceritakan gambarmu ke teman atau keluarga.", 24, rata = TextAlign.Center); Tombol("Gambar lagi", { selesai = false; s.diam() }, warna = w.halaman); Tombol("Lanjut", lanjut, utama = true) }
+    else PapanGambar(ajakan, "Selesai") { selesai = true; s.nada(Suara.BENAR); s.ucap("Gambarnya bagus! Kamu bisa ceritakan gambarmu ke teman atau keluarga.") }
 }
 @Composable
 private fun Hadiah(minggu: Int, lanjut: () -> Unit) {
@@ -417,13 +435,13 @@ private fun Hadiah(minggu: Int, lanjut: () -> Unit) {
     }
 }
 @Composable
-private fun Tamat(hari: Int, misi: String, tadi: List<Babak>, lagi: (String, List<Babak>) -> Unit, keluar: () -> Unit) {
+private fun Tamat(hari: Int, tadi: List<Babak>, lagi: (String, List<Babak>) -> Unit, keluar: () -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val m = Isi.minggu[hari / 5]; val baru = remember { k.tandaiSelesai(hari) }; val judul = if (baru) "Latihan hari ini selesai!" else "Latihan selesai lagi!"
-    val tawaran = remember { Rencana.permainan.take(8).shuffled().filter { (id, _) -> tadi.none { Rencana.main(id, hari, k.kelasPakai)::class == it::class } }.take(2) }
-    LaunchedEffect(Unit) { s.diam(); s.nada(Suara.MENANG); val lama = "Misi di sekolah: $misi"; if (s.ada(lama)) s.ucap(judul, lama, "Mau main satu lagi?") else s.ucap(judul, "Ini misimu di sekolah.", misi, "Mau main satu lagi?") }
+    val misi = k.misiKini; val tawaran = remember { Rencana.permainan.take(8).shuffled().filter { (id, _) -> tadi.none { Rencana.main(id, hari, k.kelasPakai)::class == it::class } }.take(2) }
+    LaunchedEffect(Unit) { s.diam(); s.nada(Suara.MENANG); s.ucap(judul, "${k.tempatMisi}: $misi", "Mau main satu lagi?") }
     Buku(m.tempat, Gambar.anak(m.teman), naik = true) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (h in 0..4) Ikon("star", 46.dp, if (k.selesai.containsKey(hari / 5 * 5 + h)) null else LokalWarna.current.garis) }
-        Teks(judul, 40, tebal = true); Teks("Misi di sekolah:", 20); Teks(misi, 30, tebal = true)
+        Teks(judul, 40, tebal = true); Teks("${k.tempatMisi}:", 20); Teks(misi, 30, tebal = true)
         Tombol("Selesai", { s.nada(Suara.KETUK); keluar() }, utama = true)
         Teks("Mau main satu lagi?", 22)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { tawaran.forEach { (id, nama) -> KartuMain(id, nama, Modifier.weight(1f).height(150.dp)) { s.nada(Suara.KETUK); lagi(nama, listOf(Rencana.main(id, hari, k.kelasPakai))) } } }

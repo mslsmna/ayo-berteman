@@ -26,9 +26,10 @@ import kotlinx.coroutines.delay
 class Aplikasi : Application() {
     lateinit var kemajuan: Kemajuan; private set
     lateinit var suara: Suara; private set
+    lateinit var bunyi: Bunyi; private set
     override fun onCreate() {
         super.onCreate()
-        Isi.muat(this); kemajuan = Kemajuan(this); suara = Suara(this, kemajuan)
+        Isi.muat(this); kemajuan = Kemajuan(this); suara = Suara(this, kemajuan); bunyi = Bunyi(this, kemajuan)
         Pembaruan.siapkan(this, BuildConfig.REPO, BuildConfig.SALURAN, BuildConfig.VERSION_CODE)
     }
 }
@@ -41,12 +42,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             BoxWithConstraints {
                 val u = if (minOf(maxWidth, maxHeight) < 600.dp && maxWidth < 840.dp) Ukuran.HP else if (maxWidth > maxHeight && maxWidth >= 840.dp) Ukuran.LEBAR else Ukuran.TEGAK
-                CompositionLocalProvider(LokalSuara provides app.suara, LokalKemajuan provides app.kemajuan) { Tema(u) { Utama() } }
+                CompositionLocalProvider(LokalSuara provides app.suara, LokalKemajuan provides app.kemajuan, LokalBunyi provides app.bunyi) { Tema(u) { Utama() } }
             }
         }
     }
-    override fun onStart() { super.onStart(); Pembaruan.layarTerbuka = true; app.suara.kembali(); Pembaruan.periksa(this) }
-    override fun onStop() { super.onStop(); Pembaruan.layarTerbuka = false; app.kemajuan.simpanWaktu(); app.suara.tinggalkan(); Pembaruan.pasangKalauSiap(this) }
+    override fun onStart() { super.onStart(); Pembaruan.layarTerbuka = true; app.suara.kembali(); app.bunyi.kembali(); Pembaruan.periksa(this) }
+    override fun onStop() { super.onStop(); Pembaruan.layarTerbuka = false; app.kemajuan.simpanWaktu(); app.suara.tinggalkan(); app.bunyi.tinggalkan(); Pembaruan.pasangKalauSiap(this) }
 }
 
 /* ---- pindah layar ---- */
@@ -92,6 +93,7 @@ fun Utama() {
     }
     BackHandler(pagar != null || layar !is Layar.Beranda) { if (pagar == null) { val l = layar; ke(if (l is Layar.Latihan) l.asal else Layar.Beranda) } }
 
+    val b = LokalBunyi.current; LaunchedEffect(s.bicara) { b.mengecil(s.bicara) }; LaunchedEffect(layar, k.musik) { if (layar !is Layar.Latihan) b.musik(if (layar is Layar.OrangTua || layar is Layar.Kelas) null else "musik_pulau", .3f) }
     Box(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
         when (val l = layar) {
             Layar.Beranda -> LayarBeranda(jejak, ::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Peta) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) })

@@ -53,11 +53,13 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
     private val rekamanBawaan by lazy { ctx.assets.list("suara")?.toHashSet() ?: hashSetOf() }
     /** Ada rekamannya, bawaan atau buatan keluarga. */
     fun ada(teks: String) = kunci(teks) + ".mp3" in rekamanBawaan || berkas(teks).exists()
-    fun ucap(vararg teks: String) {
+    fun ucap(vararg teks: String) = ucapTinggi(1f, *teks)
+    /** Tinggi suara diatur untuk hewan: gajah berat, semut melengking. */
+    fun ucapTinggi(tinggi: Float, vararg teks: String) {
         val isi = teks.filter { it.isNotEmpty() }; if (isi.isEmpty()) return
         diam(); kini = isi; bicara = true
         val nomor = giliran; val tunggu = maxOf(0L, nadaHabis - SystemClock.uptimeMillis())
-        studio.execute { try { mainkan(isi, nomor, tunggu) } catch (e: Exception) {}; utama.post { if (nomor == giliran) { bicara = false; kini = null; kalimat = null; mulut = 0f } } }
+        studio.execute { try { mainkan(isi, nomor, tunggu, tinggi) } catch (e: Exception) {}; utama.post { if (nomor == giliran) { bicara = false; kini = null; kalimat = null; mulut = 0f } } }
     }
     fun diam() { giliran++; bicara = false; kini = null; ulangNanti = null; kalimat = null; mulut = 0f }
     /** Aplikasi ditinggal di tengah kalimat: berhenti, lalu diulang waktu kembali. */
@@ -68,7 +70,7 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
     /** Satu kalimat di dalam aliran: letaknya, dan keras suaranya tiap LANGKAH contoh. */
     private class Bagian(val teks: String, val awal: Int, val panjang: Int, val keras: FloatArray)
 
-    private fun mainkan(isi: List<String>, nomor: Int, tunggu: Long) {
+    private fun mainkan(isi: List<String>, nomor: Int, tunggu: Long, tinggi: Float) {
         if (nomor != giliran) return
         terdengar = null
         val ukuran = maxOf(AudioTrack.getMinBufferSize(LAJU, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT), LAJU)
@@ -78,7 +80,7 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
             .setBufferSizeInBytes(ukuran).setTransferMode(AudioTrack.MODE_STREAM).build()
         try {
             val laju = k.tempo / NORMAL
-            if (laju !in 0.98f..1.02f) try { t.playbackParams = PlaybackParams().setSpeed(laju).setPitch(1f) } catch (e: Exception) {}
+            if (laju !in 0.98f..1.02f || tinggi != 1f) try { t.playbackParams = PlaybackParams().setSpeed(laju).setPitch(tinggi) } catch (e: Exception) {}
             val bagian = ArrayList<Bagian>(); var tertulis = 0; var mulai = false
             fun tulis(pcm: ShortArray): Boolean {
                 var i = 0
