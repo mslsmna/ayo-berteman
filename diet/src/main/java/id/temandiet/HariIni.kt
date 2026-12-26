@@ -116,8 +116,8 @@ fun LayarHariIni(m: Milik) {
                     Duga(log.air, Catatan.AIR_TARGET) { c.aturAir(it) }; Column(Modifier.weight(1f)) { Angka("${angkaJalan(log.air)}", ukuran = 32); Redup("gelas air", ukuran = 14, miring = true) }
                     Column(Modifier.weight(1.3f).ketuk { arah.ke("gerak") }) { Teks(h.namaLatihan(hari.dayOfWeek.value - 1), tebal = true); Redup(if (log.gerak) "selesai" else "${m.penghitung.menit} menit", ukuran = 14, miring = true) }; TombolBulat(if (log.gerak) Ikon.Cek else Ikon.Main, "Buka latihan", isi = w.b2) { arah.ke("gerak") }
                 }
-                val malam = listOfNotNull(h.adaptif.cairkan(hari)?.let { "cairkan $it" }, h.adaptif.rendamOat(hari).takeIf { it > 0 }?.let { "rendam oat $it hari" })
-                if (malam.isNotEmpty()) { Garis(); Baris(Ikon.Salju, malam.joinToString(", ").replaceFirstChar { it.uppercase() }, kanan = "21.00") { arah.buka("malam") } }
+                val malam = h.adaptif.malam(hari)
+                if (malam.isNotEmpty()) { Garis(); Baris(Ikon.Salju, "Malam ini", kanan = if (malam.size == 1) "1 hal kecil" else "${malam.size} hal kecil") { arah.buka("malam") } }
                 h.harusPesan.forEach { o -> Garis(); Baris(Ikon.Keranjang, "Pesan ${kalimat(o.barang.nama).lowercase()}", kanan = if (o.sisa == 0.0) "habis" else if (o.lagi < 0) "sudah lewat" else if (o.lagi == 0) "hari ini" else "${o.lagi} hari lagi", warna = w.lampu) { arah.lembar = "online:${o.barang.id}" } }
             }
             Celah(28.dp)
