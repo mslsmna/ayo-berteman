@@ -52,7 +52,6 @@ import kotlin.math.sin
 
 /** Satu puncak pasang: jam makan dan kalorinya. */
 class Puncak(val jam: Float, val kkal: Int, val sudah: Boolean, val nama: String)
-fun jamAngka(t: String) = t.split('.', ':').let { it[0].toFloat() + it[1].toFloat() / 60 }
 
 /**
  * Sehari digambar seperti grafik pasang surut. Tiap puncak satu kali makan, tingginya kalori. Garis putus adalah rencana,
@@ -89,52 +88,81 @@ fun PasangSurut(isi: List<Puncak>, pilih: Int, kini: Float?, modifier: Modifier 
     }
 }
 
+/**
+ * Bagian atas selalu satu hal: yang dikerjakan sekarang, lengkap dengan tombolnya. Sisa kalori dan daftar seharian ada di bawahnya.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun LayarHariIni(m: Milik) {
-    val h = m.hitung; val c = m.catatan; val arah = LokalArah.current; val w = LokalWarna.current; val v = LocalView.current; val f = h.fase; val hari = hariIni(); val n = h.hariKe(hari); val sebelum = n < 0; val lingkup = rememberCoroutineScope()
-    val menu = h.menuHariIni; val log = c.log(hari); val dimakan = menu.makan.filterIndexed { i, _ -> i in log.makan }; val sisa = f.kkal - dimakan.sumOf { it.kkal }
-    val pas = !sebelum && sisa <= 0 && -sisa <= f.kkal * .08   // angka menu perkiraan, selisih kecil dianggap pas
-    val halaman = rememberPagerState(menu.makan.indices.firstOrNull { it !in log.makan } ?: 0) { menu.makan.size }; val jam = m.program.jamMakan.getValue(h.kunciJadwal(maxOf(hari, h.mulai)))
+    val h = m.hitung; val c = m.catatan; val arah = LokalArah.current; val w = LokalWarna.current; val v = LocalView.current; val f = h.fase; val hari = hariIni(); val n = h.hariKe(hari); val lingkup = rememberCoroutineScope()
     var kini by remember { mutableFloatStateOf(jamSekarang()) }; LaunchedEffect(Unit) { while (true) { delay(20_000); kini = jamSekarang() } }
+    val harian = remember(m) { Harian(h) }; val daftar = harian.tugas(hari); val sekarang = Harian.sekarang(daftar, kini); var pilih by remember(sekarang?.kunci) { mutableStateOf("") }; val tampil = daftar.find { it.kunci == pilih } ?: sekarang
+    val menu = h.menuHariIni; val log = c.log(hari); val atas = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    fun centang(x: Tugas) { val ya = !x.selesai; v.getar(ya); when (x.jenis) { Jenis.MAKAN -> c.centangMakan(x.ke, ya, menu.makan[x.ke]); Jenis.LATIHAN -> c.aturGerak(ya); Jenis.BEKAL -> c.aturCek(harian.kunciMasak(hari, x.resep!!), ya); Jenis.MALAM -> c.aturCek(harian.kunciMalam(hari), ya); Jenis.TIMBANG -> arah.lembar = "catat:bb"; Jenis.BELANJA -> arah.buka("belanja:${x.alamat}"); Jenis.SIAPKAN -> arah.buka("plastik") }; if (ya) pilih = "" }
+    fun lihat(kunci: String) { v.getar(); pilih = kunci; lingkup.launch { atas.bringIntoView() } }
     Column {
-        Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Judul("${hari.hari} ${hari.dayOfMonth} ${hari.bulan}", Modifier.weight(1f), 20); TombolAtur() }; if (!sebelum) Pekan(m)
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) { Angka(if (pas) "Pas" else ribuan(angkaJalan(abs(sisa)))); Redup(if (sebelum) "kkal sehari" else if (pas) "target hari ini" else if (sisa < 0) "kkal lewat target" else "kkal tersisa", Modifier.padding(top = 5.dp), 16, miring = true) }
-                Column(Modifier.width(128.dp).padding(bottom = 3.dp), Arrangement.spacedBy(9.dp)) { listOf(Triple("protein", dimakan.sumOf { it.protein }, f.protein), Triple("karbo", dimakan.sumOf { it.karbo }, f.karbo), Triple("lemak", dimakan.sumOf { it.lemak }, f.lemak)).forEach { (nama, nilai, target) -> Column(Modifier.semantics(mergeDescendants = true) { }) { Row { Redup(nama, Modifier.weight(1f), 13, miring = true); Teks("${angkaJalan(nilai)}", ukuran = 13, tebal = true); Redup("/$target", ukuran = 13) }; Batang(nilai / target.toFloat(), Modifier.padding(top = 3.dp)) } } }
-            } }
-        PasangSurut(menu.makan.mapIndexed { i, x -> Puncak(jamAngka(jam.getOrElse(i) { "12.00" }), x.kkal, !sebelum && i in log.makan, x.nama) }, halaman.currentPage, if (sebelum) null else kini, Modifier.fillMaxWidth().padding(top = 8.dp).height(222.dp)) { i -> lingkup.launch { halaman.animateScrollToPage(i, animationSpec = spring(dampingRatio = .9f, stiffness = 220f)) } }
-        HorizontalPager(halaman, Modifier.fillMaxWidth().padding(top = 18.dp), pageSpacing = 0.dp, verticalAlignment = Alignment.Top) { i -> val x = menu.makan[i]; Isi { KepalaMakan(x, jam.getOrElse(i) { "" }) } }
-        val i = halaman.currentPage; val x = menu.makan[i]; val sudah = i in log.makan
+        Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp).then(Modifier.bringIntoViewRequester(atas)), verticalAlignment = Alignment.CenterVertically) { Judul("${hari.hari} ${hari.dayOfMonth} ${hari.bulan}", Modifier.weight(1f), 20); TombolAtur() }
+            AnimatedContent(tampil?.kunci ?: "", Modifier.fillMaxWidth(), transitionSpec = { (slideInHorizontally(spring(dampingRatio = .9f, stiffness = 320f)) { it / 4 } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(tween(180)) { -it / 6 } + fadeOut(tween(120))) }, label = "sekarang") { k ->
+                val x = daftar.find { it.kunci == k }; if (x == null) Beres(harian, n) else Dikerjakan(m, harian, x, if (x.kunci != sekarang?.kunci) x.pukul else if (kini >= x.mulai) "" else "Berikutnya, ${x.pukul}") { centang(x) } }
+        }
+        if (n >= 0) {
+            val dimakan = menu.makan.filterIndexed { i, _ -> i in log.makan }; val sisa = f.kkal - dimakan.sumOf { it.kkal }; val pas = sisa <= 0 && -sisa <= f.kkal * .08   // angka menu perkiraan, selisih kecil dianggap pas
+            val jam = p(m, hari)
+            Isi { Row(Modifier.fillMaxWidth().padding(top = 34.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) { Angka(if (pas) "Pas" else ribuan(angkaJalan(abs(sisa))), ukuran = 46); Redup(if (pas) "target hari ini" else if (sisa < 0) "kkal lewat target" else "kkal tersisa", Modifier.padding(top = 4.dp), 15, miring = true) }
+                Column(Modifier.width(150.dp).padding(bottom = 3.dp).semantics(mergeDescendants = true) { }) { val g = dimakan.sumOf { it.protein }; Row { Redup("protein", Modifier.weight(1f), 14, miring = true); Teks("${angkaJalan(g)}", ukuran = 14, tebal = true); Redup("/${f.protein} g", ukuran = 14) }; Batang(g / f.protein.toFloat(), Modifier.padding(top = 5.dp).height(4.dp)) } } }
+            PasangSurut(menu.makan.mapIndexed { i, x -> Puncak(jam.getOrElse(i) { 12f }, x.kkal, i in log.makan, x.nama) }, tampil?.takeIf { it.jenis == Jenis.MAKAN }?.ke ?: -1, kini, Modifier.fillMaxWidth().padding(top = 4.dp).height(188.dp)) { i -> lihat("${Jenis.MAKAN}:$i:") }
+        }
         Isi {
-            Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                if (sebelum) Spacer(Modifier.weight(1f)) else Tombol(if (sudah) "Dimakan" else "Sudah dimakan", Modifier.weight(1f), utama = !sudah, ikon = if (sudah) Ikon.Cek else null) { v.getar(true); c.centangMakan(i, !sudah, x); if (!sudah) lingkup.launch { delay(750); menu.makan.indices.firstOrNull { it != i && it !in log.makan }?.let { halaman.animateScrollToPage(it, animationSpec = spring(stiffness = 140f)) } } }
-                TombolBulat(Ikon.Tukar, "Tukar menu", aktif = !sudah) { arah.lembar = "tukar:$i" }; TombolBulat(Ikon.Buku, "Rincian dan resep") { arah.bukaMakan(m, i) }
-            }
-            if (sebelum) { KepalaBagian(if (n == -1) "Mulai besok" else "Mulai ${-n} hari lagi", modifier = Modifier.padding(top = 30.dp, bottom = 4.dp)); m.program.persiapan.mulai.forEachIndexed { k, p -> if (k > 0) Garis(); BarisCek(p, c.cek("awal$k")) { c.aturCek("awal$k", it) } } }
+            if (n < 0) { if (daftar.isNotEmpty()) { KepalaBagian("Seharian", modifier = Modifier.padding(top = 32.dp, bottom = 4.dp)); daftar.forEachIndexed { i, x -> if (i > 0) Garis(); BarisTugas(x, x.kunci == sekarang?.kunci, "", { centang(x) }) { lihat(x.kunci) } } }
+                KepalaBagian(if (n == -1) "Mulai besok" else "Mulai ${-n} hari lagi", modifier = Modifier.padding(top = 34.dp, bottom = 4.dp)); m.program.persiapan.mulai.forEachIndexed { k, p -> if (k > 0) Garis(); BarisPoin(p) }; Garis(); Baris(Ikon.Dapur, "Menu hari pertama") { arah.sub = "menu"; arah.ke("dapur") } }
             else {
-                Row(Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 14.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                    Duga(log.air, Catatan.AIR_TARGET) { c.aturAir(it) }; Column(Modifier.weight(1f)) { Angka("${angkaJalan(log.air)}", ukuran = 32); Redup("gelas air", ukuran = 14, miring = true) }
-                    Column(Modifier.weight(1.3f).ketuk { arah.ke("gerak") }) { Teks(h.namaLatihan(hari.dayOfWeek.value - 1), tebal = true); Redup(if (log.gerak) "selesai" else "${m.penghitung.menit} menit", ukuran = 14, miring = true) }; TombolBulat(if (log.gerak) Ikon.Cek else Ikon.Main, "Buka latihan", isi = w.b2) { arah.ke("gerak") }
-                }
-                val malam = h.adaptif.malam(hari)
-                if (malam.isNotEmpty()) { Garis(); Baris(Ikon.Salju, "Malam ini", kanan = if (malam.size == 1) "1 hal kecil" else "${malam.size} hal kecil") { arah.buka("malam") } }
-                h.harusPesan.forEach { o -> Garis(); Baris(Ikon.Keranjang, "Pesan ${kalimat(o.barang.nama).lowercase()}", kanan = if (o.sisa == 0.0) "habis" else if (o.lagi < 0) "sudah lewat" else if (o.lagi == 0) "hari ini" else "${o.lagi} hari lagi", warna = w.lampu) { arah.lembar = "online:${o.barang.id}" } }
+                KepalaBagian("Seharian", daftar.count { it.selesai }.let { "$it dari ${daftar.size}" }, Modifier.padding(top = 24.dp, bottom = 4.dp))
+                daftar.forEachIndexed { i, x -> if (i > 0) Garis(); BarisTugas(x, x.kunci == sekarang?.kunci, when (x.jenis) { Jenis.MAKAN -> "${menu.makan[x.ke].kkal}"; Jenis.LATIHAN -> "${m.penghitung.menit} menit"; else -> "" }, { centang(x) }) { lihat(x.kunci) } }
+                Garis(); Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) { Duga(log.air, Catatan.AIR_TARGET) { c.aturAir(it) }
+                    Column(Modifier.weight(1f)) { Angka("${angkaJalan(log.air)}", ukuran = 32); Redup("dari ${Catatan.AIR_TARGET} gelas air", ukuran = 14, miring = true) }; TombolBulat(Ikon.Tambah, "Tambah segelas", isi = w.b2) { v.getar(true); c.aturAir(log.air + 1) } }
             }
+            h.harusPesan.forEach { o -> Garis(); Baris(Ikon.Keranjang, "Pesan ${kalimat(o.barang.nama).lowercase()}", kanan = if (o.sisa == 0.0) "habis" else if (o.lagi < 0) "sudah lewat" else if (o.lagi == 0) "hari ini" else "${o.lagi} hari lagi", warna = w.lampu) { arah.lembar = "online:${o.barang.id}" } }
             Celah(28.dp)
         }
     }
 }
 private fun jamSekarang() = jam().toLocalTime().let { it.hour + it.minute / 60f }
+private fun p(m: Milik, t: LocalDate) = m.program.jamMakan.getValue(m.hitung.kunciJadwal(t)).map { jamAngka(it) }
 
+/** Satu tugas dengan satu tombol utama. `kapan` kosong berarti sekarang waktunya. */
 @Composable
-private fun Pekan(m: Milik) { val h = m.hitung; val c = m.catatan; val w = LokalWarna.current
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(7.dp)) { for (i in 0L..6L) { val t = h.awalMinggu.plusDays(i); val kini = t == hariIni(); val penuh = c.log(t).makan.size / h.adaptif.menu(t).makan.size.toFloat()
-        Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${t.hari}${if (kini) ", hari ini" else ""}: ${(penuh * 100).toInt()} persen menu" }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Batang(penuh, Modifier.height(4.dp)); Teks(t.hari.take(1), ukuran = 12, tebal = kini, warna = if (kini) w.tinta else w.redup) } } } }
+private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centang: () -> Unit) { val arah = LokalArah.current; val c = m.catatan; val w = LokalWarna.current; val hari = hariIni(); val makan = x.takeIf { it.jenis == Jenis.MAKAN }?.let { m.hitung.menuHariIni.makan.getOrNull(it.ke) }; val masak = x.resep != null && !x.selesai && !c.cek(harian.kunciMasak(hari, x.resep)); val ingatkan = nyalakanPengingat()
+    val ikon = when (x.jenis) { Jenis.MAKAN, Jenis.BEKAL -> Ikon.makanan(x.judul); Jenis.TIMBANG -> Ikon.Progres; Jenis.LATIHAN -> Ikon.Latihan; Jenis.BELANJA -> Ikon.Keranjang; Jenis.SIAPKAN -> Ikon.Kotak; Jenis.MALAM -> Ikon.Salju }
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1f)) { Teks(if (x.selesai) "Sudah" else kapan.ifEmpty { "Sekarang" }, ukuran = 16, tebal = true, warna = if (kapan.isEmpty() && !x.selesai) w.lampu else w.redup); Judul(x.judul, Modifier.padding(top = 3.dp), 32, 4)
+                val ket = if (x.jenis == Jenis.LATIHAN) "${m.penghitung.menit} menit" else x.ket; if (ket.isNotEmpty()) Redup(ket, Modifier.padding(top = 5.dp), 16)
+                if (makan != null && makan.pengganti.isNotEmpty()) Teks("${kalimat(makan.pengganti.removePrefix("@")).lowercase()} nggak ada", Modifier.padding(top = 3.dp), 15, warna = w.lampu, miring = true) }
+            Cap(ikon, 60.dp, if (kapan.isEmpty()) w.b2 else w.b1) }
+        if (x.sekalian.isNotEmpty() && !x.selesai) Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp)) { x.sekalian.forEach { t -> Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).background(w.isi, CircleShape)); Teks(t, Modifier.padding(start = 12.dp), 16) } } }
+        Row(Modifier.fillMaxWidth().padding(top = 20.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            when (x.jenis) {
+                Jenis.MAKAN -> { if (masak) Tombol("Masak, ${x.menit} menit", Modifier.weight(1f), utama = true) { arah.buka("masak:${x.resep}") } else Tombol(if (x.selesai) "Dimakan" else "Sudah dimakan", Modifier.weight(1f), utama = !x.selesai, ikon = if (x.selesai) Ikon.Cek else null, tekan = centang)
+                    TombolBulat(Ikon.Tukar, "Tukar menu", aktif = !x.selesai) { arah.lembar = "tukar:${x.ke}" }; TombolBulat(Ikon.Buku, "Rincian dan resep") { arah.bukaMakan(m, x.ke) } }
+                Jenis.BEKAL -> { Tombol("Masak, ${x.menit} menit", Modifier.weight(1f), utama = !x.selesai) { arah.buka("masak:${x.resep}") }; TombolBulat(Ikon.Buku, "Resepnya") { arah.buka("resep:${x.resep}") } }
+                Jenis.TIMBANG -> Tombol(if (x.selesai) "Ubah berat hari ini" else "Catat berat", Modifier.weight(1f), utama = !x.selesai) { arah.lembar = "catat:bb" }
+                Jenis.LATIHAN -> Tombol(if (x.selesai) "Lihat latihan" else "Mulai latihan", Modifier.weight(1f), utama = !x.selesai) { arah.ke("gerak") }
+                Jenis.BELANJA -> Tombol("Buka daftarnya", Modifier.weight(1f), utama = !x.selesai) { arah.buka("belanja:${x.alamat}") }
+                Jenis.SIAPKAN -> Tombol("Mulai isi", Modifier.weight(1f), utama = true) { arah.buka("plastik") }
+                Jenis.MALAM -> { Tombol(if (x.selesai) "Beres" else "Sudah", Modifier.weight(1f), utama = !x.selesai, ikon = if (x.selesai) Ikon.Cek else null, tekan = centang); TombolBulat(Ikon.Buku, "Takaran dan caranya") { arah.buka("malam") } }
+            } }
+        if (!x.selesai) when { x.jenis == Jenis.BEKAL -> TombolTeks("Sudah dimasak", tekan = centang); masak -> TombolTeks("Sudah dimakan", tekan = centang); x.jenis == Jenis.TIMBANG -> TombolTeks("Lewati hari ini") { c.aturCek(harian.lewatTimbang(hari), true) }; x.jenis == Jenis.LATIHAN -> TombolTeks("Sudah latihan", tekan = centang)
+            x.jenis == Jenis.MALAM && "malam" !in Pengingat.pilihan -> TombolTeks("Ingatkan aku tiap malam") { ingatkan("malam", true) } }
+    } }
+/** Tidak ada lagi yang ditunggu hari ini, jadi yang ditampilkan awal hari berikutnya. */
 @Composable
-private fun KepalaMakan(x: Makan, jam: String) = Column(Modifier.fillMaxWidth().heightIn(min = 92.dp)) {
-    Row { Redup(x.label.substringBefore(" + "), Modifier.weight(1f)); Redup(jam) }; Judul(x.nama, Modifier.padding(top = 2.dp), 25, 2)
-    if (x.pengganti.isNotEmpty()) Teks("${kalimat(x.pengganti.removePrefix("@")).lowercase()} nggak ada", Modifier.padding(top = 3.dp), 15, warna = LokalWarna.current.lampu, miring = true) else if (x.pendamping.isNotEmpty()) Redup(x.pendamping.joinToString(", "), Modifier.padding(top = 3.dp), miring = true, baris = 1) else Redup("${x.protein} g protein", Modifier.padding(top = 3.dp), miring = true)
-}
+private fun Beres(harian: Harian, n: Int) = Column(Modifier.fillMaxWidth().padding(top = 16.dp)) { val besok = harian.tugas(hariIni().plusDays(1)).firstOrNull(); Judul(if (n < 0) "Belum ada yang perlu dikerjakan" else "Beres buat hari ini", ukuran = 32); if (besok != null) Redup("Besok ${besok.pukul}: ${besok.judul.replaceFirstChar { it.lowercase() }}.", Modifier.padding(top = 5.dp), 16) }
+@Composable
+private fun BarisTugas(x: Tugas, kini: Boolean, kanan: String, centang: () -> Unit, buka: () -> Unit) { val w = LokalWarna.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.ketuk(peran = androidx.compose.ui.semantics.Role.Checkbox, tekan = centang).semantics { contentDescription = "Centang ${x.judul}"; toggleableState = if (x.selesai) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }.size(42.dp, 48.dp), Alignment.CenterStart) { Centangan(x.selesai, 25.dp) }
+        Row(Modifier.weight(1f).ketuk(tekan = buka).padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Teks(x.judul, Modifier.weight(1f), tebal = kini, warna = if (x.selesai) w.redup else w.tinta, baris = 2); if (kanan.isNotEmpty()) Redup(kanan, ukuran = 14); Teks(x.pukul, Modifier.width(42.dp), 14, tebal = kini, warna = if (kini) w.lampu else w.redup, rata = TextAlign.End) } } }
 /** Papan duga air: ketuk atau geser sampai garis yang sesuai. */
 @Composable
 private fun Duga(isi: Int, sampai: Int, ubah: (Int) -> Unit) { val w = LokalWarna.current; val v = LocalView.current; val muka by animateFloatAsState(isi.toFloat(), spring(dampingRatio = .55f, stiffness = 90f), label = "muka"); val kini = rememberUpdatedState(isi)

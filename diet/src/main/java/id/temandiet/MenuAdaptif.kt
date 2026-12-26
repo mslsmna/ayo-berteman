@@ -95,8 +95,11 @@ class MenuAdaptif(private val h: Hitung) {
     fun telur(t: LocalDate): Int { val hari = when (t.dayOfWeek) { DayOfWeek.SUNDAY, DayOfWeek.TUESDAY -> 2L; DayOfWeek.THURSDAY -> 3L; else -> 0L }
         return (1L..hari).map { t.plusDays(it) }.filter { it >= h.mulai }.sumOf { d -> menu(d).makan.sumOf { x -> Regex("(\\d+) telur rebus").find(x.judul)?.groupValues?.get(1)?.toInt() ?: 0 } } }
     /** Semua yang dikerjakan malam ini, paling lama beberapa menit. */
-    fun malam(t: LocalDate): List<String> = listOfNotNull(telur(t).takeIf { it > 0 }?.let { "Kukus $it telur di atas nasi" }, cairkan(t).takeIf { it.isNotEmpty() }?.let { "Pindahkan ${it.gabung()} ke kulkas bawah" }, rendamOat(t).takeIf { it > 0 }?.let { "Rendam oat buat $it hari" })
-    private fun List<String>.gabung() = if (size < 2) joinToString("") else dropLast(1).joinToString(", ") + " dan " + last()
+    fun malam(t: LocalDate): List<String> = listOfNotNull(telur(t).takeIf { it > 0 }?.let { "Kukus $it telur di atas nasi" }, cairkan(t).takeIf { it.isNotEmpty() }?.let { "Pindahkan ${it.gabung()} ke kulkas bawah" }, irisKol(t).takeIf { it }?.let { "Iris 1 kol waktu masak" }, rendamOat(t).takeIf { it > 0 }?.let { "Rendam oat buat $it hari" })
+    /** Kol diiris sekali seminggu, bareng masak Minggu malam yang memang memakai kol. */
+    fun irisKol(t: LocalDate) = "kol" in p.teks && t.dayOfWeek == DayOfWeek.SUNDAY && t.plusDays(1) >= h.mulai && ada("Kol", t)
+    /** Berat isi freezer sesudah semua plastik masuk, dalam gram. */
+    fun beratFreezer(isi: List<Plastik> = paket()) = isi.sumOf { it.gram(p) } + (p.freezer?.lain?.filter { it.third.isEmpty() || ada(it.third) }?.sumOf { it.second } ?: 0)
     /** Yang diambil untuk satu hari: masakannya dan takaran pokoknya. */
     fun ambil(t: LocalDate): List<Pair<Makan, String>> { val hari = t.hari.take(3)
         return menu(t).makan.filter { it.jenis in listOf("siang", "malam") && !it.bekal && it.resep != null }.map { m -> val porsi = if ("bekal" in m.label) 2 else 1; val kapan = if (m.jenis == "siang") "Makan siang" else "Makan malam"
@@ -110,9 +113,9 @@ class MenuAdaptif(private val h: Hitung) {
 
     /* ---- plastik lauk ---- */
     /** Senin pertama yang memakai belanja dua mingguan terakhir. */
-    val awalPaket: LocalDate get() { val t = maxOf(hariIni(), belanjaMulai); val jarak = selisih(belanjaMulai, t).floorDiv(14) * 14L; val b = belanjaMulai.plusDays(jarak); return b.plusDays((8L - b.dayOfWeek.value) % 7) }
+    fun awalPaket(hari: LocalDate = hariIni()): LocalDate { val t = maxOf(hari, belanjaMulai); val jarak = selisih(belanjaMulai, t).floorDiv(14) * 14L; val b = belanjaMulai.plusDays(jarak); return b.plusDays((8L - b.dayOfWeek.value) % 7) }
     /** Masakan dua minggu dikelompokkan menurut lauknya, dua masakan per plastik. Yang dipakai duluan di atas. */
-    fun paket(): List<Plastik> { val awal = awalPaket
+    fun paket(hari: LocalDate = hariIni()): List<Plastik> { val awal = awalPaket(hari)
         val semua = (0L..13L).flatMap { d -> val t = awal.plusDays(d); if (t < h.mulai) emptyList() else menu(t).makan.filter { it.jenis in listOf("siang", "malam") && !it.bekal && it.resep != null }.map { Ruang(t, it.resep!!, it.sayur == "kangkung") } }
         return semua.filter { 'p' in p.lauk[it.resep].tempat && !dagingBeku(it.resep) }.groupBy { p.lauk[it.resep].kelompok }.flatMap { (k, isi) -> isi.chunked(2).map { Plastik(k, it) } } }
     /** Daging sapi sudah beku di kantongnya sendiri, jadi bumbunya diambil dari wadah bumbu beku. */
@@ -121,4 +124,6 @@ class MenuAdaptif(private val h: Hitung) {
 /** Satu masakan di dalam plastik. */
 class Ruang(val tanggal: LocalDate, val resep: Int, val kangkung: Boolean) { val kunci get() = "pl_${tanggal}_$resep" }
 /** Satu plastik berisi satu atau dua masakan dari lauk yang sama, diikat karet di tengahnya. */
-class Plastik(val lauk: String, val ruang: List<Ruang>)
+class Plastik(val lauk: String, val ruang: List<Ruang>) { fun gram(p: Program) = ruang.sumOf { p.lauk[it.resep].gram + if (it.kangkung) KANGKUNG else 0 } }
+/** Satu gumpal kangkung rebus yang ikut masuk plastik. */
+private const val KANGKUNG = 200

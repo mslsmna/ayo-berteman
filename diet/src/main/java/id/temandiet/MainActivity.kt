@@ -68,7 +68,7 @@ class Milik(val program: Program, val catatan: Catatan) { val hitung = Hitung(pr
 
 class Aplikasi : Application() {
     var milik by mutableStateOf<Milik?>(null); private set
-    override fun onCreate() { super.onCreate(); Peragawan.muat(this); Awan.siapkan(this); Program.dariSimpanan(this)?.let { pakai(it) }; Pembaruan.siapkan(this, BuildConfig.REPO, BuildConfig.SALURAN, BuildConfig.VERSION_CODE) }
+    override fun onCreate() { super.onCreate(); Peragawan.muat(this); Awan.siapkan(this); Pengingat.muat(this); Program.dariSimpanan(this)?.let { pakai(it) }; Pembaruan.siapkan(this, BuildConfig.REPO, BuildConfig.SALURAN, BuildConfig.VERSION_CODE) }
     fun pakai(p: Program) { val c = Catatan(this, p.catatanAwal); c.pindahCek(p.kunciLama); c.saatBerubah = { Awan.berubah(this) { c.cadangan() } }; milik = Milik(p, c) }
     /** Program terbaru diambil diam-diam tiap aplikasi dibuka, dan dipakai kalau latihan tidak sedang berjalan. */
     fun segarkanProgram() { if (BuildConfig.REPO.isEmpty() || milik == null) return
@@ -86,9 +86,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    override fun onStart() { super.onStart(); Pembaruan.layarTerbuka = true; Pembaruan.periksa(this); app.segarkanProgram() }
+    override fun onStart() { super.onStart(); Pengingat.hapus(this); Pembaruan.layarTerbuka = true; Pembaruan.periksa(this); app.segarkanProgram() }
     // Penghitung latihan masih jalan: pembaruan ditunda sampai aplikasi ditinggal lagi.
-    override fun onStop() { super.onStop(); Awan.tuntaskan(); val latihan = app.milik?.penghitung?.jalan == true; Pembaruan.layarTerbuka = latihan; if (!latihan) Pembaruan.pasangKalauSiap(this) }
+    override fun onStop() { super.onStop(); Awan.tuntaskan(); Pengingat.pasang(this); val latihan = app.milik?.penghitung?.jalan == true; Pembaruan.layarTerbuka = latihan; if (!latihan) Pembaruan.pasangKalauSiap(this) }
 }
 
 /** Posisi di aplikasi: tab, halaman yang ditumpuk di atasnya, dan lembar dari bawah. */
@@ -140,9 +140,9 @@ private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSav
     } }
 @Composable
 private fun Halaman(m: Milik, alamat: String) { val p = m.program; val isi = alamat.substringAfter(':', ""); val jenis = alamat.substringBefore(':')
-    Isi { KepalaHalaman(when (jenis) { "belanja" -> if (isi == "kapan") "Kalau lagi ada" else LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "profil" -> "Profil"; else -> "" }, true) }
+    Isi { KepalaHalaman(when (jenis) { "belanja" -> if (isi == "kapan") "Kalau lagi ada" else LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "pengingat" -> "Pengingat"; "profil" -> "Profil"; else -> "" }, true) }
     when (jenis) { "resep" -> HalamanResep(m, isi.toInt()); "gerak" -> HalamanGerakan(m, isi); "belanja" -> HalamanBelanja(m, isi); "pulang" -> HalamanPulang(m, isi); "malam" -> HalamanMalam(m); "plastik" -> HalamanPlastik(m); "aman" -> HalamanAman(m); "latihan" -> HalamanLatihan(m); "riwayat" -> HalamanRiwayat(m); "jadwal" -> HalamanJadwal(m)
-        "aturan" -> HalamanAturan(m); "fase" -> HalamanFase(m); "acara" -> HalamanAcara(m); "kebiasaan" -> HalamanKebiasaan(m); "rasa" -> HalamanTeks(p.enak + p.oat); "pembaruan" -> HalamanPembaruan(); "cadangan" -> HalamanCadangan(m); else -> HalamanProfil(m) }
+        "aturan" -> HalamanAturan(m); "fase" -> HalamanFase(m); "acara" -> HalamanAcara(m); "kebiasaan" -> HalamanKebiasaan(m); "rasa" -> HalamanTeks(p.enak + p.oat); "pembaruan" -> HalamanPembaruan(); "cadangan" -> HalamanCadangan(m); "pengingat" -> HalamanPengingat(); else -> HalamanProfil(m) }
     Celah(32.dp) }
 @Composable
 fun KepalaHalaman(judul: String, kembali: Boolean = false) { val arah = LokalArah.current
