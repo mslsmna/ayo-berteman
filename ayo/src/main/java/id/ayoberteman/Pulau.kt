@@ -84,12 +84,12 @@ import kotlinx.coroutines.launch
 private const val LEBAR_PULAU = 4200f
 private const val PETAK = 4
 
-/** Tempat di pulau. Yang isinya satu langsung dibuka, yang isinya banyak menampilkan pilihan dulu. */
+/** Tempat di pulau. Yang isinya satu langsung dibuka, yang isinya banyak menampilkan pilihan dulu, paling banyak enam supaya tidak perlu digeser. */
 private class Lokasi(val id: String, val nama: String, val x: Float, val y: Float, val skala: Float, val l: Float, val t: Float, val isi: List<String> = emptyList())
 private val LOKASI = listOf(
     Lokasi("dermaga", "Peta", 290f, 560f, .8f, 560f, 330f), Lokasi("pantai", "Pantaiku", 930f, 560f, .72f, 420f, 340f), Lokasi("sekolah", "Sekolah", 1330f, 398f, .88f, 620f, 470f),
-    Lokasi("warung", "Warung makan", 2050f, 446f, .82f, 470f, 430f, listOf("mukbang", "gambar", "hitung", "balapan")), Lokasi("layar", "Video hewan", 2500f, 452f, .84f, 520f, 430f, listOf("video")),
-    Lokasi("pohon", "Rumah hewan", 2985f, 300f, .9f, 460f, 560f, listOf("tebak", "fakta")), Lokasi("taman", "Taman bermain", 3400f, 432f, .86f, 560f, 430f, listOf("lari", "berdua", "konser", "gerak", "balon", "kartu", "bayangan", "giliran", "bantu")),
+    Lokasi("warung", "Warung makan", 2050f, 446f, .82f, 470f, 430f, listOf("mukbang", "jualan", "gambar", "hitung", "balapan")), Lokasi("layar", "Layar tancap", 2500f, 452f, .84f, 520f, 430f, listOf("video", "konser", "gerak")),
+    Lokasi("pohon", "Rumah pohon", 2985f, 300f, .9f, 460f, 560f, listOf("tebak", "fakta", "bayangan")), Lokasi("taman", "Taman bermain", 3400f, 432f, .86f, 560f, 430f, listOf("lari", "berdua", "balon", "kartu", "giliran", "bantu")),
     Lokasi("tenda", "Tenda cerita", 3870f, 464f, .78f, 500f, 410f, listOf("lib", "feel", "kind", "build", "draw", "breath")),
 )
 val NAMA_MAIN = (Rencana.permainan + listOf("lib" to "Cerita", "feel" to "Tebak perasaan", "kind" to "Ramah atau nggak", "build" to "Susun kalimat", "draw" to "Gambar buat teman", "breath" to "Napas tenang")).toMap()
@@ -241,9 +241,12 @@ private val TEMPAT_TAMU = listOf(1255f, 2445f, 3425f, 790f, 3805f)
 private const val ADA_TAMU = "Ada tamu di pulaumu. Cari, yuk!"
 @Composable
 private fun SapaTamu(t: Tamu, tutup: () -> Unit, ayo: () -> Unit) = Dialog(tutup) { val s = LokalSuara.current; val hp = LokalUkuran.current == Ukuran.HP
-    Row(Modifier.widthIn(max = 620.dp).fillMaxWidth().background(LokalWarna.current.halaman, RoundedCornerShape(30.dp)).padding(24.dp, 20.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
-        Tokoh(t.teman, "happy", Modifier.height(if (hp) 170.dp else 230.dp), bicara = s.kalimat == t.ajakan)
-        Column(Modifier.weight(1f), Arrangement.spacedBy(14.dp)) { Teks(t.ajakan, if (hp) 25 else 32, tebal = true); Tombol("Ayo!", ayo, Modifier.fillMaxWidth(), utama = true); Tombol("Nanti", tutup, Modifier.fillMaxWidth(), ukuran = 19, tinggi = 52.dp) }
+    val kotak = Modifier.widthIn(max = 620.dp).fillMaxWidth().background(LokalWarna.current.halaman, RoundedCornerShape(30.dp)).padding(24.dp, 20.dp)
+    // Di HP orangnya di atas, supaya kalimatnya punya lebar penuh.
+    if (hp) Column(kotak, Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { Tokoh(t.teman, "happy", Modifier.height(190.dp), bicara = s.kalimat == t.ajakan); Teks(t.ajakan, 27, tebal = true, rata = TextAlign.Center); Tombol("Ayo!", ayo, Modifier.fillMaxWidth(), utama = true); Tombol("Nanti", tutup, Modifier.fillMaxWidth(), ukuran = 19, tinggi = 52.dp) }
+    else Row(kotak, Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+        Tokoh(t.teman, "happy", Modifier.height(230.dp), bicara = s.kalimat == t.ajakan)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(14.dp)) { Teks(t.ajakan, 32, tebal = true); Tombol("Ayo!", ayo, Modifier.fillMaxWidth(), utama = true); Tombol("Nanti", tutup, Modifier.fillMaxWidth(), ukuran = 19, tinggi = 52.dp) }
     } }
 
 /** Bisa diganti waktu menguji. */

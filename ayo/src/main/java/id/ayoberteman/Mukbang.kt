@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -118,6 +119,12 @@ fun PilihHewan(judul: String, sakti: Boolean?, tombol: String, awal: String = Lo
 fun TabunganHewan(modifier: Modifier = Modifier) { val k = LokalKemajuan.current; if (k.kartuHewan.size >= Isi.hewan.size) return; val isi = (k.tabungan / k.hargaHewan.toFloat()).coerceIn(0f, 1f)
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Ikon("star", 30.dp, null); Canvas(Modifier.weight(1f).height(20.dp)) { val r = CornerRadius(size.height / 2); drawRoundRect(Color.White, cornerRadius = r); if (isi > 0) drawRoundRect(Warna.Kuning, size = Size(maxOf(size.height, size.width * isi), size.height), cornerRadius = r) }; Teks("${minOf(k.tabungan, k.hargaHewan)}/${k.hargaHewan}", 20, tebal = true, warna = Warna.Gelap) } }
 
+/** Hewan yang mulutnya ikut bergerak waktu mengucapkan salah satu [kalimat]. */
+@Composable
+fun HewanNgomong(hewan: String, kalimat: List<String>, modifier: Modifier) { val s = LokalSuara.current; val m = MULUT[hewan] ?: floatArrayOf(.5f, .5f, .06f)
+    Box(modifier) { Lukisan("hewan_$hewan", Modifier.fillMaxSize(), ket = Isi.hewan(hewan).nama); Canvas(Modifier.fillMaxSize()) { val a = if (s.kalimat != null && s.kalimat in kalimat) s.mulut * .8f else 0f; if (a > .06f) mulut(m, a) } } }
+private fun DrawScope.mulut(m: FloatArray, a: Float) { val r = size.width * m[2]; val o = Offset(size.width * m[0], size.height * m[1]); val t = r * (.25f + 1.15f * a); drawOval(Color(0xFF5B1A1C), Offset(o.x - r * 1.15f, o.y - t), Size(r * 2.3f, t * 2)); drawOval(Color(0xFFE8646A), Offset(o.x - r * .7f, o.y + t * .15f), Size(r * 1.4f, t * .72f)) }
+
 /* ---------- meja makan ---------- */
 @Composable
 private fun MejaMakan(hewan: String, terjeda: Boolean, menggambar: () -> Unit, kenyang: (Int) -> Unit) {
@@ -162,14 +169,14 @@ private fun MejaMakan(hewan: String, terjeda: Boolean, menggambar: () -> Unit, k
         Box(goyangHewan) { val saring = when (rasa) { 'p' -> Color(0xFFE5533D).copy(alpha = .5f); 'd' -> Color(0xFF7FC4E8).copy(alpha = .5f); 'b' -> Color(0xFF9BCB4A).copy(alpha = .4f); else -> null }
             Lukisan("hewan_$hewan", Modifier.fillMaxSize(), saring = saring?.let { ColorFilter.tint(it, BlendMode.SrcAtop) }, ket = Isi.hewan(hewan).nama)
             // Waktu bicara dan mengunyah, mulutnya digambar sendiri di atas gambarnya.
-            Canvas(Modifier.fillMaxSize()) { tik.longValue; val a = maxOf(buka.value, if (s.kalimat != null && s.kalimat == balon) s.mulut * .8f else 0f); if (a > .06f) { val r = size.width * m[2]; val o = Offset(size.width * m[0], size.height * m[1]); val t = r * (.25f + 1.15f * a); drawOval(Color(0xFF5B1A1C), Offset(o.x - r * 1.15f, o.y - t), Size(r * 2.3f, t * 2)); drawOval(Color(0xFFE8646A), Offset(o.x - r * .7f, o.y + t * .15f), Size(r * 1.4f, t * .72f)) } } }
+            Canvas(Modifier.fillMaxSize()) { tik.longValue; val a = maxOf(buka.value, if (s.kalimat != null && s.kalimat == balon) s.mulut * .8f else 0f); if (a > .06f) mulut(m, a) } }
         suap?.let { h -> val d = sisiPiring * 1.05f; val px = with(kepadatan) { d.toPx() }; val g = gigit
             Canvas(Modifier.size(d).zIndex(5f).graphicsLayer { val t = terbang.value; val tuju = Offset(mulut.x - px * .32f, mulut.y - px * .3f); translationX = dari.x + (tuju.x - dari.x) * t; translationY = dari.y + (tuju.y - dari.y) * t - sin(t * 3.14f) * 60.dp.toPx(); compositingStrategy = CompositingStrategy.Offscreen; rotationZ = -10 * t }) {
                 drawImage(h.gambar, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt())); for (i in 0 until g) { val o = GIGITAN[i]; for (q in -1..1) drawCircle(Color.Black, size.width * .2f, Offset(size.width * (o.first + q * .13f), size.height * (o.second + abs(q) * .05f)), blendMode = BlendMode.Clear) } } }
         Canvas(Modifier.fillMaxSize().zIndex(6f)) { tik.longValue; for (r in remah) drawCircle(r.warna, r.r, Offset(r.x, r.y), alpha = (r.umur * 2.4f).coerceIn(0f, 1f)) }
 
         // Perut kenyang sedikit demi sedikit, digambar sebagai deretan piring.
-        Row(Modifier.align(Alignment.TopStart).padding(18.dp), Arrangement.spacedBy(6.dp)) { repeat(target) { i -> Box(Modifier.size(if (hp) 24.dp else 30.dp).background(if (i < dimakan) Warna.Merah else Color.White.copy(alpha = .75f), CircleShape).border(3.dp, Color.White, CircleShape)) } }
+        Row(Modifier.align(Alignment.TopStart).padding(14.dp).background(Color.White, CircleShape).padding(10.dp, 8.dp), Arrangement.spacedBy(6.dp)) { repeat(target) { i -> Box(Modifier.size(if (hp) 20.dp else 26.dp).background(if (i < dimakan) Warna.Merah else Color(0xFFF3DDB8), CircleShape)) } }
         if (obrol == null) Tombol("Gambar makanan", { s.diam(); menggambar() }, Modifier.align(Alignment.TopEnd).padding(14.dp), warna = Color.White, tepi = Color(0xFFD9A34A), tinta = Warna.Gelap, ukuran = 20, tinggi = 56.dp)
         AnimatedVisibility(balon.isNotEmpty(), Modifier.align(Alignment.TopCenter).padding(top = if (hp) 78.dp else 18.dp, start = if (hp) 16.dp else 240.dp, end = if (hp) 16.dp else 240.dp).zIndex(7f), enter = scaleIn(spring(dampingRatio = .6f, stiffness = 380f), .7f) + fadeIn(), exit = scaleOut(targetScale = .8f) + fadeOut()) { var isi by remember { mutableStateOf(balon) }; if (balon.isNotEmpty()) isi = balon
             Box(Modifier.drawBehind { val x = size.width / 2; drawPath(Path().apply { moveTo(x - 16.dp.toPx(), size.height - 2); lineTo(x + 16.dp.toPx(), size.height - 2); lineTo(x + 6.dp.toPx(), size.height + 20.dp.toPx()); close() }, Color.White) }.background(Color.White, RoundedCornerShape(24.dp)).padding(26.dp, 14.dp)) { Teks(isi, 30, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center) } }
@@ -185,7 +192,7 @@ private val GIGITAN = listOf(.86f to .24f, .7f to .52f, .4f to .5f)
 
 /** Warung malam dengan lampu dan meja kayu. */
 @Composable
-private fun Warung(meja: Dp) = Canvas(Modifier.fillMaxSize()) { val y = size.height - meja.toPx(); val n = 11; val l = size.width / n
+fun Warung(meja: Dp) = Canvas(Modifier.fillMaxSize()) { val y = size.height - meja.toPx(); val n = 11; val l = size.width / n
     for (i in 0 until n) if (i % 2 == 0) drawRect(Color(0xFFFFE3AC), Offset(i * l, 0f), Size(l, y))
     val p = Path().apply { moveTo(0f, size.height * .02f); for (i in 0 until 5) { val a = size.width * i / 5; quadraticTo(a + size.width * .1f, size.height * .13f, a + size.width * .2f, size.height * .02f) } }; drawPath(p, Color(0xFF7A4B28), style = Stroke(3.dp.toPx()))
     for (i in 0 until 20) { val t = (i % 4 + .5f) / 4; val a = size.width * (i / 4) / 5 + size.width * .2f * t; val yy = size.height * (.02f + .22f * t * (1 - t)); drawCircle(Color(0xFFFFF6D8), 15.dp.toPx(), Offset(a, yy + 11.dp.toPx()), alpha = .55f); drawCircle(listOf(Color(0xFFE5533D), Color(0xFFFFC93C), Color(0xFF3E9B63), Color(0xFF3E7CB8))[i % 4], 7.dp.toPx(), Offset(a, yy + 11.dp.toPx())) }
@@ -243,6 +250,6 @@ private fun Kenyang(hewan: String, dapat: Int, lagi: () -> Unit, lanjut: () -> U
 @Composable
 fun HewanBaru(tutup: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val b = LokalBunyi.current; val h = remember { k.bukaHewan() }; var terang by remember { mutableStateOf(false) }; val besar = remember { Animatable(.6f) }; val hp = LokalUkuran.current == Ukuran.HP
     LaunchedEffect(Unit) { besar.animateTo(.85f, tween(700)); terang = true; b.main("hewanbaru"); besar.animateTo(1f, spring(dampingRatio = .35f, stiffness = 200f)); delay(500); s.ucap("Ada hewan baru!", h.fakta) }
-    Box(Modifier.fillMaxSize().background(Warna.Kuning)) { if (terang) Kertas()
-        Column(Modifier.align(Alignment.Center).padding(20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) { Lukisan("hewan_${h.id}", Modifier.size(if (hp) 230.dp else 330.dp).graphicsLayer { scaleX = besar.value; scaleY = besar.value }, saring = if (terang) null else ColorFilter.tint(Warna.Gelap))
+    BoxWithConstraints(Modifier.fillMaxSize().background(Warna.Kuning).windowInsetsPadding(WindowInsets.navigationBars)) { if (terang) Kertas()
+        Column(Modifier.align(Alignment.Center).padding(20.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { Lukisan("hewan_${h.id}", Modifier.size(minOf(if (hp) 230.dp else 330.dp, maxHeight * .4f)).graphicsLayer { scaleX = besar.value; scaleY = besar.value }, saring = if (terang) null else ColorFilter.tint(Warna.Gelap))
             Teks(if (terang) h.nama else "Siapa ini?", 46, tebal = true, warna = Warna.Gelap); if (terang) { Teks(h.fakta, 24, Modifier.widthIn(max = 620.dp), warna = Warna.Gelap, rata = TextAlign.Center); Row(Modifier.background(Color.White, RoundedCornerShape(16.dp)).padding(18.dp, 8.dp)) { Teks("Waktu lari: ${saktinya(h.id).nama.replaceFirstChar { it.lowercase() }}", 20, tebal = true, warna = Warna.Gelap) }; Tombol("Asyik!", { s.diam(); tutup() }, utama = true, ukuran = 26, tinggi = 72.dp) } else Spacer(Modifier.height(150.dp)) } } }

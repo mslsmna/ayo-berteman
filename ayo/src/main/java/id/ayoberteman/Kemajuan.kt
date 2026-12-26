@@ -70,6 +70,7 @@ class Kemajuan(ctx: Context) {
     /** Jawaban terakhir soal makanan kesukaan orang di rumah, supaya obrolannya bisa disambung. */
     var makanRumah by mutableStateOf(p.getString("makanRumah", "")!!); private set
     fun habisMukbang(n: Int) { kaliMukbang++; tabungan += n; bintang += 1; simpanMain(); simpan() }
+    fun habisJualan(n: Int) { tabungan += n; bintang += 1; simpanMain(); simpan() }
     fun catatRumah(id: String) { makanRumah = id; simpanMain() }
 
     /* ---- tangga misi ---- */

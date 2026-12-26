@@ -38,7 +38,8 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
     @Volatile private var giliran = 0
     private var nadaHabis = 0L
     private var kini: List<String>? = null
-    private var ulangNanti: List<String>? = null
+    private var ulangNanti: Pair<Float, List<String>>? = null
+    private var tinggiKini = 1f
     var bicara by mutableStateOf(false); private set
     /** Kalimat yang sedang terdengar. Dipakai supaya mulut tokoh yang bicara ikut bergerak. */
     var kalimat by mutableStateOf<String?>(null); private set
@@ -46,6 +47,8 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
     @Volatile var mulut = 0f; private set
     /** Berapa kali aliran suaranya sempat kosong. Hanya untuk uji. */
     @Volatile var tersendat = 0; private set
+    /** Berapa kalimat yang sudah benar-benar terdengar. Hanya untuk uji. */
+    @Volatile var diputar = 0; private set
     /** Naik tiap kali rekaman keluarga berubah, supaya daftarnya digambar ulang. */
     var versiRekaman by mutableIntStateOf(0); private set
     var sedangMerekam by mutableStateOf<String?>(null); private set
@@ -57,14 +60,14 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
     /** Tinggi suara diatur untuk hewan: gajah berat, semut melengking. */
     fun ucapTinggi(tinggi: Float, vararg teks: String) {
         val isi = teks.filter { it.isNotEmpty() }; if (isi.isEmpty()) return
-        diam(); kini = isi; bicara = true
+        diam(); kini = isi; tinggiKini = tinggi; bicara = true
         val nomor = giliran; val tunggu = maxOf(0L, nadaHabis - SystemClock.uptimeMillis())
         studio.execute { try { mainkan(isi, nomor, tunggu, tinggi) } catch (e: Exception) {}; utama.post { if (nomor == giliran) { bicara = false; kini = null; kalimat = null; mulut = 0f } } }
     }
     fun diam() { giliran++; bicara = false; kini = null; ulangNanti = null; kalimat = null; mulut = 0f }
     /** Aplikasi ditinggal di tengah kalimat: berhenti, lalu diulang waktu kembali. */
-    fun tinggalkan() { val x = kini; berhentiRekam(); diam(); ulangNanti = x }
-    fun kembali() { ulangNanti?.let { ucap(*it.toTypedArray()) } }
+    fun tinggalkan() { val x = kini?.let { tinggiKini to it }; berhentiRekam(); diam(); ulangNanti = x }
+    fun kembali() { ulangNanti?.let { (tinggi, isi) -> ucapTinggi(tinggi, *isi.toTypedArray()) } }
 
     /* ---- aliran suara ---- */
     /** Satu kalimat di dalam aliran: letaknya, dan keras suaranya tiap LANGKAH contoh. */
@@ -119,7 +122,7 @@ class Suara(private val ctx: Context, private val k: Kemajuan) {
         val x = if (b != null && kepala < b.awal + b.panjang) b else null
         if (nomor != giliran) return
         mulut = if (x == null) 0f else min(1f, x.keras[min(x.keras.lastIndex, (kepala - x.awal) / LANGKAH)] * 1.9f)
-        if (x?.teks != terdengar) { terdengar = x?.teks; val y = terdengar; utama.post { if (nomor == giliran) kalimat = y } }
+        if (x?.teks != terdengar) { terdengar = x?.teks; if (x != null) diputar++; val y = terdengar; utama.post { if (nomor == giliran) kalimat = y } }
     }
     private var terdengar: String? = null
 

@@ -120,6 +120,7 @@ fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, lagi: (String, List<Babak>)
                     is Babak.Pamit -> Pamit(b.tamu, keluar)
                     is Babak.Mukbang -> MainMukbang(b.gambar, terjeda, ::lanjut)
                     Babak.Konser -> MainKonser(terjeda, ::lanjut)
+                    Babak.Jualan -> MainJualan(terjeda, ::lanjut)
                     is Babak.Lari -> MainLari(b.berdua, terjeda, ::lanjut)
                     is Babak.Tamat -> Tamat(l.hari, l.babak, lagi, keluar)
                 }

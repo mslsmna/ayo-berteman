@@ -122,6 +122,7 @@ sealed interface Babak {
     /** gambar: mulai dari menggambar makanannya sendiri. */
     class Mukbang(val gambar: Boolean) : Babak
     data object Konser : Babak
+    data object Jualan : Babak
     class Tamat(val misi: String) : Babak
 }
 
@@ -147,10 +148,10 @@ object Rencana {
     }
 
     /* Permainan. Dipakai di latihan harian dan di Main bebas. */
-    val permainan = listOf("mukbang" to "Mukbang hewan", "lari" to "Lari, ada buaya!", "berdua" to "Lari berdua", "gambar" to "Gambar makanan", "konser" to "Bikin lagu", "tebak" to "Tebak hewan", "hitung" to "Berhitung", "video" to "Video hewan", "fakta" to "Fakta atau bohong", "balapan" to "Balapan berdua", "kartu" to "Kartu kembar", "giliran" to "Menara gantian", "gerak" to "Ikuti gerakan", "bantu" to "Bantu teman", "balon" to "Pecahkan balon", "bayangan" to "Siapa ini?")
+    val permainan = listOf("mukbang" to "Mukbang hewan", "lari" to "Lari, ada buaya!", "berdua" to "Lari berdua", "gambar" to "Gambar makanan", "jualan" to "Jaga warung", "konser" to "Bikin lagu", "tebak" to "Tebak hewan", "hitung" to "Berhitung", "video" to "Video hewan", "fakta" to "Fakta atau bohong", "balapan" to "Balapan berdua", "kartu" to "Kartu kembar", "giliran" to "Menara gantian", "gerak" to "Ikuti gerakan", "bantu" to "Bantu teman", "balon" to "Pecahkan balon", "bayangan" to "Siapa ini?")
     fun main(id: String, hari: Int, kelas: Int): Babak { val orang = Isi.teman.keys.shuffled(); val rasa = Isi.perasaan.map { it.first }.shuffled()
         return when (id) {
-            "mukbang" -> Babak.Mukbang(false); "gambar" -> Babak.Mukbang(true); "konser" -> Babak.Konser; "lari" -> Babak.Lari(false); "berdua" -> Babak.Lari(true)
+            "mukbang" -> Babak.Mukbang(false); "gambar" -> Babak.Mukbang(true); "konser" -> Babak.Konser; "jualan" -> Babak.Jualan; "lari" -> Babak.Lari(false); "berdua" -> Babak.Lari(true)
             "balon" -> Babak.Balon(rasa.take(2)); "gerak" -> Babak.Gerak(Isi.gerak.shuffled().take(3)); "bantu" -> Babak.Bantu(Isi.bantu.shuffled().distinctBy { it.teman }.take(3))
             "tebak" -> Babak.Tebakan(Isi.hewan.shuffled().take(3)); "fakta" -> Babak.Faktakah(Isi.fakta.shuffled().take(5)); "hitung" -> Babak.Berhitung(5); "video" -> Babak.Video(Klip.acak(kelas)); "balapan" -> Babak.Balapan
             "kartu" -> Babak.Kartu(orang.take(minOf(6, (if (hari < 10) 2 else 3) + kelas)).mapIndexed { n, o -> o to rasa[n % rasa.size] }); "bayangan" -> Babak.Bayangan(orang.take(3)); else -> Babak.Giliran(Isi.minggu[hari / 5].teman)
@@ -168,7 +169,7 @@ object Rencana {
         val tanya = if (i > 0 && baru && k.selesai.containsKey(i - 1) && !k.misi.containsKey(i - 1)) listOf(Babak.TanyaMisi(i - 1)) else emptyList()
         return when (i % 5) {
             0 -> listOf(Babak.Mukbang(false)) + tanya + ceritaUtuh(w.cerita[0]) + Babak.Lari(false)
-            1 -> listOf(Babak.Lari(false)) + tanya + ceritaUtuh(w.cerita[1]) + Babak.Mukbang(false)
+            1 -> listOf(Babak.Lari(false)) + tanya + ceritaUtuh(w.cerita[1]) + Babak.Jualan
             2 -> listOf(Babak.Mukbang(true)) + tanya + ceritaUtuh(w.cerita[2]) + giliranMain(i, 0, kelas)
             3 -> listOf(Babak.Lari(true)) + tanya + ulang(i, 1, true) + Babak.Mukbang(false)
             else -> listOf(Babak.Lari(false)) + tanya + Babak.Tantangan(w.cerita.map { id -> Isi.cerita.getValue(id).let { AdeganCerita(it, it.adegan[1]) } }.shuffled()) + Babak.Mukbang(true) + Babak.Hadiah
