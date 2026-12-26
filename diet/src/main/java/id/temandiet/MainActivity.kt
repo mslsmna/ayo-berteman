@@ -120,7 +120,7 @@ private val TAB = listOf(Tab("hari", "Hari ini", Ikon.Rumah), Tab("dapur", "Dapu
 
 @Composable
 private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSaveable(saver = Arah.Simpanan) { Arah() }; var tanggal by remember { mutableStateOf(hariIni()) }; val simpan = rememberSaveableStateHolder(); val gulir = remember { mutableMapOf<String, ScrollState>() }
-    LaunchedEffect(Unit) { while (true) { delay(15_000); if (tanggal != hariIni()) { tanggal = hariIni(); m.penghitung.segarkan() } } }
+    LaunchedEffect(Unit) { while (true) { delay(3_000); if (tanggal != hariIni()) { tanggal = hariIni(); m.penghitung.segarkan() } } }
     BackHandler(arah.tab != "hari" || arah.tumpuk.isNotEmpty()) { arah.kembali() }
     val layar = LocalView.current; DisposableEffect(m.penghitung.jalan) { layar.keepScreenOn = m.penghitung.jalan; onDispose { layar.keepScreenOn = false } }
     val kunci = arah.tumpuk.lastOrNull() ?: arah.tab; val dalam = arah.tumpuk.size; val masak = kunci.startsWith("masak:")
@@ -129,8 +129,9 @@ private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSav
         BoxWithConstraints(Modifier.fillMaxSize().background(w.latar)) { val rel = maxWidth >= 840.dp
             val isi = @Composable { mod: Modifier ->
                 AnimatedContent(Triple(dalam, kunci, tanggal), mod, transitionSpec = { val d = targetState.first - initialState.first
-                    if (d == 0) (fadeIn(tween(240, 70)) + scaleIn(tween(240, 70), .985f)) togetherWith fadeOut(tween(90)) else { val s = if (d > 0) 1 else -1; (slideInHorizontally(spring(dampingRatio = 1f, stiffness = 420f)) { s * it / 5 } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 420f)) { -s * it / 9 } + fadeOut(tween(130))) } }, label = "halaman") { (n, k, _) ->
-                    simpan.SaveableStateProvider("$tanggal $k") { if (k == "dapur") LayarDapur(m) else if (k.startsWith("masak:")) HalamanMasak(m, k.substringAfter(':').toInt())
+                    if (d == 0) (fadeIn(tween(240, 70)) + scaleIn(tween(240, 70), .985f)) togetherWith fadeOut(tween(90)) else { val s = if (d > 0) 1 else -1; (slideInHorizontally(spring(dampingRatio = 1f, stiffness = 420f)) { s * it / 5 } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 420f)) { -s * it / 9 } + fadeOut(tween(130))) } }, label = "halaman") { (n, k, t) ->
+                    // Tanggalnya milik halaman itu sendiri: waktu harinya berganti, halaman kemarin dan hari ini sempat tampil bersamaan.
+                    simpan.SaveableStateProvider("$t $n $k") { if (k == "dapur") LayarDapur(m) else if (k.startsWith("masak:")) HalamanMasak(m, k.substringAfter(':').toInt())
                         else Column(Modifier.fillMaxSize().verticalScroll(gulir.getOrPut(k) { ScrollState(0) })) { if (n > 0) Halaman(m, k) else when (k) { "gerak" -> LayarLatihan(m); "catat" -> LayarProgres(m); "data" -> LayarLainnya(m); else -> LayarHariIni(m) } } } } }
             if (rel) Row(Modifier.fillMaxSize()) { if (!masak) Rel(arah.tab, ::tekanTab); isi(Modifier.weight(1f).fillMaxHeight().imePadding().navigationBarsPadding()) }
             else Column(Modifier.fillMaxSize()) { isi(Modifier.weight(1f).fillMaxWidth().then(if (masak) Modifier else Modifier.consumeWindowInsets(WindowInsets.navigationBars.add(WindowInsets(bottom = 68.dp))).imePadding())); if (!masak) Bilah(arah.tab, ::tekanTab) }
