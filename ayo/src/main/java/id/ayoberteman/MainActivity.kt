@@ -56,6 +56,7 @@ sealed interface Layar {
     data object Album : Layar
     data object Pustaka : Layar
     data object Pantai : Layar
+    data object Kelas : Layar
     data object OrangTua : Layar
 }
 enum class Pagar { ISTIRAHAT, SELESAI }
@@ -63,7 +64,7 @@ enum class Pagar { ISTIRAHAT, SELESAI }
 @Composable
 fun Utama() {
     val k = LokalKemajuan.current; val s = LokalSuara.current
-    var layar by remember { mutableStateOf<Layar>(Layar.Beranda) }
+    var layar by remember { mutableStateOf<Layar>(if (k.kelas == 0) Layar.Kelas else Layar.Beranda) }
     var pagar by remember { mutableStateOf<Pagar?>(null) }
     var sisa by remember { mutableIntStateOf(0) }
     fun ke(l: Layar) { s.berhentiRekam(); s.diam(); layar = l }
@@ -90,7 +91,8 @@ fun Utama() {
 
     Box(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
         when (val l = layar) {
-            Layar.Beranda -> LayarBeranda(::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.OrangTua) })
+            Layar.Beranda -> LayarBeranda(::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) })
+            Layar.Kelas -> LayarKelas { ke(Layar.Beranda) }
             is Layar.Latihan -> LayarLatihan(l, pagar != null, { judul, babak -> mulaiBebas(judul, babak) }) { ke(l.asal) }
             Layar.Pantai -> LayarPantai("Selesai") { ke(Layar.Beranda) }
             Layar.Album -> LayarAlbum { ke(Layar.Beranda) }

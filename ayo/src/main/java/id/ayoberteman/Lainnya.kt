@@ -98,6 +98,7 @@ fun LayarAlbum(kembali: () -> Unit) {
     val k = LokalKemajuan.current; val w = LokalWarna.current; val u = LokalUkuran.current; val dapat = Isi.minggu.indices.map { k.selesai.containsKey(it * 5 + 4) }; val n = dapat.count { it }; val pinggir = if (u == Ukuran.HP) 16.dp else 24.dp
     Column(Modifier.fillMaxSize()) { Bilah("Album", kembali) { Bintang() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(pinggir, 20.dp), Arrangement.spacedBy(14.dp)) { KoleksiHewan() }
             Column(Modifier.padding(pinggir, 20.dp), Arrangement.spacedBy(22.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Teks("Stiker", 28, tebal = true); Teks("$n dari ${dapat.size}", 20, warna = w.tinta2) }
                 Isi.minggu.indices.chunked(if (u == Ukuran.HP) 2 else 4).forEach { b -> Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { b.forEach { i -> val m = Isi.minggu[i]
@@ -165,10 +166,11 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 listOf("${k.selesai.size}/${Isi.jumlahHari}" to "hari selesai", "${k.misi.values.count { it == "tried" }}/${k.misi.size}" to "misi sekolah dicoba", "${k.bintang}" to "bintang").forEach { (a, b) -> Column { Teks(a, 42, tebal = true); Teks(b, 18, warna = w.tinta2) } } }
             Panel("Minggu ini: ${m.skill}") { Teks(m.saran, 18) }
             Panel("Pembaruan aplikasi") { PanelPembaruan() }
-            Panel("Cara pakai yang paling membantu") { Teks("Satu latihan inti sehari, sekitar 5 sampai 10 menit. Lebih baik sebentar tapi tiap hari. Kalau masih mau, dia boleh lanjut di Main bebas sampai batas waktu yang kamu atur. Permainannya berganti tiap hari, dan tiap latihan yang selesai dapat satu benda untuk pantainya. Duduk di dekatnya saat main, terutama di hari \"latihan bareng\". Tanyakan misi sekolahnya sepulang sekolah dengan santai, tanpa menekan. Ceritakan ke wali kelas keterampilan yang sedang dia latih minggu ini, supaya guru bisa membantu di kelas. Aplikasi ini latihan tambahan; kalau keluarga khawatir, psikolog anak bisa membantu lebih terarah.", 18) }
+            Panel("Cara pakai yang paling membantu") { Teks("Satu latihan inti sehari, sekitar 5 sampai 10 menit. Lebih baik sebentar tapi tiap hari. Kalau masih mau, dia boleh lanjut di Main bebas sampai batas waktu yang kamu atur. Permainannya berganti tiap hari, dan tiap latihan yang selesai dapat satu kartu hewan. Balapan berdua paling seru dimainkan bareng ayah atau mama. Duduk di dekatnya saat main, terutama di hari \"latihan bareng\". Tanyakan misi sekolahnya sepulang sekolah dengan santai, tanpa menekan. Ceritakan ke wali kelas keterampilan yang sedang dia latih minggu ini, supaya guru bisa membantu di kelas. Aplikasi ini latihan tambahan; kalau keluarga khawatir, psikolog anak bisa membantu lebih terarah.", 18) }
             Panel("Kemajuan per minggu") { Isi.minggu.forEachIndexed { i, x -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Teks("Minggu ${i + 1}: ${x.skill}", 18, Modifier.weight(1f)); Row(Modifier.width(130.dp), Arrangement.spacedBy(5.dp)) { for (h in 0..4) Box(Modifier.weight(1f).height(14.dp).background(if (k.selesai.containsKey(i * 5 + h)) Warna.Kuning else w.garis, RoundedCornerShape(3.dp))) } } } }
             Panel("Cerita misi sekolah") { if (k.misi.isEmpty()) Teks("Belum ada. Setelah hari pertama, aplikasi akan menanyakan misinya keesokan hari.", 18, warna = w.tinta2)
                 k.misi.toSortedMap(compareByDescending { it }).entries.take(6).forEach { (h, v) -> Column { Teks(Rencana.label(h), 18, tebal = true); Teks("${Rencana.misi(h)} (${when (v) { "tried" -> "sudah dicoba"; "later" -> "belum sempat"; else -> "masih susah" }})", 18) } } }
+            Panel("Kelas") { Teks("Cerita, soal berhitung, dan kemajuannya terpisah tiap kelas. Kalau terlalu gampang atau terlalu susah, ganti saja.", 18, warna = w.tinta2); Pilihan3(listOf(1 to "Kelas 1", 2 to "Kelas 2", 3 to "Kelas 3"), k.kelasPakai, k::pilihKelas) }
             Panel("Pengaturan") {
                 OutlinedTextField(k.nama, { k.aturNama(it) }, Modifier.fillMaxWidth(), textStyle = TextStyle(fontFamily = Andika, fontSize = 20.sp, color = w.tinta), label = { Teks("Nama panggilan anak (boleh dikosongkan)", 16, warna = w.tinta2) }, singleLine = true)
                 Baris("Kecepatan suara") { Slider(k.tempo, { k.aturTempo((it * 10).roundToInt() / 10f) }, Modifier.width(220.dp), onValueChangeFinished = { s.ucap("Halo, apa kabar?") }, valueRange = .6f..1.2f, steps = 5, colors = SliderDefaults.colors(thumbColor = Warna.Merah, activeTrackColor = Warna.Merah, inactiveTrackColor = w.garis, activeTickColor = Color.White, inactiveTickColor = w.tinta2)) }
@@ -176,7 +178,7 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 Kecil("Coba suara") { s.ucap("Halo, apa kabar?") }
                 if (n < Isi.jumlahHari && !k.terbuka(n)) Kecil("Buka ${Rencana.label(n)} sekarang") { k.bukaSekarang(n) }
             }
-            Panel("Waktu main") { Teks("Untuk anak kelas 1, sekitar 1 jam layar sehari sudah cukup, dengan istirahat tiap 20 menit. Waktu dihitung hanya saat aplikasi dibuka.", 18, warna = w.tinta2)
+            Panel("Waktu main") { Teks("Untuk anak SD, sekitar 1 jam layar sehari sudah cukup, dengan istirahat tiap 20 menit. Waktu dihitung hanya saat aplikasi dibuka.", 18, warna = w.tinta2)
                 Baris("Batas sehari") { Pilihan3(listOf(30, 45, 60, 90, 0).map { it to if (it > 0) "$it mnt" else "Tanpa batas" }, k.batas, k::aturBatas) }
                 Baris("Istirahat setiap") { Pilihan3(listOf(15, 20, 30, 0).map { it to if (it > 0) "$it mnt" else "Mati" }, k.jeda, k::aturJeda) }
                 Baris("Hari ini sudah main ${k.detik / 60} menit" + if (k.batas > 0) " dari ${k.batas + k.bonus}" else "") { if (k.batas > 0) Kecil("Tambah 15 menit hari ini") { k.tambahWaktu() } } }
@@ -187,7 +189,7 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 Kecil(if (yakinPulih) "Yakin? Kemajuan sekarang akan diganti" else "Pulihkan dari teks") { if (!yakinPulih) yakinPulih = true else { yakinPulih = false; ketCadangan = if (k.pulihkan(cadangan)) "Kemajuan sudah dipulihkan." else "Teksnya bukan cadangan Ayo Berteman yang utuh. Salin lagi dari awal sampai akhir." } }
                 if (ketCadangan.isNotEmpty()) Teks(ketCadangan, 18) }
             Panel("Data") { Teks("Aplikasi ini tidak mengirim data ke mana pun. Internet hanya dipakai untuk mencari versi baru. Kemajuan, nama panggilan, dan rekaman cuma tersimpan di perangkat ini.", 18, warna = w.tinta2); Teks("Suara dibuat komputer dengan Supertonic 3 dari Supertone, lisensi OpenRAIL-M. Huruf Andika dari SIL International, lisensi OFL.", 18, warna = w.tinta2)
-                Kecil(if (yakinHapus) "Ketuk sekali lagi untuk menghapus semua kemajuan" else "Mulai program dari awal") { if (!yakinHapus) yakinHapus = true else { yakinHapus = false; k.hapusSemua() } } }
+                Kecil(if (yakinHapus) "Ketuk sekali lagi untuk mengulang dari hari pertama" else "Ulang kelas ${k.kelasPakai} dari awal") { if (!yakinHapus) yakinHapus = true else { yakinHapus = false; k.ulangKelas() } } }
         } } }
 }
 @Composable

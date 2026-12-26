@@ -28,7 +28,7 @@ class JalanTest {
 
     @Before fun buka() {
         Configurator.getInstance().waitForIdleTimeout = 0
-        alat.runOnMainSync { app.kemajuan.hapusSemua(); app.kemajuan.aturNama(""); app.kemajuan.aturBatas(0); app.kemajuan.aturJeda(0) }
+        alat.runOnMainSync { app.kemajuan.hapusSemua(); app.kemajuan.pilihKelas(1); app.kemajuan.aturNama(""); app.kemajuan.aturBatas(0); app.kemajuan.aturJeda(0) }
         alat.targetContext.startActivity(Intent(alat.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         tunggu(By.text("Main bebas").pkg(app.packageName), 40_000, geser = true); naik()
     }
@@ -66,8 +66,7 @@ class JalanTest {
         potret("balon"); repeat(2) { k -> val rasa = tunggu(By.textStartsWith("Mukanya ")).text.removePrefix("Mukanya ")
             for (i in 0 until 60) { if (ada("Pop!")) break; segar(); val o = try { hp.findObjects(By.descStartsWith("Balon ")).filter { it.contentDescription.endsWith(rasa) }.map { it.visibleCenter }.firstOrNull { it.y in hp.displayHeight / 4..hp.displayHeight * 9 / 10 } } catch (e: StaleObjectException) { null }; if (o != null) hp.click(o.x, o.y); SystemClock.sleep(350) }
             tunggu(By.textContains("Pop!")); if (k == 0) potret("balon-pecah"); lanjut() }
-        potret("ramah")
-        repeat(4) { k -> tekan("Ramah"); if (!ada("Betul, itu")) tekan("Kurang ramah"); if (k == 0) potret("ramah-benar"); lanjut() }
+        potret("hitung"); jawabHitung(); potret("hitung-habis"); lanjut()
         potret("kotak"); repeat(3) { tunggu(By.desc("Kotak kejutan")).click(); SystemClock.sleep(500) }; SystemClock.sleep(900); potret("kotak-buka"); assertEquals(3, app.kemajuan.milik.size)
         tekan("Taruh di pantai"); SystemClock.sleep(1500); potret("pantai-pertama"); assertEquals(1, app.kemajuan.letak.size); tekan("Selesai", false); SystemClock.sleep(900); potret("tamat")
         assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
@@ -76,7 +75,7 @@ class JalanTest {
     @Test fun layarLain() {
         alat.runOnMainSync { for (i in 0..11) app.kemajuan.tandaiSelesai(i); app.kemajuan.bukaSekarang(12); app.kemajuan.aturNama("Ari"); repeat(148) { app.kemajuan.tambahBintang() } }
         potret("beranda-minggu3"); tunggu(By.text("Peta 8 minggu"), 60_000, true); geserTurun(); potret("peta"); repeat(4) { geserTurun() }; potret("peta-bawah"); naik()
-        tekanKet("Album stiker dan teman"); potret("album"); hp.pressBack(); SystemClock.sleep(700); naik()
+        tekanKet("Album kartu dan stiker"); potret("album"); hp.pressBack(); SystemClock.sleep(700); naik()
         tekan("Cerita"); potret("pustaka"); tekanKet("Kembali"); naik()
         tekan("Gambar buat teman"); val w = hp.displayWidth; val h = hp.displayHeight
         hp.swipe(w / 6, h / 3, w / 2, h / 2, 20); hp.swipe(w / 2, h / 3, w / 6, h / 2, 20); potret("gambar"); tekan("Selesai", false); potret("gambar-selesai"); tekanKet("Kembali"); naik()
@@ -87,6 +86,24 @@ class JalanTest {
         val t = app.kemajuan.cadangan(); alat.runOnMainSync { app.kemajuan.hapusSemua(); assertTrue(app.kemajuan.pulihkan(t)) }; assertEquals(12, app.kemajuan.selesai.size); assertEquals(148, app.kemajuan.bintang)
         // batas waktu dan istirahat
         hp.pressBack(); alat.runOnMainSync { app.kemajuan.aturJeda(15); app.kemajuan.sejakIstirahat = 15 * 60 }; SystemClock.sleep(2500); potret("istirahat"); assertTrue(ada("Istirahat sebentar"))
+    }
+    /** Mengerjakan soal tambah dan kurang dari kalimatnya, seperti anak membacanya. */
+    private fun jawabHitung() { var lalu = ""; for (n in 1..5) { var o: UiObject2? = null; for (i in 0 until 60) { o = cari(By.textStartsWith("Ada ")); if (o != null && o.text != lalu) break; SystemClock.sleep(200) }
+        lalu = o!!.text; val (x, y) = Regex("\\d+").findAll(lalu).map { it.value.toInt() }.toList(); tekanKet("Jawab ${if ("Datang" in lalu) x + y else x - y}") }; tunggu(By.text("Sampai garis akhir!"), 15_000) }
+    /** Mencoba pilihan satu per satu sampai tombol berikutnya muncul. */
+    private fun cobaSemua(awalan: String) { val sudah = HashSet<String>(); for (i in 0 until 8) { if (cari(By.text(Pattern.compile("Berikutnya|Lanjut"))) != null) return; segar(); val o = hp.findObjects(By.descStartsWith(awalan)).firstOrNull { it.contentDescription !in sudah } ?: break; sudah += o.contentDescription; o.click(); SystemClock.sleep(700) } }
+    @Test fun kelasTiga() {
+        alat.runOnMainSync { app.kemajuan.hapusSemua() }; alat.targetContext.startActivity(Intent(alat.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        tunggu(By.text("Kamu kelas berapa?"), 40_000); potret("kelas"); tekanKet("Kelas 3"); SystemClock.sleep(900); potret("beranda-kelas3"); assertEquals(3, app.kemajuan.kelas); assertEquals("k3_pindahan", Isi.minggu[0].cerita[0])
+        tekan("Main", false); tekan("Ayo mulai"); potret("cerita-kelas3"); val c = Isi.cerita.getValue("k3_pindahan"); tekan(c.adegan[0].pilihan.first { !it.ramah }.teks); potret("cerita-kelas3-salah"); tekan(c.adegan[0].benar.teks); potret("cerita-kelas3-benar"); tekanKet("Kembali"); naik()
+        tekan("Tebak hewan"); potret("tebak"); repeat(3) { k -> val nama = Isi.hewan.map { it.nama }.toSet(); for (i in 0 until 6) { if (cari(By.text(Pattern.compile("Berikutnya|Lanjut"))) != null) break; segar(); val o = hp.findObjects(By.text(Pattern.compile(".+"))).filter { it.text in nama }; o.getOrNull(i % maxOf(1, o.size))?.click(); SystemClock.sleep(700) }; if (k == 0) potret("tebak-benar"); lanjut() }; naik()
+        tekan("Berhitung"); potret("hitung-kelas3"); for (n in 1..5) { for (i in 0 until 5) { segar(); val teks = hp.findObjects(By.textContains("berapa")).firstOrNull()?.text; val o = hp.findObjects(By.descStartsWith("Jawab ")).getOrNull(i) ?: break; o.click(); SystemClock.sleep(1700); if (hp.findObjects(By.textContains("berapa")).firstOrNull()?.text != teks) break; if (n == 1 && i == 1) potret("hitung-bantuan") } }; tunggu(By.text("Sampai garis akhir!"), 20_000); lanjut(); naik()
+        tekan("Video hewan"); repeat(3) { k -> SystemClock.sleep(if (k == 0) 5200 else 2600); potret("video-$k"); tunggu(By.text("Putar lagi"), 25_000); potret("video-tanya-$k"); cobaSemua("Pilih "); lanjut() }; naik()
+        tekan("Fakta atau bohong"); potret("fakta"); repeat(5) { k -> tekan("Fakta", false); if (k == 0) potret("fakta-jawab"); lanjut() }; naik()
+        tekan("Balapan berdua"); potret("balapan-mulai"); tekan("Sama sulitnya"); SystemClock.sleep(600); potret("balapan"); for (i in 0 until 60) { if (ada("menang!")) break; segar(); hp.findObjects(By.descStartsWith("biru ")).randomOrNull()?.click(); SystemClock.sleep(1500); if (i == 6) potret("balapan-jalan") }; tunggu(By.textContains("menang!")); potret("balapan-menang"); lanjut()
+        alat.runOnMainSync { app.kemajuan.tandaiSelesai(0); app.kemajuan.bukaKotak(0) }; naik(); tekanKet("Album kartu dan stiker"); potret("album-hewan"); tekan(Barang(app.kemajuan.kartuHewan[0]).nama.substringBefore(" sumatra")); potret("kartu-hewan"); tekan("Tutup", false); hp.pressBack(); SystemClock.sleep(700)
+        // Tiap kelas punya kemajuan sendiri, dan cadangannya membawa semuanya.
+        val t = app.kemajuan.cadangan(); alat.runOnMainSync { app.kemajuan.pilihKelas(1); assertEquals(0, app.kemajuan.selesai.size); app.kemajuan.hapusSemua(); assertTrue(app.kemajuan.pulihkan(t)) }; assertEquals(3, app.kemajuan.kelas); assertEquals(1, app.kemajuan.selesai.size); assertEquals(1, app.kemajuan.kartuHewan.size)
     }
     @Test fun permainan() {
         alat.runOnMainSync { for (i in 0..9) { app.kemajuan.tandaiSelesai(i); if (i % 5 != 4) app.kemajuan.bukaKotak(i) } }; tekan("Ikuti gerakan"); SystemClock.sleep(600); potret("gerak"); repeat(3) { tekan("Sudah!", false); SystemClock.sleep(300) }; potret("gerak-habis"); lanjut(); naik()
@@ -109,7 +126,9 @@ class JalanTest {
     }
     /** Tiap hari pendek, dan permainan cepatnya tidak pernah sama dua hari berturut-turut. */
     @Test fun susunanHari() {
-        var lalu: Any? = null; for (i in 0 until Isi.jumlahHari) { val b = Rencana.hari(i, app.kemajuan); assertTrue("hari $i: ${b.size} babak", b.size in 4..6); val c = b.first { it is Babak.Balon || it is Babak.Gerak || it is Babak.Bantu || it is Babak.Kartu || it is Babak.Bayangan || it is Babak.Giliran }::class; assertTrue("hari $i sama dengan kemarin", c != lalu); lalu = c }
+        val main = setOf(Babak.Balon::class, Babak.Gerak::class, Babak.Bantu::class, Babak.Kartu::class, Babak.Bayangan::class, Babak.Giliran::class, Babak.Tebakan::class, Babak.Faktakah::class, Babak.Berhitung::class, Babak.Video::class)
+        for (kelas in 1..3) { alat.runOnMainSync { app.kemajuan.pilihKelas(kelas) }; var lalu = emptySet<Any>(); for (i in 0 until Isi.jumlahHari) { val b = Rencana.hari(i, app.kemajuan); assertTrue("kelas $kelas hari $i: ${b.size} babak", b.size in 4..6); val c = b.map { it::class }.filter { it in main }.toSet(); assertTrue("kelas $kelas hari $i tanpa permainan", c.isNotEmpty()); assertTrue("kelas $kelas hari $i sama dengan kemarin", (c intersect lalu).isEmpty()); lalu = c } }
+        for (t in 1..12) repeat(200) { val x = Soal.buat(t, { Isi.hewan(it).nama }); assertTrue("${x.teks} ${x.pilihan}", x.jawab in x.pilihan && x.pilihan.toSet().size == 4 && x.pilihan.all { it > 0 }) }
     }
     /** Tiap rekaman ada, dan dua kalimat benar-benar diputar sampai habis. */
     @Test fun suaraTerputar() {
@@ -119,7 +138,8 @@ class JalanTest {
         val nama = Isi.teman.values; val rasa = Isi.perasaan.map { it.second.lowercase() }
         val permainan = Isi.gerak.map { it.second } + Isi.bantu.map { it.keadaan } + Isi.benda.drop(2).map { "Wah, kamu dapat ${it.nama.lowercase()}!" } + nama.flatMap { n -> rasa.map { "Betul! $n lagi $it." } + listOf("Itu $n!", "Giliran $n.") } + rasa.map { "Pecahkan balon yang mukanya $it!" } +
             listOf("Ayo gerak! Ikuti Kak Lia, ya.", "Seru! Badanmu jadi segar.", "Bukan yang itu. Lihat mukanya baik-baik.", "Pop! Semua balonnya pecah.", "Cari dua kartu yang sama.", "Semua pasangannya ketemu!", "Siapa ini, ya?", "Coba lihat rambutnya.", "Kita bangun menara bareng, yuk. Gantian, ya.", "Giliranmu!", "Tunggu sebentar, ya. Sekarang giliran temanmu.", "Menaranya jadi! Kamu sabar menunggu giliran.", "Bantu temanmu, yuk. Kasih apa, ya?", "Terima kasih! Kamu baik sekali.", "Hmm, itu belum pas. Coba yang lain.", "Ada kotak kejutan! Ketuk tiga kali.", "Mau main satu lagi?", "Ini pantaimu. Taruh bendanya di mana saja.")
-        val hilang = (permainan + Isi.cerita.values.flatMap { c -> c.adegan.flatMap { listOf(it.narasi, it.tanya) } }).filter { x -> try { app.assets.openFd("suara/${Suara.kunci(x)}.mp3").close(); false } catch (e: Exception) { true } }
+        val hilang = (permainan + Isi.hewan.map { it.fakta } + Isi.fakta.map { it.teks } + Isi.cerita.values.flatMap { c -> listOf(c.misi) + c.adegan.flatMap { a -> listOf(a.narasi, a.tanya, a.ucapan, a.benar.teks) + a.pilihan.map { it.balasan } } } + (1..3).flatMap { k -> Isi.aturKelas(k); Isi.minggu.flatMap { m -> m.ucapan.map { it.teks } + m.susun.map { it.joinToString(" ") } + m.misi } }.also { Isi.aturKelas(1) } +
+            listOf("Kamu kelas berapa?", "Siapa aku?", "Betul! Kamu kenal banyak hewan.", "Bukan. Buka satu petunjuk lagi, yuk.", "Fakta atau bohong?", "Betul, itu fakta!", "Betul, itu bohong!", "Ternyata itu fakta!", "Ternyata itu bohong!", "Tonton baik-baik. Nanti ada tebakannya.", "Tadi dia melompat berapa kali?", "Tadi dia berputar berapa kali?", "Hewan apa yang lewat nomor dua?", "Siapa yang menang balapannya?", "Kenapa dia sedih?", "Tepat! Matamu tajam.", "Belum tepat. Putar videonya sekali lagi, yuk.", "Ayo berhitung. Jawab lima soal sampai garis akhir!", "Tepat!", "Belum pas. Coba hitung lagi pelan-pelan.", "Naik tingkat! Soalnya makin menantang.", "Sampai garis akhir! Kamu hebat berhitung.", "Balapan berdua! Jawab soalmu, hewanmu maju.", "Pemain biru menang! Salaman dulu, yuk.", "Pemain merah menang! Salaman dulu, yuk.", "Kamu dapat kartu hewan baru!", "Ini misimu di sekolah.")).filter { it.isNotEmpty() }.distinct().filter { x -> try { app.assets.openFd("suara/${Suara.kunci(x)}.mp3").close(); false } catch (e: Exception) { true } }
         assertEquals(emptyList<String>(), hilang)
     }
 }
