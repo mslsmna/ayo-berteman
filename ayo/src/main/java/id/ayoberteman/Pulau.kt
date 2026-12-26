@@ -227,7 +227,7 @@ private fun KartuHariIni(modifier: Modifier, tamu: Tamu?, cariTamu: () -> Unit, 
             buka -> { Teks(salam, 20, warna = Warna.Gelap); Teks(if (n % 5 == 1 || n % 5 >= 3) "Awas, ada buaya!" else "Ada yang lapar, nih!", 34, tebal = true, warna = Warna.Gelap); Tombol("Main", { s.nada(Suara.KETUK); mulai() }, Modifier.fillMaxWidth(), utama = true, ikon = "play", ukuran = 28, tinggi = 74.dp) }
             else -> { Teks("Main lagi?", 34, tebal = true, warna = Warna.Gelap); Teks("${k.tempatMisi}: ${k.misiKini}", 20, warna = Warna.Gelap) }
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { listOf("mukbang" to "Mukbang", "lari" to "Lari").forEach { (id, nama) -> Timbul({ s.nada(Suara.KETUK); main(id) }, Modifier.weight(1f).height(if (buka) 66.dp else 92.dp), Color(0xFFE6F1F3), Color(0xFFB9D0D5), 16.dp) { Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan(if (id == "lari") "hewan_buaya" else "makan_seblak", Modifier.size(if (buka) 40.dp else 58.dp)); Teks(nama, 21, tebal = true, warna = Warna.Gelap) } } } }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { listOf("mukbang" to "Mukbang", "lari" to "Lari").forEach { (id, nama) -> Timbul({ s.nada(Suara.KETUK); main(id) }, Modifier.weight(1f).height(if (buka) 66.dp else 92.dp), Color(0xFFE6F1F3), Color(0xFFB9D0D5), 16.dp) { Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan(if (id == "lari") "hewan_buaya" else "makan_seblak", Modifier.size(if (buka || hp) 40.dp else 58.dp)); Teks(nama, 21, tebal = true, warna = Warna.Gelap) } } } }
         if (tamu != null && hp) PilTamu(tamu, Modifier.fillMaxWidth(), cariTamu)
     } }
 /** Teman yang datang hari ini. Tempat berdirinya berpindah, jadi pulaunya perlu dijelajahi. */
@@ -271,7 +271,7 @@ private fun BoxScope.Geser(gulir: ScrollState, kanan: Boolean, layar: Dp) { val 
 @Composable
 private fun SapaHewan(h: Hewan, ada: Boolean, tutup: () -> Unit) { val s = LokalSuara.current; val hp = LokalUkuran.current == Ukuran.HP
     Row(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = if (hp) 16.dp else 24.dp, top = 84.dp, bottom = 16.dp).widthIn(max = 520.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(26.dp)).clickable(remember { MutableInteractionSource() }, null, onClick = tutup).padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Lukisan("hewan_${h.id}", Modifier.size(if (hp) 84.dp else 104.dp), saring = if (ada) null else ColorFilter.tint(Color(0xFF9DB6BD)))
+        Box(Modifier.size(if (hp) 88.dp else 110.dp).background(Color(0xFFB5DCE5), CircleShape), Alignment.Center) { Lukisan("hewan_${h.id}", Modifier.fillMaxSize(.84f), saring = if (ada) null else ColorFilter.tint(Color(0xFF6E949E))) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Teks(if (ada) h.nama else "Siapa aku?", 26, tebal = true, warna = Warna.Gelap); Teks(if (ada) h.fakta else h.petunjuk.first(), 20, warna = Warna.Gelap); if (!ada) Teks("Selesaikan latihan buat ketemu hewan baru.", 17, warna = Color(0xFF46616A)) }
         TombolSuara("Dengar", ukuran = 52.dp) { if (ada) s.ucap(h.fakta) else s.ucap("Siapa aku?", h.petunjuk.first()) }
     } }

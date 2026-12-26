@@ -29,7 +29,8 @@ class JalanTest {
     @Before fun buka() {
         Configurator.getInstance().waitForIdleTimeout = 0
         alat.runOnMainSync { app.kemajuan.hapusSemua(); app.kemajuan.pilihKelas(1); app.kemajuan.aturNama(""); app.kemajuan.aturBatas(0); app.kemajuan.aturJeda(0) }
-        alat.targetContext.startActivity(Intent(alat.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        // Kalau uji sebelumnya sempat membuka aplikasi lain, dibuka ulang.
+        for (i in 0 until 3) { alat.targetContext.startActivity(Intent(alat.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); if (hp.wait(androidx.test.uiautomator.Until.hasObject(By.desc("Ganti kelas").pkg(app.packageName)), 20_000) == true) break }
         tunggu(By.desc("Ganti kelas").pkg(app.packageName), 40_000); SystemClock.sleep(3500)
     }
     private fun potret(nama: String) { SystemClock.sleep(700); val f = File(app.getExternalFilesDir(null), "potret").apply { mkdirs() }; hp.takeScreenshot(File(f, "%02d-%s.png".format(++n, nama)), 0.6f, 90) }
@@ -85,7 +86,7 @@ class JalanTest {
         assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
         tekan("Selesai"); SystemClock.sleep(5000); potret("beranda-besok"); assertTrue("$baru disapa di pulau", ada(baru)); assertTrue(ada("Main lagi?"))
     }
-    @Test fun konser() { mainkan("Layar tancap", "Bikin lagu"); SystemClock.sleep(2500); potret("konser"); segar(); hp.findObjects(By.descContains(": ")).take(4).forEach { it.click(); SystemClock.sleep(300) }; SystemClock.sleep(1500); potret("konser-main"); tekan("Kejutan", false); SystemClock.sleep(900); assertTrue(cari(By.descContains(", main")) != null); tekan("Selesai", false) }
+    @Test fun konser() { mainkan("Layar tancap", "Bikin lagu"); SystemClock.sleep(2500); potret("konser"); segar(); repeat(4) { i -> try { segar(); hp.findObjects(By.descContains(": ").pkg(app.packageName))[i].click() } catch (e: StaleObjectException) {}; SystemClock.sleep(300) }; SystemClock.sleep(1500); potret("konser-main"); tekan("Kejutan", false); SystemClock.sleep(900); assertTrue(cari(By.descContains(", main")) != null); tekan("Selesai", false) }
     /** Jaga warung sampai tutup: satu pesanan sengaja keliru, hitungannya dicoba satu per satu, lalu gantian memesan. */
     @Test fun jualan() {
         for (kelas in 1..3) repeat(300) { val d = Dagang.dagangan(app.kemajuan.makanan, kelas); assertEquals(6, d.size); Dagang.pembeli(d, listOf("kucing", "bebek", "gajah", "semut"), kelas).forEach { p -> val x = Dagang.pilihan(p.jawab); assertTrue("$x ${p.jawab}", p.jawab in x && x.toSet().size == 3 && x.all { it > 0 }); assertTrue(p.isi.all { it in d } && p.isi.toSet().size == p.isi.size); if (kelas == 1) assertTrue(p.total <= 20) } }
@@ -140,7 +141,7 @@ class JalanTest {
     private fun soal(): String? { for (i in 0 until 5) try { segar(); return hp.findObjects(By.textContains("berapa")).firstOrNull()?.text } catch (e: StaleObjectException) { SystemClock.sleep(200) }; return null }
     @Test fun kelasTiga() {
         alat.runOnMainSync { app.kemajuan.hapusSemua() }; alat.targetContext.startActivity(Intent(alat.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        tunggu(By.text("Kamu kelas berapa?"), 40_000); potret("kelas"); tekanKet("Kelas 3"); SystemClock.sleep(900); potret("beranda-kelas3"); val rahasia = tunggu(By.desc("Hewan rahasia")).visibleCenter; hp.click(rahasia.x, rahasia.y); SystemClock.sleep(900); potret("pulau-petunjuk"); assertTrue(ada("Siapa aku?")); assertEquals(3, app.kemajuan.kelas); assertEquals("k3_jajan", Isi.minggu[0].cerita[0])
+        tunggu(By.text("Kamu kelas berapa?"), 40_000); potret("kelas"); tekanKet("Kelas 3"); SystemClock.sleep(900); potret("beranda-kelas3"); val rahasia = tunggu(By.desc("Hewan rahasia")).visibleCenter; hp.click(rahasia.x, rahasia.y); tunggu(By.textContains("Siapa aku?")); potret("pulau-petunjuk"); assertEquals(3, app.kemajuan.kelas); assertEquals("k3_jajan", Isi.minggu[0].cerita[0])
         alat.runOnMainSync { app.kemajuan.tandaiSelesai(0); app.kemajuan.bukaSekarang(1) }; SystemClock.sleep(9500); keTempat("Tenda cerita"); tekan("Cerita", false); SystemClock.sleep(700); val c = Isi.cerita.getValue("k3_jajan"); tekan(c.judul); SystemClock.sleep(900); potret("cerita-kelas3"); tekan(c.adegan[0].pilihan.first { !it.ramah }.teks); potret("cerita-kelas3-salah"); tekan(c.adegan[0].benar.teks); potret("cerita-kelas3-benar"); tekanKet("Kembali"); tekanKet("Kembali"); naik()
         mainkan("Rumah pohon", "Tebak hewan"); potret("tebak"); repeat(3) { k -> val nama = Isi.hewan.map { it.nama }.toSet(); for (i in 0 until 6) { if (cari(By.text(Pattern.compile("Berikutnya|Lanjut"))) != null) break; segar(); val o = hp.findObjects(By.text(Pattern.compile(".+"))).filter { it.text in nama }; o.getOrNull(i % maxOf(1, o.size))?.click(); SystemClock.sleep(700) }; if (k == 0) potret("tebak-benar"); lanjut() }; naik()
         mainkan("Warung makan", "Berhitung"); potret("hitung-kelas3"); for (n in 1..5) { for (i in 0 until 5) { segar(); val teks = soal(); val o = hp.findObjects(By.descStartsWith("Jawab ")).getOrNull(i) ?: break; o.click(); SystemClock.sleep(1700); if (soal() != teks) break; if (n == 1 && i == 1) potret("hitung-bantuan") } }; tunggu(By.text("Sampai garis akhir!"), 20_000); lanjut(); naik()
