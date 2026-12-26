@@ -45,8 +45,9 @@ class Harian(private val h: Hitung) {
             Tugas(Jenis.BELANJA, jam, jam - 1, 21f, "Belanja", (if (tgl == t) "" else "Dari ${tgl.hari}, ") + "${sisa.sumOf { it.jenis.barang.size }} barang, ${rupiah(sisa.sumOf { h.biaya(it.jenis) })}", sudah, alamat = "$tgl") } }
     private fun siapkan(t: LocalDate, jam: Float, belumBelanja: Boolean): Tugas? {
         val awal = a.awalPaket(t); if (selisih(awal, t) !in -2..2) return null
+        // Selama belanjanya belum dicentang, isinya belum ada. Tetap di daftar, tapi belum ditawarkan.
         val plastik = a.paket(t); val ruang = plastik.flatMap { it.ruang }; val isi = ruang.count { c.cek(it.kunci) }; if (ruang.isEmpty() || isi == ruang.size) return null
-        return Tugas(Jenis.SIAPKAN, jam, if (belumBelanja) 23.9f else jam - 1, 23.9f, "Isi plastik lauk", if (isi > 0) "$isi dari ${ruang.size} masakan sudah diisi" else "${plastik.size + listOf("sisa", "sayur").count { it in p.teks }} plastik, buat 2 minggu", false)
+        return Tugas(Jenis.SIAPKAN, jam, jam - 1, if (belumBelanja) 0f else 23.9f, "Isi plastik lauk", if (isi > 0) "$isi dari ${ruang.size} masakan sudah diisi" else "${plastik.size + listOf("sisa", "sayur").count { it in p.teks }} plastik, buat 2 minggu", false)
     }
     private fun menitMasak(resep: Int) = Regex("\\d+").find(p.lauk[resep].waktu)?.value?.toInt() ?: 0
     /** Yang dikerjakan bareng masak malam, supaya tidak ada persiapan di waktu lain. */

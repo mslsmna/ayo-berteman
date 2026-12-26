@@ -141,7 +141,7 @@ private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centan
                 val ket = if (x.jenis == Jenis.LATIHAN) "${m.penghitung.menit} menit" else x.ket; if (ket.isNotEmpty()) Redup(ket, Modifier.padding(top = 5.dp), 16)
                 if (makan != null && makan.pengganti.isNotEmpty()) Teks("${kalimat(makan.pengganti.removePrefix("@")).lowercase()} nggak ada", Modifier.padding(top = 3.dp), 15, warna = w.lampu, miring = true) }
             Cap(ikon, 60.dp, if (kapan.isEmpty()) w.b2 else w.b1) }
-        if (x.sekalian.isNotEmpty() && !x.selesai) Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp)) { x.sekalian.forEach { t -> Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).background(w.isi, CircleShape)); Teks(t, Modifier.padding(start = 12.dp), 16) } } }
+        if (x.sekalian.isNotEmpty() && !x.selesai) Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp)) { x.sekalian.forEach { t -> Row { Box(Modifier.padding(top = 8.dp).size(6.dp).background(w.isi, CircleShape)); Teks(t, Modifier.padding(start = 12.dp), 16) } } }
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             when (x.jenis) {
                 Jenis.MAKAN -> { if (masak) Tombol("Masak, ${x.menit} menit", Modifier.weight(1f), utama = true) { arah.buka("masak:${x.resep}") } else Tombol(if (x.selesai) "Dimakan" else "Sudah dimakan", Modifier.weight(1f), utama = !x.selesai, ikon = if (x.selesai) Ikon.Cek else null, tekan = centang)
