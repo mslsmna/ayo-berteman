@@ -128,7 +128,7 @@ private fun HariIni(mulaiHari: (Int) -> Unit, mainLagi: () -> Unit, album: () ->
             if (!hp) Lukisan("logo", Modifier.width(56.dp))
             Box(Modifier.weight(1f)) { if (!hp) Teks("Ayo Berteman", 28, tebal = true, warna = Warna.Gelap) }
             Row(Modifier.background(Color.White, RoundedCornerShape(14.dp)).height(56.dp).padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Ikon("star", 30.dp, null); Teks("${k.bintang}", 26, tebal = true, warna = Warna.Gelap) }
-            Timbul({ s.nada(Suara.KETUK); kelas() }, Modifier.height(61.dp), Color.White, Color(0xFF8FB3BD), 14.dp, ket = "Ganti kelas") { Teks(if (hp) "${k.kelasPakai}" else "Kelas ${k.kelasPakai}", 20, Modifier.padding(horizontal = 14.dp), tebal = true, warna = Warna.Gelap) }
+            Timbul({ s.nada(Suara.KETUK); kelas() }, Modifier.height(61.dp), Color.White, Color(0xFF8FB3BD), 14.dp, ket = "Ganti kelas") { Teks("Kelas ${k.kelasPakai}", 20, Modifier.padding(horizontal = if (hp) 10.dp else 14.dp), tebal = true, warna = Warna.Gelap) }
             Timbul({ s.nada(Suara.KETUK); album() }, Modifier.height(61.dp), Color.White, Color(0xFF8FB3BD), 14.dp, ket = "Album kartu dan stiker") {
                 Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("hewan_harimau", Modifier.size(40.dp)); if (!hp) Teks("Album", 20, tebal = true, warna = Warna.Gelap) }
             }

@@ -37,7 +37,7 @@ class JalanTest {
     private fun segar() { if (android.os.Build.VERSION.SDK_INT >= 34) alat.uiAutomation.clearCache() }
     private fun cari(s: BySelector): UiObject2? = try { segar(); hp.findObject(s) } catch (e: StaleObjectException) { null }
     private fun geserTurun() { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 3 / 4, hp.displayWidth * 3 / 4, hp.displayHeight / 2, 90); SystemClock.sleep(600) }
-    private fun naik() { repeat(6) { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, hp.displayWidth * 3 / 4, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
+    private fun naik() { repeat(9) { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, hp.displayWidth * 3 / 4, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
     private fun tunggu(s: BySelector, ms: Long = 8000, geser: Boolean = false): UiObject2 {
         val t = SystemClock.uptimeMillis(); var g = 0
         while (SystemClock.uptimeMillis() - t < ms) { cari(s)?.let { return it }; SystemClock.sleep(200); if (geser && SystemClock.uptimeMillis() - t > 1200 && g++ < 60) geserTurun() }
@@ -88,8 +88,8 @@ class JalanTest {
         hp.pressBack(); alat.runOnMainSync { app.kemajuan.aturJeda(15); app.kemajuan.sejakIstirahat = 15 * 60 }; SystemClock.sleep(2500); potret("istirahat"); assertTrue(ada("Istirahat sebentar"))
     }
     /** Mengerjakan soal tambah dan kurang dari kalimatnya, seperti anak membacanya. */
-    private fun jawabHitung() { var lalu = ""; for (n in 1..5) { var o: UiObject2? = null; for (i in 0 until 60) { o = cari(By.textStartsWith("Ada ")); if (o != null && o.text != lalu) break; SystemClock.sleep(200) }
-        lalu = o!!.text; val (x, y) = Regex("\\d+").findAll(lalu).map { it.value.toInt() }.toList(); tekanKet("Jawab ${if ("Datang" in lalu) x + y else x - y}") }; tunggu(By.text("Sampai garis akhir!"), 15_000) }
+    private fun jawabHitung() { var lalu = ""; for (n in 1..5) { for (i in 0 until 80) { val kini = try { cari(By.textStartsWith("Ada "))?.text } catch (e: StaleObjectException) { null }; if (kini != null && kini != lalu) { lalu = kini; break }; SystemClock.sleep(200) }
+         val (x, y) = Regex("\\d+").findAll(lalu).map { it.value.toInt() }.toList(); tekanKet("Jawab ${if ("Datang" in lalu) x + y else x - y}") }; tunggu(By.text("Sampai garis akhir!"), 15_000) }
     /** Mencoba pilihan satu per satu sampai tombol berikutnya muncul. */
     private fun cobaSemua(awalan: String) { val sudah = HashSet<String>(); for (i in 0 until 8) { if (cari(By.text(Pattern.compile("Berikutnya|Lanjut"))) != null) return; segar(); val o = hp.findObjects(By.descStartsWith(awalan)).firstOrNull { it.contentDescription !in sudah } ?: break; sudah += o.contentDescription; o.click(); SystemClock.sleep(700) } }
     @Test fun kelasTiga() {

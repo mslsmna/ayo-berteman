@@ -235,7 +235,7 @@ private fun SatuVideo(x: Klip, ke: Int, dari: Int, terjeda: Boolean, bintang: ()
         tanya = true; s.ucap(x.tanya) }
     Dua({ Adegan(x) { waktu.floatValue }
         Row(Modifier.align(Alignment.TopStart).padding(14.dp).background(Color.Black.copy(alpha = .5f), RoundedCornerShape(12.dp)).padding(14.dp, 5.dp)) { Teks("Video ${ke + 1} dari $dari", 18, tebal = true, warna = Color.White) }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = .5f)).padding(18.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Teks(x.judul, 24, tebal = true, warna = Color.White); Canvas(Modifier.fillMaxWidth().height(6.dp)) { val r = CornerRadius(3.dp.toPx()); drawRoundRect(Color.White.copy(alpha = .4f), cornerRadius = r); drawRoundRect(Warna.Kuning, size = Size(size.width * (waktu.floatValue / x.detik).coerceIn(0f, 1f), size.height), cornerRadius = r) } }
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = .5f)).then(if (LokalUkuran.current == Ukuran.LEBAR) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier).padding(18.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Teks(x.judul, 24, tebal = true, warna = Color.White); Canvas(Modifier.fillMaxWidth().height(6.dp)) { val r = CornerRadius(3.dp.toPx()); drawRoundRect(Color.White.copy(alpha = .4f), cornerRadius = r); drawRoundRect(Warna.Kuning, size = Size(size.width * (waktu.floatValue / x.detik).coerceIn(0f, 1f), size.height), cornerRadius = r) } }
         if (benar) Kertas(banyak = 40) }) {
         if (!tanya) { Teks("Tonton baik-baik.", 38, tebal = true); Teks("Nanti ada tebakannya.", 24) }
         else { Teks(x.tanya, 34, tebal = true)
@@ -294,7 +294,7 @@ fun KartuHewan(h: Hewan, tombol: String = "Tutup", tekan: () -> Unit) { val s = 
 /* ---------- pilihan kelas ---------- */
 @Composable
 fun LayarKelas(selesai: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val u = LokalUkuran.current; UcapSaatMuncul(Unit, "Kamu kelas berapa?")
-    val isi = listOf(Triple(1, "bebek", "Cerita singkat, berhitung sampai 20"), Triple(2, "lumba", "Berhitung sampai 100, mulai perkalian"), Triple(3, "harimau", "Cerita baru, perkalian dan pembagian"))
+    val isi = listOf(Triple(1, "penyu", "Cerita singkat, berhitung sampai 20"), Triple(2, "lumba", "Berhitung sampai 100, mulai perkalian"), Triple(3, "harimau", "Cerita baru, perkalian dan pembagian"))
     val kartu: @Composable (Triple<Int, String, String>, Modifier) -> Unit = { (n, h, ket), m -> val kini = k.kelas == n
         Timbul({ s.nada(Suara.BENAR); s.diam(); k.pilihKelas(n); selesai() }, m, Color.White, Color(0xFF7FA9B3), 26.dp, ket = "Kelas $n") { val sudah = k.selesaiDiKelas(n); val bawah = if (sudah > 0) "$sudah dari ${Isi.jumlahHari} hari selesai" else ket
             if (u == Ukuran.HP) Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { GambarHewan(h, Modifier.size(104.dp)); Column { Teks("Kelas $n", 36, tebal = true, warna = if (kini) Warna.Merah else Warna.Gelap); Teks(bawah, 19, warna = Warna.Gelap) } }
