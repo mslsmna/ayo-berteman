@@ -56,6 +56,7 @@ fun LayarLainnya(m: Milik) { val c = m.catatan; val arah = LokalArah.current; va
     Isi { KepalaHalaman("Lainnya")
         listOf(Triple(Ikon.Jam, "Jadwal harian", "jadwal"), Triple(Ikon.Tanda, "Aturan", "aturan"), Triple(Ikon.Tangga, "Fase", "fase"), Triple(Ikon.Acara, "Kalau ada acara", "acara"), Triple(Ikon.Orang, "Kebiasaan", "kebiasaan"), Triple(Ikon.Dapur, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } }
         Garis(); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema, Modifier.padding(vertical = 20.dp)) { c.aturTema(it) }
+        Garis(); Baris(Ikon.Lonceng, "Pengingat", kanan = Pengingat.pilihan.size.let { if (it == 0) "mati" else "$it nyala" }) { arah.buka("pengingat") }
         Garis(); Baris(Ikon.Segar, "Pembaruan aplikasi", kanan = if (!izin) "belum diizinkan" else if (p.keadaan == Pembaruan.Keadaan.TERBARU) "versi ${BuildConfig.VERSION_NAME}" else if (p.versiBaru.isEmpty()) "" else "versi ${p.versiBaru} siap", warna = if (izin) LokalWarna.current.tinta else LokalWarna.current.lampu) { arah.buka("pembaruan") }
         Garis(); Baris(Ikon.Awan, "Cadangan", kanan = if (Awan.aktif) Awan.keadaan else "") { arah.buka("cadangan") }; Garis(); Baris(Ikon.Info, "Profil dan tentang") { arah.buka("profil") }; Celah(28.dp)
     } }
@@ -96,6 +97,15 @@ fun HalamanCadangan(m: Milik) = Isi { val c = m.catatan; val ctx = LocalContext.
     KepalaBagian("Lewat teks", modifier = Modifier.padding(top = 32.dp, bottom = 12.dp)); Tombol("Salin cadangan", Modifier.fillMaxWidth(), ikon = Ikon.Salin) { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Cadangan Teman Diet", c.cadangan())); ket = "Sudah disalin." }
     Isian("Teks cadangan, dari versi web juga bisa", t, { t = it }, Modifier.padding(top = 16.dp), "Tempel di sini", baris = 2); Tombol("Pulihkan dari teks", Modifier.fillMaxWidth().padding(top = 12.dp), aktif = t.isNotBlank()) { siap = t }
     if (ket.isNotEmpty()) Teks(ket, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+/** Izinnya diminta waktu pengingat pertama dinyalakan, bukan waktu aplikasi dibuka. */
+@Composable
+fun nyalakanPengingat(): (String, Boolean) -> Unit { val ctx = LocalContext.current; var tunggu by remember { mutableStateOf("") }
+    val izin = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ya -> if (ya && tunggu.isNotEmpty()) Pengingat.atur(ctx, tunggu, true); tunggu = "" }
+    return { id, ya -> if (ya && !Pengingat.boleh(ctx)) { tunggu = id; izin.launch(android.Manifest.permission.POST_NOTIFICATIONS) } else Pengingat.atur(ctx, id, ya) } }
+@Composable
+fun HalamanPengingat() = Isi { val atur = nyalakanPengingat(); Redup("Yang sudah dicentang nggak diingatkan lagi.", Modifier.padding(bottom = 6.dp))
+    Pengingat.MACAM.forEachIndexed { i, (id, nama, _) -> val ya = id in Pengingat.pilihan; if (i > 0) Garis()
+        Row(Modifier.fillMaxWidth().ketuk(peran = androidx.compose.ui.semantics.Role.Switch) { atur(id, !ya) }.semantics(mergeDescendants = true) { toggleableState = if (ya) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }.heightIn(min = 60.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Teks(nama, Modifier.weight(1f), tebal = ya); Redup(if (ya) "nyala" else "mati", ukuran = 15); Centangan(ya) } } }
 @Composable
 fun HalamanPembaruan() = Isi { val ctx = LocalContext.current; val p = Pembaruan; val baru = if (p.versiBaru.isEmpty()) "Versi baru" else "Versi ${p.versiBaru}"; val lebar = Modifier.fillMaxWidth().padding(top = 18.dp)
     Angka(BuildConfig.VERSION_NAME, ukuran = 64); Redup("versi terpasang", Modifier.padding(bottom = 22.dp), miring = true)

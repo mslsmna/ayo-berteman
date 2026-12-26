@@ -41,6 +41,7 @@ object Ikon {
     val Unduh by lazy { garis("M12 5v10M8 11.300l4 4 4-4M5.500 19h13") }
     val Orang by lazy { garis("M12 4.800a3.200 3.200 0 1 0 .01 0M5.500 19.500c.4-3.700 2.800-5.500 6.500-5.500s6.100 1.800 6.500 5.500") }
     val Awas by lazy { garis("M12 5 3.500 19.500h17zM12 10.300v4M12 16.800v.01") }
+    val Lonceng by lazy { garis("M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.800h-14zM10 20.500a2.200 2.200 0 0 0 4 0") }
     val Tetes by lazy { garis("M12 4c3.500 4.300 5.700 7 5.700 10a5.700 5.700 0 0 1-11.400 0c0-3 2.200-5.700 5.700-10z") }
     val Tangga by lazy { garis("M4 19.500h4.500V15H13v-4.500h4.500V6H20") }
     val Tanda by lazy { garis("M7 4.500h10v15l-5-3.700-5 3.700z") }
