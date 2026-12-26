@@ -87,9 +87,10 @@ class JalanTest {
         siap(SELASA); val m = app.milik!!; val a = m.hitung.adaptif; tab("Dapur"); potret("menu"); tekan(m.hitung.menuHariIni.makan.last().nama); SystemClock.sleep(700); potret("menu-buka"); tekan("Lihat resep", false); SystemClock.sleep(900); potret("resep-bahan"); tekan("Mulai masak"); potret("masak"); tekan("Langkah berikutnya", false); potret("masak-dua"); ket("Tutup", false); kembali()
         tekan("Resep", false); SystemClock.sleep(700); potret("resep"); tekan("Udang", false); potret("resep-udang")
         // Tiap minuman dan sambal dibuka satu per satu: susunannya beda dengan lauk.
-        for ((jenis, isi) in listOf("Minuman" to m.program.minuman, "Sambal" to m.program.sambal)) { for (k in 0 until 6) { if (cari(By.text(jenis)) != null) break; val y = tunggu(By.text("Sapi"), false).visibleCenter.y; hp.swipe(hp.displayWidth * 4 / 5, y, hp.displayWidth / 5, y, 30); SystemClock.sleep(700) }; tekan(jenis, false); SystemClock.sleep(600)
+        val pita = tunggu(By.text("Udang"), false).visibleCenter.y; fun geserPita(kiri: Boolean) { val l = hp.displayWidth; hp.swipe(if (kiri) l * 4 / 5 else l / 5, pita, if (kiri) l / 5 else l * 4 / 5, pita, 30); SystemClock.sleep(800) }
+        for ((jenis, isi) in listOf("Minuman" to m.program.minuman, "Sambal" to m.program.sambal)) { for (k in 0 until 6) { if (cari(By.text(jenis)) != null) break; geserPita(true) }; tekan(jenis, false); SystemClock.sleep(600)
             for (r in isi) { tekan(kalimat(r.judul)); tunggu(By.text("Mulai masak")); if (r === isi[0]) potret("resep-${jenis.lowercase()}"); kembali(); naik() } }
-        for (k in 0 until 6) { if (cari(By.text("Udang")) != null) break; val y = tunggu(By.text("Sambal"), false).visibleCenter.y; hp.swipe(hp.displayWidth / 5, y, hp.displayWidth * 4 / 5, y, 30); SystemClock.sleep(700) }
+        for (k in 0 until 6) { if (cari(By.text("Semua")) != null) break; geserPita(false) }
         tekan("Belanja", false); SystemClock.sleep(700); potret("belanja"); val v = a.jadwal.last { it.jenis.id == "dua" && it.tanggal!! <= hariIni() }; val t = v.tanggal!!; tekan("${t.hari} ${t.dayOfMonth} ${t.bulan}"); potret("belanja-daftar")
         // Yang tidak dicentang dianggap tidak ada, dan menunya langsung ikut.
         val semula = a.berubah; alat.runOnMainSync { v.jenis.barang.filter { it.nama !in listOf("Tuna", "Telur", "Cakalang") }.forEach { c.aturCek(v.kunci(it.nama), true) } }; assertTrue(a.berubah > semula); SystemClock.sleep(700); tunggu(By.textContains("menu menyesuaikan"), false); potret("belanja-dicentang")
