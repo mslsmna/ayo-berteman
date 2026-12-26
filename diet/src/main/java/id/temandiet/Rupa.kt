@@ -1,0 +1,235 @@
+package id.temandiet
+
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+
+/**
+ * Warna diambil dari peta laut: kedalaman digambar sebagai lapisan biru, tulisan setenang angka duga,
+ * dan warna lampu hanya untuk "sekarang" atau hal yang perlu diperhatikan.
+ */
+class Warna(val gelap: Boolean) {
+    private fun p(terang: Long, malam: Long) = Color(if (gelap) malam else terang)
+    val latar = p(0xFFF2F6F7, 0xFF0F1C26); val b1 = p(0xFFE3EDF0, 0xFF162835); val b2 = p(0xFFCFE0E6, 0xFF1E3747); val b3 = p(0xFFB0CDD7, 0xFF2A4C60); val b4 = p(0xFF7FAEBE, 0xFF3C6A82); val b5 = p(0xFF4F8BA0, 0xFF5C93AB)
+    val tinta = p(0xFF13242E, 0xFFE6EDEF); val redup = p(0xFF566D78, 0xFF93A9B4); val garis = p(0x1C13242E, 0x1FE6EDEF)
+    val isi = p(0xFF2F6F88, 0xFF8FC3D6); val lampu = p(0xFFC03F2A, 0xFFF07F6A); val kuning = p(0xFF9A7212, 0xFFE9C46A)
+    /** Manekin peraga: badan, sisi jauh, dan otot yang dilatih. */
+    val badan = p(0xFF3B5563, 0xFFD5E0E4); val jauh = p(0xFF8DA6B2, 0xFF7D95A2); val otot = p(0xFFE0A526, 0xFFE9C46A); val besi = p(0xFF13242E, 0xFFB9CBD3)
+}
+val LokalWarna = staticCompositionLocalOf { Warna(true) }
+val Instrumen = FontFamily(Font(R.font.instrument_biasa, FontWeight.Normal), Font(R.font.instrument_sedang, FontWeight.Medium), Font(R.font.instrument_tebal, FontWeight.SemiBold), Font(R.font.instrument_miring, FontWeight.Normal, FontStyle.Italic), Font(R.font.instrument_miring_tebal, FontWeight.SemiBold, FontStyle.Italic))
+
+@Composable
+fun Tema(pilihan: String, isi: @Composable () -> Unit) {
+    val gelap = when (pilihan) { "terang" -> false; "gelap" -> true; else -> isSystemInDarkTheme() }
+    val w = remember(gelap) { Warna(gelap) }
+    val skema = (if (gelap) darkColorScheme() else lightColorScheme()).copy(primary = w.tinta, onPrimary = w.latar, surface = w.b1, onSurface = w.tinta, background = w.latar, onBackground = w.tinta, surfaceContainerLow = w.b1, scrim = Color(0xFF060D12))
+    MaterialTheme(skema) { CompositionLocalProvider(LokalWarna provides w, content = isi) }
+}
+
+/* ---- tulisan ---- */
+private val Tengah = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+fun gaya(ukuran: Int, tebal: FontWeight = FontWeight.Normal, warna: Color, miring: Boolean = false, baris: Float = 1.4f) =
+    TextStyle(warna, ukuran.sp, tebal, if (miring) FontStyle.Italic else FontStyle.Normal, fontFamily = Instrumen, fontFeatureSettings = "tnum", lineHeight = (ukuran * baris).sp, lineHeightStyle = Tengah, letterSpacing = if (ukuran >= 19) (-.012).em else 0.em)
+@Composable
+fun Teks(t: String, modifier: Modifier = Modifier, ukuran: Int = 16, tebal: Boolean = false, warna: Color = LokalWarna.current.tinta, miring: Boolean = false, rata: TextAlign = TextAlign.Start, coret: Boolean = false, baris: Int = Int.MAX_VALUE) =
+    Text(t, modifier, style = gaya(ukuran, if (tebal) FontWeight.SemiBold else FontWeight.Normal, warna, miring), textAlign = rata, textDecoration = if (coret) TextDecoration.LineThrough else null, maxLines = baris, overflow = TextOverflow.Ellipsis)
+@Composable
+fun Redup(t: String, modifier: Modifier = Modifier, ukuran: Int = 15, miring: Boolean = false, rata: TextAlign = TextAlign.Start, baris: Int = Int.MAX_VALUE) = Teks(t, modifier, ukuran, warna = LokalWarna.current.redup, miring = miring, rata = rata, baris = baris)
+@Composable
+fun Judul(t: String, modifier: Modifier = Modifier, ukuran: Int = 25, baris: Int = Int.MAX_VALUE) = Text(t, modifier.semantics { heading() }, style = gaya(ukuran, FontWeight.SemiBold, LokalWarna.current.tinta, baris = 1.18f), maxLines = baris)
+/** Angka besar. Ukurannya dalam dp supaya tetap muat saat huruf HP diperbesar. */
+@Composable
+fun Angka(t: String, modifier: Modifier = Modifier, ukuran: Int = 68, warna: Color = LokalWarna.current.tinta, rata: TextAlign = TextAlign.Start) {
+    val u = with(LocalDensity.current) { ukuran.dp.toSp() }
+    Text(t, modifier, style = TextStyle(warna, u, FontWeight.Medium, fontFamily = Instrumen, letterSpacing = (-.03).em, lineHeight = u, lineHeightStyle = Tengah, fontFeatureSettings = if (ukuran < 40) "tnum" else "pnum"), maxLines = 1, softWrap = false, textAlign = rata)
+}
+/** Angka yang berjalan ke nilai barunya. */
+@Composable
+fun angkaJalan(nilai: Int): Int { val v by animateIntAsState(nilai, tween(700, easing = FastOutSlowInEasing), label = "angka"); return v }
+/** Berat ditulis seperti angka duga di peta laut: satuannya besar, persepuluhannya kecil di bawah. */
+@Composable
+fun AngkaBerat(kg: Double, ukuran: Int = 88) { val (a, b) = koma(kg).let { it.substringBefore(',') to it.substringAfter(',', "") }
+    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "${koma(kg)} kilogram" }) { Angka(a, Modifier.alignByBaseline(), ukuran); if (b.isNotEmpty()) Angka(",$b", Modifier.alignByBaseline(), (ukuran * .43f).toInt()); Redup("kg", Modifier.padding(start = 8.dp).alignByBaseline(), 17, miring = true) } }
+
+/* ---- gerak dan sentuhan ---- */
+fun View.getar(kuat: Boolean = false) { performHapticFeedback(if (!kuat) HapticFeedbackConstants.CLOCK_TICK else if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY) }
+/** Bisa ditekan: mengecil sedikit di bawah jari, tanpa bercak. */
+@Composable
+fun Modifier.ketuk(ket: String? = null, aktif: Boolean = true, peran: Role = Role.Button, tekan: () -> Unit): Modifier {
+    val sumber = remember { MutableInteractionSource() }; val turun by sumber.collectIsPressedAsState()
+    val s by animateFloatAsState(if (turun) 1f else 0f, spring(stiffness = if (turun) 2200f else Spring.StiffnessMediumLow), label = "tekan")
+    return this.graphicsLayer { scaleX = 1 - s * .03f; scaleY = 1 - s * .03f; alpha = 1 - s * .22f }.clickable(sumber, null, aktif, ket, peran, tekan)
+}
+
+/* ---- susunan ---- */
+val TEPI = 22.dp
+@Composable
+fun Isi(modifier: Modifier = Modifier, isi: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxWidth(), Alignment.TopCenter) { Column(modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = TEPI), content = isi) }
+@Composable
+fun Garis() = Box(Modifier.fillMaxWidth().height(1.dp).background(LokalWarna.current.garis))
+@Composable
+fun KepalaBagian(judul: String, kanan: String = "", modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { Judul(judul, Modifier.weight(1f).alignByBaseline(), 20); if (kanan.isNotEmpty()) Redup(kanan, Modifier.alignByBaseline()) }
+@Composable
+fun Baris(ikon: ImageVector, teks: String, modifier: Modifier = Modifier, kanan: String = "", warna: Color = LokalWarna.current.tinta, panah: Boolean = true, tekan: () -> Unit) =
+    Row(modifier.fillMaxWidth().ketuk(tekan = tekan).heightIn(min = 58.dp).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Icon(ikon, null, Modifier.size(23.dp), tint = if (warna == LokalWarna.current.tinta) LokalWarna.current.redup else warna)
+        Teks(teks, Modifier.weight(1f), warna = warna); if (kanan.isNotEmpty()) Redup(kanan)
+        if (panah) Icon(Ikon.Kanan, null, Modifier.size(18.dp), tint = LokalWarna.current.redup)
+    }
+/** Kalimat pendek yang membuka penjelasannya saat diketuk. */
+@Composable
+fun BarisPoin(p: Poin, awal: (@Composable () -> Unit)? = null, tebal: Boolean = false, warna: Color = LokalWarna.current.tinta) {
+    var buka by rememberSaveable(p.pendek, p.awal) { mutableStateOf(false) }; val adaIsi = p.lengkap.trim('.') != p.pendek; val putar by animateFloatAsState(if (buka) 180f else 0f, label = "panah")
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        awal?.invoke()
+        Column(Modifier.weight(1f).animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)).then(if (adaIsi) Modifier.ketuk { buka = !buka }.semantics { stateDescription = if (buka) "terbuka" else "tertutup" } else Modifier).padding(vertical = 12.dp)) {
+            Teks(p.pendek, tebal = tebal, warna = warna); if (buka) Redup(p.lengkap, Modifier.padding(top = 5.dp))
+        }
+        if (adaIsi) Icon(Ikon.Bawah, null, Modifier.size(18.dp).rotate(putar), tint = LokalWarna.current.redup)
+    }
+}
+/** Tanda centang yang tergambar sendiri saat dipilih. */
+@Composable
+fun Centangan(ya: Boolean, ukuran: Dp = 26.dp) { val w = LokalWarna.current; val v by animateFloatAsState(if (ya) 1f else 0f, spring(dampingRatio = .75f, stiffness = Spring.StiffnessMediumLow), label = "centang"); val ukur = remember { PathMeasure() }
+    Canvas(Modifier.size(ukuran)) { val t = 1.6.dp.toPx(); val r = size.minDimension / 2
+        drawCircle(w.b4, r - t / 2, style = Stroke(t)); if (v > 0) drawCircle(w.isi, r * v.coerceIn(0f, 1.05f))
+        val j = Path().apply { moveTo(size.width * .29f, size.height * .52f); lineTo(size.width * .44f, size.height * .67f); lineTo(size.width * .72f, size.height * .36f) }; ukur.setPath(j, false)
+        val sebagian = Path(); ukur.getSegment(0f, ukur.length * ((v - .35f) / .65f).coerceIn(0f, 1f), sebagian); if (v > .35f) drawPath(sebagian, w.latar, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
+@Composable
+fun BarisCek(p: Poin, ya: Boolean, ubah: (Boolean) -> Unit) { val v = LocalView.current
+    BarisPoin(p, { Box(Modifier.ketuk(peran = Role.Checkbox) { v.getar(!ya); ubah(!ya) }.semantics { contentDescription = p.pendek; toggleableState = if (ya) ToggleableState.On else ToggleableState.Off }.size(46.dp), Alignment.CenterStart) { Centangan(ya) } }, warna = if (ya) LokalWarna.current.redup else LokalWarna.current.tinta) }
+
+/* ---- kendali ---- */
+@Composable
+fun Tombol(teks: String, modifier: Modifier = Modifier, utama: Boolean = false, aktif: Boolean = true, ikon: ImageVector? = null, tekan: () -> Unit) { val w = LokalWarna.current
+    Row(modifier.ketuk(aktif = aktif, tekan = tekan).clip(RoundedCornerShape(27.dp)).background(if (utama) w.tinta else w.b1).heightIn(min = 54.dp).padding(horizontal = 22.dp).graphicsLayer { alpha = if (aktif) 1f else .4f }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        if (ikon != null) Icon(ikon, null, Modifier.size(20.dp), tint = if (utama) w.latar else w.tinta); Teks(teks, tebal = true, warna = if (utama) w.latar else w.tinta, rata = TextAlign.Center) } }
+@Composable
+fun TombolBulat(ikon: ImageVector, ket: String, modifier: Modifier = Modifier, ukuran: Dp = 54.dp, utama: Boolean = false, aktif: Boolean = true, isi: Color? = null, tekan: () -> Unit) { val w = LokalWarna.current
+    Box(modifier.ketuk(ket, aktif, tekan = tekan).size(ukuran).clip(CircleShape).background(isi ?: if (utama) w.tinta else w.b1), Alignment.Center) { Icon(ikon, ket, Modifier.size(ukuran * (if (ukuran > 60.dp) .42f else .43f)), tint = if (utama) w.latar else if (aktif) w.tinta else w.redup.copy(alpha = .5f)) } }
+@Composable
+fun TombolTeks(teks: String, modifier: Modifier = Modifier, warna: Color = LokalWarna.current.redup, tekan: () -> Unit) = Box(modifier.ketuk(tekan = tekan).heightIn(min = 48.dp), Alignment.CenterStart) { Teks(teks, tebal = true, warna = warna) }
+/** Pilihan berjajar. Penandanya bergeser ke pilihan yang diketuk. */
+@Composable
+fun <T> Pilihan(isi: List<Pair<T, String>>, kini: T, modifier: Modifier = Modifier, pilih: (T) -> Unit) { val w = LokalWarna.current; val letak by animateFloatAsState(isi.indexOfFirst { it.first == kini }.coerceAtLeast(0).toFloat(), spring(dampingRatio = .85f, stiffness = 420f), label = "pilihan"); val v = LocalView.current
+    Box(modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(w.b1)) {
+        Canvas(Modifier.matchParentSize()) { val l = size.width / isi.size; val j = 3.dp.toPx(); drawRoundRect(w.b3, Offset(l * letak + j, j), androidx.compose.ui.geometry.Size(l - 2 * j, size.height - 2 * j), androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+        Row(Modifier.fillMaxWidth().fillMaxHeight()) { isi.forEach { (k, t) -> Box(Modifier.weight(1f).fillMaxHeight().ketuk(peran = Role.Tab) { if (k != kini) { v.getar(); pilih(k) } }, Alignment.Center) { Teks(t, ukuran = 15, tebal = k == kini, warna = if (k == kini) w.tinta else w.redup, baris = 1) } } } } }
+@Composable
+fun AngkaKecil(angka: String, kata: String, modifier: Modifier = Modifier, ukuran: Int = 27) = Column(modifier.semantics(mergeDescendants = true) { }) { Angka(angka, ukuran = ukuran); Redup(kata, Modifier.padding(top = 3.dp), 14, miring = true, baris = 1) }
+@Composable
+fun Batang(bagian: Float, modifier: Modifier = Modifier, warna: Color = LokalWarna.current.isi) { val w = LokalWarna.current; val v by animateFloatAsState(bagian.coerceIn(0f, 1f), tween(700, easing = FastOutSlowInEasing), label = "batang")
+    Canvas(modifier.fillMaxWidth().height(3.dp)) { val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2); drawRoundRect(w.b2, cornerRadius = r); if (v > 0) drawRoundRect(warna, size = androidx.compose.ui.geometry.Size(size.width * v, size.height), cornerRadius = r) } }
+/** Susunan gizi satu masakan: panjangnya mengikuti kalori dari protein, karbo, dan lemak. */
+@Composable
+fun BatangGizi(p: Int, k: Int, l: Int, modifier: Modifier = Modifier, tinggi: Dp = 4.dp) { val w = LokalWarna.current
+    Row(modifier.fillMaxWidth().height(tinggi).clearAndSetSemantics { }, Arrangement.spacedBy(2.dp)) { listOf(p * 4 to w.isi, k * 4 to w.kuning, l * 9 to w.b4).filter { it.first > 0 }.forEach { (v, c) -> Box(Modifier.weight(v.toFloat()).fillMaxHeight().background(c, RoundedCornerShape(2.dp))) } } }
+@Composable
+fun Isian(label: String, nilai: String, ubah: (String) -> Unit, modifier: Modifier = Modifier, contoh: String = "", jenis: KeyboardType = KeyboardType.Text, baris: Int = 1, selesai: (() -> Unit)? = null, salah: Boolean = false) {
+    val w = LokalWarna.current; val sumber = remember { MutableInteractionSource() }; val fokus by sumber.collectIsFocusedAsState(); val b = RoundedCornerShape(14.dp)
+    Column(modifier, Arrangement.spacedBy(7.dp)) {
+        Redup(label, Modifier.clearAndSetSemantics { }, 14)
+        BasicTextField(nilai, ubah, Modifier.fillMaxWidth().semantics { contentDescription = label }, textStyle = gaya(18, FontWeight.Medium, w.tinta, baris = 1.35f), singleLine = baris == 1, minLines = baris, maxLines = maxOf(baris, 1),
+            keyboardOptions = KeyboardOptions(keyboardType = jenis, imeAction = if (baris == 1) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { selesai?.invoke(); defaultKeyboardAction(ImeAction.Done) }), interactionSource = sumber, cursorBrush = SolidColor(w.lampu),
+            decorationBox = { dalam -> Box(Modifier.background(w.b2, b).border(1.5.dp, if (salah) w.lampu else if (fokus) w.isi else Color.Transparent, b).heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 12.dp), if (baris == 1) Alignment.CenterStart else Alignment.TopStart) { if (nilai.isEmpty()) Redup(contoh, ukuran = 16); dalam() } })
+    }
+}
+/** Isian yang tersimpan sambil diketik. Tulisannya baru dirapikan setelah kolomnya ditinggalkan, supaya kursor tidak melompat. */
+@Composable
+fun IsianSimpan(label: String, nilai: String, jenis: KeyboardType, modifier: Modifier = Modifier, contoh: String = "", simpan: (String) -> Unit) {
+    var t by rememberSaveable { mutableStateOf(nilai) }; var fokus by remember { mutableStateOf(false) }; val pengatur = androidx.compose.ui.platform.LocalFocusManager.current
+    androidx.compose.runtime.LaunchedEffect(nilai, fokus) { if (!fokus) t = nilai }
+    Isian(label, t, { t = it; simpan(it) }, modifier.onFocusChanged { fokus = it.hasFocus }, contoh, jenis, selesai = { pengatur.clearFocus() })
+}
+/** Ikon makanan dalam lingkaran. */
+@Composable
+fun Cap(ikon: ImageVector, ukuran: Dp = 46.dp, latar: Color = LokalWarna.current.b1, redup: Boolean = false, modifier: Modifier = Modifier) = Box(modifier.size(ukuran).background(latar, CircleShape), Alignment.Center) { Icon(ikon, null, Modifier.size(ukuran * .56f), tint = LokalWarna.current.tinta.copy(alpha = if (redup) .38f else 1f)) }
+@Composable
+fun Celah(t: Dp) = Box(Modifier.width(1.dp).height(t))

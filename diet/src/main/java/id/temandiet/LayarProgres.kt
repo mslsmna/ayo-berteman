@@ -1,16 +1,22 @@
 package id.temandiet
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,102 +24,94 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun LayarProgres(m: Milik) {
-    val c = m.catatan; val h = m.hitung; val arah = LokalArah.current; val awal = c.beratAwal; val kini = c.beratKini; val target = c.target; val beda = awal - kini
-    Papan {
-        Row(Modifier.padding(top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f)) { Judul(koma(kini), Modifier.alignByBaseline(), 84, baris = 1); Judul("kg", Modifier.padding(start = 6.dp).alignByBaseline(), 26, kepala = false) }
-            Tombol("Catat", utama = true) { arah.lembar = "catat:bb" }
-        }
-        Batang(if (awal > target) (beda / (awal - target)).toFloat() else 0f)
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 18.dp), Arrangement.SpaceBetween) { Teks(koma(awal), ukuran = 15); Teks(if (beda > .04) "turun ${koma(beda)} kg" else if (beda < -.04) "naik ${koma(-beda)} kg" else "", ukuran = 15, tebal = true); Teks(koma(target), ukuran = 15) }
-    }
-    Isi {
-        Spacer(Modifier.height(14.dp)); KepalaBagian("${koma(target)} kg", h.tanggalTarget.tulis()); Spacer(Modifier.height(6.dp)); GrafikBerat(m)
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 20.dp), Arrangement.spacedBy(8.dp)) {
-            AngkaKecil(h.rata7?.let { koma(it) } ?: "-", "rata-rata 7 hari", Modifier.weight(1.25f)); AngkaKecil(c.pinggang.lastOrNull()?.let { "${koma(it.nilai)} cm" } ?: "-", "pinggang", Modifier.weight(1f).clickable(onClickLabel = "Catat pinggang") { arah.lembar = "catat:lp" }); AngkaKecil(h.imt?.let { koma(it) } ?: "-", "IMT", Modifier.weight(.7f)) }
-        Garis(); TujuhHari(m); Garis(); Baris(Gambar.Jam, "Riwayat") { arah.buka("riwayat") }; LaporanPdf(m); Garis()
-    }
-}
-/** Tujuh hari terakhir sebagai kotak: makin penuh, makin sesuai rencana. */
-@Composable
-private fun TujuhHari(m: Milik) { val c = m.catatan; val w = LokalWarna.current; val h = m.hitung; val hari = (6L downTo 0L).map { hariIni().minusDays(it) }
-    Column(Modifier.padding(vertical = 18.dp).clearAndSetSemantics { contentDescription = hari.joinToString(". ") { t -> c.log(t).let { "${t.hari}: makan ${it.makan.size}, air ${it.air} gelas, latihan ${if (it.gerak) "sudah" else "belum"}" } } }, Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Spacer(Modifier.width(32.dp)); hari.forEach { Teks(it.hari.take(3), Modifier.weight(1f), 13, tebal = it == hariIni(), warna = w.redup, rata = TextAlign.Center, baris = 1) } }
-        listOf<Pair<androidx.compose.ui.graphics.vector.ImageVector, (LogHari, java.time.LocalDate) -> Float>>(Gambar.Panci to { l, t -> l.makan.size / h.mingguMenu(maxOf(0, h.hariKe(t)))[h.hariKe(t).mod(7)].makan.size.toFloat() }, Gambar.Tetes to { l, _ -> l.air / Catatan.AIR_TARGET.toFloat() }, Gambar.Latihan to { l, _ -> if (l.gerak) 1f else 0f }).forEach { (ikon, nilai) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Icon(ikon, null, Modifier.size(24.dp), tint = w.aksi); Spacer(Modifier.width(2.dp))
-                hari.forEach { t -> val v = nilai(c.log(t), t).coerceIn(0f, 1f); Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(6.dp)).background(w.tipis), Alignment.BottomCenter) { Box(Modifier.fillMaxWidth().fillMaxHeight(v).background(w.aksi)) } } } }
-    }
-}
-@Composable
-fun HalamanRiwayat(m: Milik) = Isi { val c = m.catatan; var apa by rememberSaveable { mutableStateOf("bb") }
-    Pilihan(listOf("bb" to "Berat", "lp" to "Pinggang"), apa, Modifier.padding(vertical = 14.dp)) { apa = it }
-    val d = if (apa == "bb") c.berat else c.pinggang; val satuan = if (apa == "bb") "kg" else "cm"
-    if (d.isEmpty()) Redup("Belum ada catatan.")
-    d.mapIndexed { i, x -> Triple(x.tanggal.tulis(), "${koma(x.nilai)} $satuan", if (i == 0) "" else (x.nilai - d[i - 1].nilai).let { if (kotlin.math.abs(it) < .05) "0" else (if (it > 0) "+" else "−") + koma(kotlin.math.abs(it)) }) }.takeLast(90).reversed().forEachIndexed { i, (a, b, s) -> if (i > 0) Garis()
-        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), Arrangement.spacedBy(10.dp)) { Teks(a, Modifier.weight(1.3f)); Teks(b, Modifier.weight(1f), tebal = true); Redup(s, Modifier.width(52.dp), TextAlign.End) } } }
+fun LayarProgres(m: Milik) { val c = m.catatan; val h = m.hitung; val arah = LokalArah.current; val kini = c.beratKini; val beda = c.beratAwal - kini; val berat = c.berat
+    Column { Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Judul("Progres", Modifier.weight(1f), 20); TombolAtur() }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { AngkaBerat(kini) }; Tombol("Timbang", utama = true) { arah.lembar = "catat:bb" } }
+        Redup(if (berat.isEmpty()) "Berat awal. Timbang pagi untuk mulai mencatat." else (if (beda > .04) "Turun ${koma(beda)} kg." else if (beda < -.04) "Naik ${koma(-beda)} kg." else "Sama dengan berat awal.") + (h.rencanaBerat(hariIni())?.let { " Rencana hari ini ${koma(it)}." } ?: ""), Modifier.padding(top = 4.dp)) }
+        PetaHaluan(m, Modifier.fillMaxWidth().padding(top = 16.dp).height(296.dp))
+        Isi { Row(Modifier.fillMaxWidth().padding(top = 22.dp), Arrangement.spacedBy(8.dp)) { AngkaKecil(h.rata7?.let { koma(it) } ?: "–", "rata-rata 7 hari", Modifier.weight(1.2f)); AngkaKecil(c.pinggang.lastOrNull()?.let { koma(it.nilai) } ?: "–", "cm pinggang", Modifier.weight(1.1f).ketuk("Catat pinggang") { arah.lembar = "catat:lp" }); AngkaKecil(h.tanggalTarget.let { "${it.dayOfMonth} ${it.bulan}" }, "sampai ${koma(c.target)} kg", Modifier.weight(1.1f)) }
+            TujuhHari(m); Garis(); Baris(Ikon.Jam, "Riwayat timbangan") { arah.buka("riwayat") }; LaporanPdf(m); Celah(28.dp) } } }
 
-/** Mencatat berat, pinggang, atau air. Angkanya mulai dari catatan terakhir, jadi biasanya cukup beberapa ketukan. */
+/** Perjalanan berat sebagai peta haluan. Tiap fase satu lapisan kedalaman; geser di peta untuk membaca catatan. */
 @Composable
-fun LembarCatat(m: Milik, awal: String, tutup: () -> Unit) {
-    val c = m.catatan; val w = LokalWarna.current; var apa by rememberSaveable { mutableStateOf(awal) }; var salah by remember(apa) { mutableStateOf(false) }
-    Pilihan(listOf("bb" to "Berat", "lp" to "Pinggang", "air" to "Air"), apa) { apa = it }
-    if (apa == "air") { val air = c.log(hariIni()).air
-        PengaturAngka({ c.aturAir(air - 1) }, { c.aturAir(air + 1) }) { Judul("$air", ukuran = 84, baris = 1, kepala = false) }; Redup("gelas hari ini", Modifier.fillMaxWidth(), TextAlign.Center); Tombol("Selesai", Modifier.fillMaxWidth().padding(top = 18.dp), utama = true, tekan = tutup)
-    } else key(apa) {
-        val mula = if (apa == "bb") c.beratKini else c.pinggang.lastOrNull()?.nilai ?: 90.0; var t by rememberSaveable { mutableStateOf(koma(mula)) }
-        fun geser(b: Double) { t = koma((angka(t) + b).coerceIn(0.0, 400.0)); salah = false }
-        fun simpan() { if (if (apa == "bb") c.catatBerat(t) else c.catatPinggang(t)) tutup() else salah = true }
-        PengaturAngka({ geser(-.1) }, { geser(.1) }) { val u = with(androidx.compose.ui.platform.LocalDensity.current) { 84.dp.toSp() }
-            BasicTextField(t, { t = it.take(6); salah = false }, Modifier.fillMaxWidth().semantics { contentDescription = if (apa == "bb") "Berat dalam kg" else "Pinggang dalam cm" }, textStyle = TextStyle(w.tinta, u, FontWeight.ExtraBold, fontFamily = Rapat, textAlign = TextAlign.Center, fontFeatureSettings = "tnum"), singleLine = true, cursorBrush = SolidColor(w.aksi),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { simpan() })) }
-        Redup(if (salah) "Cek lagi angkanya." else if (apa == "bb") "kg pagi ini" else "cm, sejajar pusar", Modifier.fillMaxWidth(), TextAlign.Center); Tombol("Simpan", Modifier.fillMaxWidth().padding(top = 18.dp), utama = true) { simpan() }
-    }
-}
-@Composable
-private fun PengaturAngka(kurang: () -> Unit, tambah: () -> Unit, tengah: @Composable BoxScope.() -> Unit) { val w = LokalWarna.current
-    Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) { listOf(Triple(Gambar.Kurang, "Kurangi", kurang), null, Triple(Gambar.Tambah, "Tambah", tambah)).forEach { x -> if (x == null) Box(Modifier.weight(1f), Alignment.Center, content = tengah)
-        else Box(Modifier.size(60.dp).clip(CircleShape).background(w.tipis).clickable(role = Role.Button, onClick = x.third), Alignment.Center) { Icon(x.first, x.second, Modifier.size(28.dp), tint = w.tinta) } } } }
-
-@Composable
-private fun GrafikBerat(m: Milik) {
-    val w = LokalWarna.current; val ctx = LocalContext.current; val h = m.hitung; val data = remember(m.catatan.cadangan()) { Grafik(h) }; val huruf = remember { ctx.resources.getFont(R.font.sofia_tebal) }
-    Canvas(Modifier.fillMaxWidth().widthIn(max = 688.dp).aspectRatio(1.72f).semantics { contentDescription = "Perkiraan berat dari ${koma(h.perkiraan.first().kg)} kg sampai ${koma(h.perkiraan.last().kg)} kg pada ${h.tanggalTarget.tulis()}" }) {
-        val s = size.width / 360f; drawIntoCanvas { k -> k.nativeCanvas.save(); k.nativeCanvas.scale(s, s); data.gambar(k.nativeCanvas, size.height / s, huruf, w.tinta.toArgb(), w.redup.toArgb(), w.aksi.toArgb(), w.cabai.toArgb()); k.nativeCanvas.restore() }
-    }
-}
-@Composable
-private fun LaporanPdf(m: Milik) {
-    val ctx = LocalContext.current; val lingkup = rememberCoroutineScope(); var ket by rememberSaveable { mutableStateOf("") }
-    val simpan = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> if (uri != null) lingkup.launch {
-        ket = withContext(Dispatchers.IO) { try { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { Laporan(ctx, m).tulis(it) }; "tersimpan" } catch (e: Exception) { "gagal, coba lagi" } }
+private fun PetaHaluan(m: Milik, modifier: Modifier) { val w = LokalWarna.current; val h = m.hitung; val c = m.catatan; val v = LocalView.current; val tulis = rememberTextMeasurer(); val rencana = h.perkiraan; val timbang = c.berat.filter { selisih(h.mulai, it.tanggal) >= 0 }; val fase = m.program.fase; val gambar = remember { Animatable(0f) }; LaunchedEffect(Unit) { gambar.animateTo(1f, tween(1200, easing = FastOutSlowInEasing)) }; var sentuh by remember { mutableStateOf<Float?>(null) }
+    val maks = rencana.last().minggu.toFloat().coerceAtLeast(1f); val atasKg = maxOf(rencana.first().kg, timbang.maxOfOrNull { it.nilai } ?: 0.0) + .8; val bawahKg = minOf(rencana.last().kg, timbang.minOfOrNull { it.nilai } ?: 999.0) - 1.6; val kecil = gaya(12, FontWeight.Normal, w.redup); val besar = gaya(15, FontWeight.SemiBold, w.tinta)
+    Canvas(modifier.semantics { contentDescription = "Rencana dari ${koma(rencana.first().kg)} ke ${koma(rencana.last().kg)} kg pada ${h.tanggalTarget.tulis()}, ${timbang.size} timbangan tercatat" }.pointerInput(timbang.size) { detectHorizontalDragGestures(onDragEnd = { sentuh = null }, onDragCancel = { sentuh = null }) { p, _ -> p.consume(); sentuh = p.position.x } }.pointerInput(timbang.size) { detectTapGestures(onPress = { sentuh = it.x; tryAwaitRelease(); sentuh = null }) }) {
+        val tepi = 22.dp.toPx(); val dasar = size.height - 30.dp.toPx(); val atas = 20.dp.toPx(); fun x(mg: Float) = tepi + (size.width - 2 * tepi) * mg / maks; fun y(kg: Double) = (atas + (dasar - atas) * (atasKg - kg) / (atasKg - bawahKg)).toFloat()
+        listOf(w.b1, w.b2, w.b3).forEachIndexed { i, warna -> val batas = if (i == 0) -10f else y(fase.getOrNull(i - 1)?.ke?.toDouble() ?: 0.0); drawPath(Path().apply { moveTo(0f, size.height); var px = 0f; while (px <= size.width + 6) { lineTo(px, batas + if (i == 0) 0f else sin(px / size.width * 7f + i * 1.7f) * 4.dp.toPx()); px += 6 }; lineTo(size.width, size.height); close() }, warna) }
+        clipRect(right = size.width * gambar.value) { drawPath(Path().apply { rencana.forEachIndexed { i, t -> if (i == 0) moveTo(x(0f), y(t.kg)) else lineTo(x(t.minggu.toFloat()), y(t.kg)) } }, w.tinta.copy(alpha = .55f), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
+            fase.forEachIndexed { i, f -> rencana.firstOrNull { it.kg <= f.ke }?.let { t -> val o = Offset(x(t.minggu.toFloat()), y(t.kg)); drawCircle(w.tinta, 5.dp.toPx(), o, style = Stroke(1.6.dp.toPx())); drawCircle(w.tinta, 1.6.dp.toPx(), o); val s = tulis.measure("${f.ke}", besar); drawText(s, topLeft = if (i == fase.lastIndex) Offset(o.x - s.size.width - 11.dp.toPx(), o.y - s.size.height + 4.dp.toPx()) else Offset(o.x + 11.dp.toPx(), o.y - s.size.height)) } }
+            if (timbang.isNotEmpty()) { val p = Path().apply { moveTo(x(0f), y(c.beratAwal)); timbang.forEach { u -> lineTo(x(selisih(h.mulai, u.tanggal) / 7f), y(u.nilai)) } }; drawPath(p, w.kuning, style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) }; val ujung = timbang.lastOrNull(); val o = Offset(x((ujung?.let { selisih(h.mulai, it.tanggal) } ?: 0) / 7f), y(ujung?.nilai ?: c.beratAwal)); drawCircle(w.kuning.copy(alpha = .25f), 10.dp.toPx(), o); drawCircle(w.kuning, 4.5.dp.toPx(), o) }
+        var lalu = ""; var ujungTeks = -99f; for (mg in 0..maks.toInt()) { val t = h.mulai.plusWeeks(mg.toLong()); if (t.bulan != lalu) { lalu = t.bulan; val s = tulis.measure(t.bulan, kecil); val px = x(mg.toFloat()) - if (mg == 0) 0 else s.size.width / 2; if (px > ujungTeks + 14.dp.toPx() && px + s.size.width < size.width) { drawText(s, topLeft = Offset(px, size.height - 22.dp.toPx())); ujungTeks = px + s.size.width } } }
+        sentuh?.let { sx -> val mg = ((sx - tepi) / (size.width - 2 * tepi) * maks).coerceIn(0f, maks); val dekat = timbang.minByOrNull { abs(selisih(h.mulai, it.tanggal) / 7f - mg) }?.takeIf { abs(selisih(h.mulai, it.tanggal) / 7f - mg) < 1.2f }; val tgl = dekat?.tanggal ?: h.mulai.plusDays((mg * 7).toLong()); val kg = dekat?.nilai ?: h.rencanaBerat(tgl) ?: return@let; val o = Offset(x(selisih(h.mulai, tgl) / 7f), y(kg)); drawLine(w.lampu, Offset(o.x, 0f), Offset(o.x, dasar), 1.5.dp.toPx()); drawCircle(w.lampu, 5.dp.toPx(), o)
+            val s = tulis.measure("${koma(kg)} kg, ${tgl.dayOfMonth} ${tgl.bulan}" + if (dekat == null) " (rencana)" else "", besar.copy(color = w.latar)); val l = s.size.width + 22.dp.toPx(); val bx = (o.x - l / 2).coerceIn(8f, size.width - l - 8); drawRoundRect(w.tinta, Offset(bx, 8.dp.toPx()), Size(l, s.size.height + 12.dp.toPx()), CornerRadius(12.dp.toPx())); drawText(s, topLeft = Offset(bx + 11.dp.toPx(), 14.dp.toPx())) }
     } }
-    Garis(); Baris(Gambar.Unduh, "Laporan PDF", kanan = ket) { ket = ""; simpan.launch("Progres Teman Diet ${hariIni()}.pdf") }
-}
+/** Tiga batang per hari: menu, air, latihan. */
+@Composable
+private fun TujuhHari(m: Milik) { val c = m.catatan; val h = m.hitung; val w = LokalWarna.current; val hari = (6L downTo 0L).map { hariIni().minusDays(it) }
+    KepalaBagian("7 hari terakhir", h.beruntun.let { if (it > 1) "$it hari beruntun" else "" }, Modifier.padding(top = 30.dp)); Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(16.dp)) { listOf("menu" to w.isi, "air" to w.b4, "latihan" to w.kuning).forEach { (t, k) -> Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(k, CircleShape)); Redup(t, Modifier.padding(start = 6.dp), 13) } } }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp), Arrangement.spacedBy(10.dp)) { hari.forEach { t -> val l = c.log(t); val n = h.hariKe(t); val porsi = if (n < 0) 5 else h.adaptif.menu(t).makan.size
+        Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${t.hari}: menu ${l.makan.size} dari $porsi, air ${l.air} gelas, latihan ${if (l.gerak) "sudah" else "belum"}" }, horizontalAlignment = Alignment.CenterHorizontally) { Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(3.dp), Alignment.Bottom) { listOf(l.makan.size / porsi.toFloat() to w.isi, l.air / Catatan.AIR_TARGET.toFloat() to w.b4, (if (l.gerak) 1f else 0f) to w.kuning).forEach { (nilai, k) -> val s by animateFloatAsState(nilai.coerceIn(0f, 1f), tween(700, easing = FastOutSlowInEasing), label = "hari"); Box(Modifier.weight(1f).fillMaxHeight(maxOf(.04f, s)).background(if (nilai > 0) k else w.b2, RoundedCornerShape(3.dp))) } }; Teks(t.hari.take(1), Modifier.padding(top = 8.dp), 12, tebal = t == hariIni(), warna = if (t == hariIni()) w.tinta else w.redup) } } } }
+@Composable
+fun HalamanRiwayat(m: Milik) = Isi { val c = m.catatan; var apa by rememberSaveable { mutableStateOf("bb") }; Pilihan(listOf("bb" to "Berat", "lp" to "Pinggang"), apa, Modifier.padding(bottom = 10.dp)) { apa = it }
+    val d = if (apa == "bb") c.berat else c.pinggang; val satuan = if (apa == "bb") "kg" else "cm"; if (d.isEmpty()) Redup("Belum ada catatan.", Modifier.padding(vertical = 14.dp))
+    d.mapIndexed { i, x -> Triple(x.tanggal, x.nilai, if (i == 0) null else x.nilai - d[i - 1].nilai) }.takeLast(120).reversed().forEachIndexed { i, (t, n, s) -> if (i > 0) Garis(); Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), Arrangement.spacedBy(10.dp)) { Redup("${t.hari.take(3)} ${t.dayOfMonth} ${t.bulan}", Modifier.weight(1.2f)); Teks("${koma(n)} $satuan", Modifier.weight(1f), tebal = true); Teks(if (s == null) "" else if (abs(s) < .05) "0" else (if (s > 0) "+" else "−") + koma(abs(s)), Modifier.width(52.dp), 15, warna = if (s != null && s > .05) LokalWarna.current.lampu else LokalWarna.current.redup, rata = TextAlign.End) } } }
+
+/** Mencatat berat, pinggang, atau air dengan menggeser penggaris. Angkanya juga bisa diketik. */
+@Composable
+fun LembarCatat(m: Milik, awal: String, tutup: () -> Unit) { val c = m.catatan; val w = LokalWarna.current; val v = LocalView.current; var apa by rememberSaveable { mutableStateOf(awal) }
+    Pilihan(listOf("bb" to "Berat", "lp" to "Pinggang"), apa) { apa = it }
+    key(apa) { val bb = apa == "bb"; val batas = if (bb) 200..4000 else 400..2500; val mula = ((if (bb) c.beratKini else c.pinggang.lastOrNull()?.nilai ?: 90.0) * 10).roundToInt().coerceIn(batas); var nilai by rememberSaveable { mutableIntStateOf(mula) }; var teks by rememberSaveable { mutableStateOf(koma(mula / 10.0)) }; var salah by remember { mutableStateOf(false) }
+        fun simpan() { if (if (bb) c.catatBerat(teks) else c.catatPinggang(teks)) { v.getar(true); tutup() } else salah = true }
+        val u = with(androidx.compose.ui.platform.LocalDensity.current) { 76.dp.toSp() }
+        BasicTextField(teks, { t -> teks = t.take(6); salah = false; val n = (angka(t) * 10).roundToInt(); if (n in batas) nilai = n }, Modifier.fillMaxWidth().padding(top = 22.dp).semantics { contentDescription = if (bb) "Berat dalam kg" else "Pinggang dalam cm" }, textStyle = gaya(16, FontWeight.Medium, w.tinta).copy(fontSize = u, lineHeight = u * 1.1f, textAlign = TextAlign.Center, letterSpacing = (-.03).em), singleLine = true, cursorBrush = SolidColor(w.lampu), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { simpan() }))
+        Teks(if (salah) "Cek lagi angkanya." else if (bb) "kg pagi ini" else "cm, sejajar pusar", Modifier.fillMaxWidth(), 15, warna = if (salah) w.lampu else w.redup, miring = true, rata = TextAlign.Center); Penggaris(nilai, batas) { nilai = it; teks = koma(it / 10.0); salah = false }
+        Tombol("Simpan", Modifier.fillMaxWidth().padding(top = 22.dp), utama = true) { simpan() } } }
+@Composable
+private fun Penggaris(nilai: Int, batas: IntRange, ubah: (Int) -> Unit) { val w = LokalWarna.current; val v = LocalView.current; val tulis = rememberTextMeasurer(); val lingkup = rememberCoroutineScope(); val letak = remember { Animatable(nilai.toFloat()) }; val gayaAngka = gaya(13, FontWeight.Normal, w.redup); val kini = rememberUpdatedState(nilai); var digeser by remember { mutableStateOf(false) }
+    LaunchedEffect(nilai) { if (!digeser && letak.value.roundToInt() != nilai) letak.animateTo(nilai.toFloat(), spring(stiffness = 300f)) }
+    LaunchedEffect(Unit) { snapshotFlow { letak.value.roundToInt().coerceIn(batas) }.collect { if (digeser && it != kini.value) { v.getar(); ubah(it) } } }
+    val sela = with(androidx.compose.ui.platform.LocalDensity.current) { 11.dp.toPx() }; val hanyut = rememberSplineBasedDecay<Float>()
+    Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).height(78.dp).clearAndSetSemantics { }.draggable(rememberDraggableState { d -> lingkup.launch { letak.snapTo((letak.value - d / sela).coerceIn(batas.first.toFloat(), batas.last.toFloat())) } }, Orientation.Horizontal, onDragStarted = { digeser = true }, onDragStopped = { laju -> lingkup.launch { letak.updateBounds(batas.first.toFloat(), batas.last.toFloat()); letak.animateDecay(-laju / sela, hanyut); letak.animateTo(letak.value.roundToInt().toFloat(), spring(stiffness = 500f)); digeser = false } })) {
+        val tengah = size.width / 2; val n0 = letak.value; val jangkau = (tengah / sela).toInt() + 2; for (n in (n0.toInt() - jangkau)..(n0.toInt() + jangkau)) if (n in batas) { val x = tengah + (n - n0) * sela; val pudar = (1 - abs(x - tengah) / tengah).coerceIn(0f, 1f); val t = if (n % 10 == 0) 32 else if (n % 5 == 0) 23 else 14; drawLine(w.tinta.copy(alpha = pudar * if (n % 10 == 0) .95f else .5f), Offset(x, 0f), Offset(x, t.dp.toPx()), 1.6.dp.toPx(), StrokeCap.Round); if (n % 10 == 0) { val s = tulis.measure("${n / 10}", gayaAngka); drawText(s, topLeft = Offset(x - s.size.width / 2, 42.dp.toPx()), alpha = pudar) } }
+        drawLine(w.lampu, Offset(tengah, -4.dp.toPx()), Offset(tengah, 40.dp.toPx()), 2.6.dp.toPx(), StrokeCap.Round) } }
+
+@Composable
+private fun LaporanPdf(m: Milik) { val ctx = LocalContext.current; val lingkup = rememberCoroutineScope(); var ket by rememberSaveable { mutableStateOf("") }
+    val simpan = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> if (uri != null) lingkup.launch { ket = withContext(Dispatchers.IO) { try { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { Laporan(ctx, m).tulis(it) }; "tersimpan" } catch (e: Exception) { "gagal, coba lagi" } } } }
+    Garis(); Baris(Ikon.Unduh, "Laporan PDF", kanan = ket) { ket = ""; simpan.launch("Laporan Teman Diet ${hariIni()}.pdf") } }

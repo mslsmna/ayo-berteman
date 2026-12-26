@@ -1,16 +1,22 @@
 package id.temandiet
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,80 +24,86 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import id.bersama.Pembaruan
 
 @Composable
-fun LayarLainnya(m: Milik) {
-    val c = m.catatan; val arah = LokalArah.current; val p = Pembaruan; val izin = p.bolehMemasang(LocalContext.current)
-    Isi {
-        listOf(Triple(Gambar.Jam, "Jadwal harian", "jadwal"), Triple(Gambar.Tanda, "Aturan", "aturan"), Triple(Gambar.Tangga, "Fase", "fase"), Triple(Gambar.Orang, "Kalau ada acara", "acara"), Triple(Gambar.Hati, "Kebiasaan", "kebiasaan"), Triple(Gambar.Panci, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } }
-        Garis(); Spacer(Modifier.height(18.dp)); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema, Modifier.padding(bottom = 18.dp)) { c.aturTema(it) }
-        Garis(); Baris(Gambar.Segar, "Pembaruan aplikasi", kanan = if (!izin) "belum diizinkan" else if (p.keadaan == Pembaruan.Keadaan.TERBARU) "versi ${BuildConfig.VERSION_NAME}" else if (p.versiBaru.isEmpty()) "" else "versi ${p.versiBaru} siap", warna = if (izin) LokalWarna.current.tinta else LokalWarna.current.cabai) { arah.buka("pembaruan") }
-        Garis(); Baris(Gambar.Salin, "Cadangan") { arah.buka("cadangan") }; Garis(); Baris(Gambar.Info, "Profil dan tentang") { arah.buka("profil") }; Garis()
-    }
-}
+fun LayarLainnya(m: Milik) { val c = m.catatan; val arah = LokalArah.current; val p = Pembaruan; val izin = p.bolehMemasang(LocalContext.current)
+    Isi { KepalaHalaman("Lainnya")
+        listOf(Triple(Ikon.Jam, "Jadwal harian", "jadwal"), Triple(Ikon.Tanda, "Aturan", "aturan"), Triple(Ikon.Tangga, "Fase", "fase"), Triple(Ikon.Acara, "Kalau ada acara", "acara"), Triple(Ikon.Orang, "Kebiasaan", "kebiasaan"), Triple(Ikon.Dapur, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } }
+        Garis(); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema, Modifier.padding(vertical = 20.dp)) { c.aturTema(it) }
+        Garis(); Baris(Ikon.Segar, "Pembaruan aplikasi", kanan = if (!izin) "belum diizinkan" else if (p.keadaan == Pembaruan.Keadaan.TERBARU) "versi ${BuildConfig.VERSION_NAME}" else if (p.versiBaru.isEmpty()) "" else "versi ${p.versiBaru} siap", warna = if (izin) LokalWarna.current.tinta else LokalWarna.current.lampu) { arah.buka("pembaruan") }
+        Garis(); Baris(Ikon.Awan, "Cadangan", kanan = if (Awan.aktif) Awan.keadaan else "") { arah.buka("cadangan") }; Garis(); Baris(Ikon.Info, "Profil dan tentang") { arah.buka("profil") }; Celah(28.dp)
+    } }
 @Composable
-fun HalamanJadwal(m: Milik) = Isi { val w = LokalWarna.current; var k by rememberSaveable { mutableStateOf(m.hitung.kunciJadwal(hariIni())) }; val hariKunci = m.hitung.kunciJadwal(hariIni())
-    Pilihan(listOf("A" to "Sen-Kam", "B" to "Jum", "S" to "Sab", "M" to "Min"), k, Modifier.padding(vertical = 14.dp)) { k = it }
-    val baris = m.program.jadwal.getValue(k); val menit = jam().toLocalTime().let { it.hour * 60 + it.minute }; val kini = if (k == hariKunci) baris.indexOfLast { menitJam(it.awal) <= menit } else -1
-    baris.forEachIndexed { i, x -> Box(Modifier.background(if (i == kini) w.tipis else Color.Transparent, RoundedCornerShape(8.dp))) { BarisPoin(x, { Teks(x.awal, Modifier.width(62.dp).padding(start = 8.dp), tebal = i == kini, warna = if (i == kini) w.tinta else w.redup) }, tebal = i == kini) } }
-}
-private fun menitJam(t: String) = t.split('.').let { it[0].toInt() * 60 + it[1].toInt() }
+fun HalamanJadwal(m: Milik) = Isi { val w = LokalWarna.current; val hariKunci = m.hitung.kunciJadwal(hariIni()); var k by rememberSaveable { mutableStateOf(hariKunci) }
+    Pilihan(listOf("A" to "Sen-Kam", "B" to "Jum", "S" to "Sab", "M" to "Min"), k, Modifier.padding(bottom = 12.dp)) { k = it }
+    val baris = m.program.jadwal.getValue(k); val menit = jam().toLocalTime().let { it.hour * 60 + it.minute }; val kini = if (k == hariKunci) baris.indexOfLast { jamAngka(it.awal) * 60 <= menit } else -1
+    baris.forEachIndexed { i, x -> Row(Modifier.fillMaxWidth().drawBehind { if (i == kini) drawRoundRect(w.lampu, Offset(0f, size.height * .28f), Size(3.dp.toPx(), size.height * .44f), CornerRadius(2.dp.toPx())) }) { Box(Modifier.weight(1f)) { BarisPoin(x, { Redup(x.awal, Modifier.width(62.dp).padding(start = 14.dp), 14) }, tebal = i == kini, warna = if (i < kini) w.redup else w.tinta) } } } }
 @Composable
-fun HalamanAturan(m: Milik) = Isi { val p = m.program; Spacer(Modifier.height(8.dp)); p.aturan.forEachIndexed { i, x -> if (i > 0) Garis(); BarisPoin(x, { Judul("${i + 1}", Modifier.width(34.dp), 24, LokalWarna.current.aksi, kepala = false) }) }; Garis(); BarisPoin(Poin("Yang nggak dipakai", p.teks.getValue("hindari"))); m.catatan.kondisi.forEach { Garis(); BarisPoin(Poin("Buat kondisimu", it)) } }
+fun HalamanAturan(m: Milik) = Isi { val p = m.program; p.aturan.forEachIndexed { i, x -> if (i > 0) Garis(); BarisPoin(x) }; Garis(); BarisPoin(Poin("Yang nggak dipakai", p.teks.getValue("hindari"))); m.catatan.kondisi.forEach { Garis(); BarisPoin(Poin("Buat kondisimu", it)) } }
 @Composable
-fun HalamanFase(m: Milik) { val h = m.hitung; val w = LokalWarna.current
-    Isi { Spacer(Modifier.height(14.dp)); m.program.fase.forEach { f -> val kini = f === h.fase
-        Column(Modifier.padding(bottom = 12.dp).fillMaxWidth().background(if (kini) w.papan else w.tipis, RoundedCornerShape(14.dp)).padding(16.dp), Arrangement.spacedBy(10.dp)) { val warna = if (kini) w.diPapan else w.tinta
-            Row { Judul("${f.dari} → ${f.ke} kg", Modifier.weight(1f).alignByBaseline(), 30, warna); Teks(if (kini) "sekarang" else f.nama, Modifier.alignByBaseline(), 15, tebal = kini, warna = warna) }
-            CompositionLocalProvider(LokalPapan provides kini) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AngkaKecil(ribuan(f.kkal), "kkal", Modifier.weight(1f)); AngkaKecil("${f.protein} g", "protein", Modifier.weight(1f)); AngkaKecil("${f.minggu}", "minggu", Modifier.weight(1f)); AngkaKecil(koma(f.laju), "kg/minggu", Modifier.weight(1f)) } } } }
-        BarisPoin(Poin("Kenapa secepat ini", m.program.teks.getValue("fase"))) } }
+fun HalamanFase(m: Milik) = Isi { val h = m.hitung; val w = LokalWarna.current; val kini = h.fase
+    m.program.fase.forEachIndexed { i, f -> Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) { Column(Modifier.width(20.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) { Celah(9.dp); Box(Modifier.size(16.dp).border(2.dp, if (f === kini) w.lampu else w.b5, CircleShape), Alignment.Center) { if (f === kini) Box(Modifier.size(6.dp).background(w.lampu, CircleShape)) }; if (i < m.program.fase.lastIndex) Box(Modifier.width(1.5.dp).weight(1f).background(w.b3)) }
+        Column(Modifier.weight(1f).padding(bottom = 30.dp)) { Angka("${f.dari} → ${f.ke}", ukuran = 34, warna = if (f === kini) w.tinta else w.redup); Redup(if (f === kini) "sekarang" else f.nama, Modifier.padding(top = 2.dp, bottom = 12.dp), 14, miring = true); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { AngkaKecil(ribuan(f.kkal), "kkal", Modifier.weight(1f), 22); AngkaKecil("${f.protein} g", "protein", Modifier.weight(1f), 22); AngkaKecil("${f.minggu}", "minggu", Modifier.weight(1f), 22); AngkaKecil(koma(f.laju), "kg/mgg", Modifier.weight(1f), 22) } } } }
+    Garis(); BarisPoin(Poin("Kenapa secepat ini", m.program.teks.getValue("fase"))) }
 @Composable
-fun HalamanAcara(m: Milik) = Isi { Spacer(Modifier.height(4.dp)); m.program.acara.forEachIndexed { i, (a, b) -> Lipat("acara$a", garis = i > 0, judul = { Teks(a, tebal = true) }) { b.forEach { x -> val k = x.substringBefore(": ", ""); if (k.length in 1..12) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Teks(k, Modifier.width(78.dp), tebal = true); Teks(x.substringAfter(": ").replaceFirstChar { it.uppercase() }, Modifier.weight(1f)) } else Teks(x) } } } }
+fun HalamanAcara(m: Milik) = Isi { m.program.acara.forEachIndexed { i, (a, b) -> if (i > 0) Garis(); BarisPoin(Poin(a, b.joinToString("\n\n"))) } }
 @Composable
-fun HalamanKebiasaan(m: Milik) = Isi { m.program.kebiasaan.forEachIndexed { i, (a, b) -> Judul(a, Modifier.padding(top = if (i == 0) 12.dp else 26.dp, bottom = 2.dp)); b.forEachIndexed { k, x -> if (k > 0) Garis(); BarisPoin(x, tebal = false) } } }
+fun HalamanKebiasaan(m: Milik) = Isi { m.program.kebiasaan.forEachIndexed { i, (a, b) -> KepalaBagian(a, modifier = Modifier.padding(top = if (i == 0) 0.dp else 28.dp, bottom = 2.dp)); b.forEachIndexed { k, x -> if (k > 0) Garis(); BarisPoin(x) } } }
 @Composable
-fun HalamanTeks(daftar: List<String>) = Isi { Spacer(Modifier.height(16.dp)); Butir(daftar) }
+fun HalamanTeks(daftar: List<String>) = Isi { daftar.forEachIndexed { i, x -> if (i > 0) Garis(); Teks(x, Modifier.padding(vertical = 14.dp)) } }
 @Composable
-fun HalamanAman(m: Milik) = Isi { Spacer(Modifier.height(6.dp)); m.program.persiapan.aman.forEachIndexed { i, x -> if (i > 0) Garis(); BarisPoin(x) } }
+fun HalamanAman(m: Milik) = Isi { m.program.persiapan.aman.forEachIndexed { i, x -> if (i > 0) Garis(); BarisPoin(x) } }
 @Composable
-fun HalamanStok(m: Milik) = Isi { Spacer(Modifier.height(6.dp)); m.program.stok.forEachIndexed { i, (a, b, x) -> if (i > 0) Garis(); BarisPoin(Poin(a + if (b == "ada") "" else ", ${b.substringBefore(" (")}", x)) } }
-
+fun HalamanProfil(m: Milik) = Isi { val c = m.catatan; val h = m.hitung; var yakin by remember { mutableStateOf(false) }
+    listOf("Umur" to "${c.profil("umur")} tahun", "Tinggi" to "${koma(angka(c.profil("tb")))} cm", "Berat awal" to "${koma(c.beratAwal)} kg", "Target" to "${koma(c.target)} kg", "IMT" to (h.imt?.let { "${koma(it)}, ${h.arti(it)}" } ?: "-"), "Mulai" to h.mulai.tulis(), "Budget" to "${rupiah(m.program.budget)} sebulan").forEachIndexed { i, (a, b) -> if (i > 0) Garis(); Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) { Redup(a, Modifier.weight(1f), 16); Teks(b) } }
+    Garis(); Redup("Angka kalori dan harga adalah perkiraan. Kalau punya penyakit (gula, darah tinggi, jantung, sendi) atau ragu, tanya dulu ke dokter atau puskesmas. Catatanmu tersimpan di HP ini, dan di berkas cadangan kalau kamu menyalakannya.", Modifier.padding(vertical = 20.dp))
+    Tombol(if (yakin) "Yakin? Ketuk sekali lagi" else "Hapus semua catatan", Modifier.fillMaxWidth()) { if (yakin) c.hapusCatatan(); yakin = !yakin } }
 @Composable
-fun HalamanProfil(m: Milik) = Isi { val c = m.catatan; val h = m.hitung; val w = LokalWarna.current; var yakin by remember { mutableStateOf(false) }; Spacer(Modifier.height(8.dp))
-    listOf("Umur" to "${c.profil("umur")} tahun", "Tinggi" to "${koma(angka(c.profil("tb")))} cm", "Berat awal" to "${koma(c.beratAwal)} kg", "Target" to "${koma(c.target)} kg", "Mulai" to h.mulai.tulis(), "Budget" to "${rupiah(m.program.budget)} sebulan").forEachIndexed { i, (a, b) -> if (i > 0) Garis(); Row(Modifier.fillMaxWidth().padding(vertical = 11.dp)) { Teks(a, Modifier.weight(1f), warna = w.redup); Teks(b, tebal = true) } }
-    Garis(); Teks("Angka kalori dan harga adalah perkiraan. Kalau punya penyakit (gula, darah tinggi, jantung, sendi) atau ragu, tanya dulu ke dokter atau puskesmas. Catatanmu cuma tersimpan di HP ini.", Modifier.padding(vertical = 18.dp))
-    Tombol(if (yakin) "Yakin? Ketuk lagi, nggak bisa dikembalikan" else "Hapus semua catatan", Modifier.fillMaxWidth()) { if (yakin) c.hapusCatatan(); yakin = !yakin } }
+fun HalamanCadangan(m: Milik) = Isi { val c = m.catatan; val ctx = LocalContext.current; var t by rememberSaveable { mutableStateOf("") }; var ket by rememberSaveable { mutableStateOf("") }; var siap by rememberSaveable { mutableStateOf("") }
+    val buat = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u -> if (u != null) Awan.pilih(ctx, u, c.cadangan()) }
+    val buka = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) Awan.baca(ctx, u).let { if (it == null) ket = "Berkasnya nggak bisa dibuka." else siap = it } }
+    fun pulih(s: String) { if (c.pulihkan(s)) { t = ""; m.penghitung.segarkan(); ket = "Catatan sudah dipulihkan." } else ket = "Isinya bukan cadangan Teman Diet yang utuh." }
+    KepalaBagian("Otomatis ke cloud", if (Awan.aktif) Awan.keadaan else ""); Redup(if (Awan.aktif) "Tiap ada catatan baru, berkasnya ikut diperbarui." else "Pilih tempat menyimpan, misalnya Google Drive. Setelah itu tiap catatan tersimpan sendiri di sana.", Modifier.padding(top = 4.dp, bottom = 14.dp))
+    if (Awan.aktif) Tombol("Matikan", Modifier.fillMaxWidth()) { Awan.matikan(ctx) } else Tombol("Pilih tempat menyimpan", Modifier.fillMaxWidth(), utama = true) { buat.launch("Teman Diet.json") }
+    KepalaBagian("Pulihkan", modifier = Modifier.padding(top = 32.dp, bottom = 12.dp)); Tombol("Buka berkas cadangan", Modifier.fillMaxWidth()) { ket = ""; buka.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
+    AnimatedVisibility(siap.isNotEmpty()) { Column(Modifier.padding(top = 12.dp)) { Redup("Catatan di HP ini akan diganti dengan isi berkas itu."); Tombol("Ganti sekarang", Modifier.fillMaxWidth().padding(top = 10.dp), utama = true) { pulih(siap); siap = "" } } }
+    KepalaBagian("Lewat teks", modifier = Modifier.padding(top = 32.dp, bottom = 12.dp)); Tombol("Salin cadangan", Modifier.fillMaxWidth(), ikon = Ikon.Salin) { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Cadangan Teman Diet", c.cadangan())); ket = "Sudah disalin." }
+    Isian("Teks cadangan, dari versi web juga bisa", t, { t = it }, Modifier.padding(top = 16.dp), "Tempel di sini", baris = 2); Tombol("Pulihkan dari teks", Modifier.fillMaxWidth().padding(top = 12.dp), aktif = t.isNotBlank()) { siap = t }
+    if (ket.isNotEmpty()) Teks(ket, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
 @Composable
-fun HalamanCadangan(m: Milik) = Isi { val c = m.catatan; val ctx = LocalContext.current; var t by rememberSaveable { mutableStateOf("") }; var ket by rememberSaveable { mutableStateOf("") }; var yakin by remember { mutableStateOf(false) }
-    Column(Modifier.padding(top = 18.dp), Arrangement.spacedBy(12.dp)) {
-        Tombol("Salin cadangan", Modifier.fillMaxWidth(), utama = true) { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Cadangan Teman Diet", c.cadangan())); ket = "Sudah disalin. Tempel di catatan atau kirim ke dirimu sendiri." }
-        Spacer(Modifier.height(4.dp)); Isian("Pulihkan", t, { t = it; yakin = false }, contoh = "Tempel teks cadangan, dari versi web juga bisa", baris = 3)
-        Tombol(if (yakin) "Yakin? Catatan sekarang diganti" else "Pulihkan", Modifier.fillMaxWidth(), aktif = t.isNotBlank()) { if (!yakin) yakin = true else { yakin = false; if (c.pulihkan(t)) { t = ""; m.penghitung.segarkan(); ket = "Catatan sudah dipulihkan." } else ket = "Teksnya nggak utuh. Salin lagi dari awal sampai akhir." } }
-        if (ket.isNotEmpty()) Teks(ket, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
-@Composable
-fun HalamanPembaruan() = Isi { val ctx = LocalContext.current; val p = Pembaruan; val baru = if (p.versiBaru.isEmpty()) "Versi baru" else "Versi ${p.versiBaru}"
-    Column(Modifier.padding(top = 18.dp), Arrangement.spacedBy(12.dp)) {
-        Judul("Versi ${BuildConfig.VERSION_NAME}"); val lebar = Modifier.fillMaxWidth()
-        if (!p.bolehMemasang(ctx)) { Teks("Izinkan sekali, lalu versi baru terpasang sendiri saat aplikasi nggak dipakai."); Tombol("Izinkan pembaruan otomatis", lebar, utama = true) { p.mintaIzin(ctx) } }
-        else when (p.keadaan) {
-            Pembaruan.Keadaan.TERBARU -> { Teks("Sudah yang terbaru. Versi baru terpasang sendiri."); Tombol("Periksa sekarang", lebar) { p.periksa(ctx) } }
-            Pembaruan.Keadaan.MEMERIKSA -> Teks("Memeriksa...")
-            Pembaruan.Keadaan.MENGUNDUH -> Teks("$baru sedang diunduh.")
-            Pembaruan.Keadaan.SIAP, Pembaruan.Keadaan.PERLU_IZIN -> { Teks("$baru siap dipasang."); Tombol("Pasang sekarang", lebar, utama = true) { p.pasangSekarang(ctx) } }
-            Pembaruan.Keadaan.PERLU_SETUJU -> { Teks("$baru menunggu persetujuanmu."); Tombol("Setujui", lebar, utama = true) { p.setuju?.let { ctx.startActivity(it) } } }
-            Pembaruan.Keadaan.GAGAL -> { Teks("Belum berhasil. Periksa internet, lalu coba lagi."); Tombol("Coba lagi", lebar) { p.periksa(ctx) } }
-        } } }
+fun HalamanPembaruan() = Isi { val ctx = LocalContext.current; val p = Pembaruan; val baru = if (p.versiBaru.isEmpty()) "Versi baru" else "Versi ${p.versiBaru}"; val lebar = Modifier.fillMaxWidth().padding(top = 18.dp)
+    Angka(BuildConfig.VERSION_NAME, ukuran = 64); Redup("versi terpasang", Modifier.padding(bottom = 22.dp), miring = true)
+    if (!p.bolehMemasang(ctx)) { Teks("Izinkan sekali, lalu versi baru terpasang sendiri saat aplikasi nggak dipakai."); Tombol("Izinkan pembaruan otomatis", lebar, utama = true) { p.mintaIzin(ctx) } }
+    else when (p.keadaan) {
+        Pembaruan.Keadaan.TERBARU -> { Teks("Sudah yang terbaru. Versi berikutnya terpasang sendiri."); Tombol("Periksa sekarang", lebar) { p.periksa(ctx) } }
+        Pembaruan.Keadaan.MEMERIKSA -> Teks("Memeriksa..."); Pembaruan.Keadaan.MENGUNDUH -> Teks("$baru sedang diunduh.")
+        Pembaruan.Keadaan.SIAP, Pembaruan.Keadaan.PERLU_IZIN -> { Teks("$baru siap dipasang."); Tombol("Pasang sekarang", lebar, utama = true) { p.pasangSekarang(ctx) } }
+        Pembaruan.Keadaan.PERLU_SETUJU -> { Teks("$baru menunggu persetujuanmu."); Tombol("Setujui", lebar, utama = true) { p.setuju?.let { ctx.startActivity(it) } } }
+        Pembaruan.Keadaan.GAGAL -> { Teks("Belum berhasil. Periksa internet, lalu coba lagi."); Tombol("Coba lagi", lebar) { p.periksa(ctx) } }
+    } }
