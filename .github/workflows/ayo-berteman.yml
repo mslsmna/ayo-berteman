@@ -16,7 +16,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  uji:
+    uses: ./.github/workflows/uji.yml
+    with: { modul: ayo, paket: id.ayoberteman }
   bangun:
+    needs: uji
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

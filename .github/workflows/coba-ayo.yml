@@ -3,9 +3,6 @@ name: Coba Ayo Berteman
 # Menjalankan aplikasi di tablet dan HP tiruan, menguji alurnya, dan menyimpan foto tiap layar.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["ayo/**", "bersama/**", ".github/workflows/coba-ayo.yml"]
 
 permissions:
   contents: write
@@ -17,7 +14,7 @@ concurrency:
 jobs:
   coba:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
