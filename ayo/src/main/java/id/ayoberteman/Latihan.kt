@@ -385,6 +385,7 @@ private fun List<Goresan>.jadiStiker(sisi: Int = 400): android.graphics.Bitmap? 
     for (lapis in 0..1) forEach { g -> kuas.color = if (lapis == 0) android.graphics.Color.WHITE else g.warna.toArgb(); kuas.strokeWidth = g.tebal + if (lapis == 0) 16 / skala else 0f; if (g.titik.size == 1) c.drawPoint(g.titik[0].x, g.titik[0].y, kuas) else c.drawPath(g.jalur().asAndroidPath(), kuas) }
     return b }
 /** Kertas, warna, dan kuas. Dipakai untuk menggambar bebas dan menggambar makanan. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun PapanGambar(ajakan: String, tombol: String, lewati: (() -> Unit)? = null, selesai: (List<Goresan>) -> Unit) {
     val s = LokalSuara.current; val w = LokalWarna.current; val hp = LokalUkuran.current != Ukuran.LEBAR
