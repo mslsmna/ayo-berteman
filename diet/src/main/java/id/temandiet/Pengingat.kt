@@ -24,7 +24,7 @@ import java.time.ZoneId
  */
 object Pengingat {
     /** Yang bisa diingatkan, dan jenis tugasnya. */
-    val MACAM = listOf(Triple("malam", "Pindahkan lauk ke kulkas, 21.00", setOf(Jenis.MALAM)), Triple("belanja", "Belanja dan isi plastik", setOf(Jenis.BELANJA, Jenis.SIAPKAN)), Triple("masak", "Waktunya masak", setOf(Jenis.MAKAN, Jenis.BEKAL)), Triple("latihan", "Latihan", setOf(Jenis.LATIHAN)), Triple("timbang", "Timbang pagi", setOf(Jenis.TIMBANG)))
+    val MACAM = listOf(Triple("malam", "Pindahkan lauk ke kulkas", setOf(Jenis.MALAM)), Triple("belanja", "Belanja dan isi plastik", setOf(Jenis.BELANJA, Jenis.SIAPKAN)), Triple("masak", "Waktunya masak", setOf(Jenis.MAKAN, Jenis.BEKAL)), Triple("latihan", "Latihan", setOf(Jenis.LATIHAN)), Triple("timbang", "Timbang pagi", setOf(Jenis.TIMBANG)))
     private const val SALURAN = "harian"; private const val NOMOR = 21
     var pilihan by mutableStateOf(emptySet<String>()); private set
     private fun simpanan(ctx: Context) = ctx.getSharedPreferences("pengingat", Context.MODE_PRIVATE)
@@ -34,7 +34,7 @@ object Pengingat {
 
     /** Yang diingatkan sesudah waktu ini, hari ini atau besok. Masak diingatkan waktu mulai masak, bukan waktu makan. */
     fun berikut(h: Hitung, dari: LocalDateTime = jam()): Pair<LocalDateTime, Tugas>? { val jenis = MACAM.filter { it.first in pilihan }.flatMap { it.third }.toSet()
-        return (0L..1L).map { dari.toLocalDate().plusDays(it) }.flatMap { t -> Harian(h).tugas(t).filter { it.jenis in jenis && !it.selesai && (it.jenis != Jenis.MAKAN || it.masak) }.map { waktu(t, it) to it } }.filter { it.first > dari }.minByOrNull { it.first } }
+        return (0L..1L).map { dari.toLocalDate().plusDays(it) }.flatMap { t -> Harian(h).tugas(t).filter { it.jenis in jenis && !it.selesai && it.akhir > it.mulai && (it.jenis != Jenis.MAKAN || it.masak) }.map { waktu(t, it) to it } }.filter { it.first > dari }.minByOrNull { it.first } }
     private fun waktu(t: LocalDate, x: Tugas): LocalDateTime = t.atStartOfDay().plusMinutes((x.jam * 60 + .5f).toLong() - x.menit)
 
     fun pasang(ctx: Context) { val app = ctx.applicationContext; val m = (app as Aplikasi).milik; val alarm = app.getSystemService(AlarmManager::class.java); val nanti = niat(app, "bunyi", 0)
@@ -44,7 +44,7 @@ object Pengingat {
 
     /** Alarmnya boleh meleset beberapa menit, jadi yang ditampilkan adalah yang jamnya baru lewat dan belum dikerjakan. */
     fun bunyi(ctx: Context) { val m = (ctx.applicationContext as Aplikasi).milik ?: return; val kini = jam(); val jenis = MACAM.filter { it.first in pilihan }.flatMap { it.third }.toSet()
-        Harian(m.hitung).tugas().filter { it.jenis in jenis && !it.selesai && (it.jenis != Jenis.MAKAN || it.masak) && waktu(hariIni(), it).let { w -> w <= kini.plusMinutes(1) && w > kini.minusMinutes(40) } }.maxByOrNull { it.jam }?.let { tampil(ctx, it) } }
+        Harian(m.hitung).tugas().filter { it.jenis in jenis && !it.selesai && it.akhir > it.mulai && (it.jenis != Jenis.MAKAN || it.masak) && waktu(hariIni(), it).let { w -> w <= kini.plusMinutes(1) && w > kini.minusMinutes(40) } }.maxByOrNull { it.jam }?.let { tampil(ctx, it) } }
     fun tampil(ctx: Context, x: Tugas) { if (!boleh(ctx)) return; val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(SALURAN, "Pengingat harian", NotificationManager.IMPORTANCE_DEFAULT))
         val judul = if (x.masak) "Masak ${x.judul.replaceFirstChar { it.lowercase() }}" else x.judul; val ket = if (x.masak) "${x.menit} menit. ${x.ket}" else x.ket

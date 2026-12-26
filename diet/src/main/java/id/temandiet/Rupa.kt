@@ -110,8 +110,16 @@ fun Tema(pilihan: String, isi: @Composable () -> Unit) {
     val gelap = when (pilihan) { "terang" -> false; "gelap" -> true; else -> isSystemInDarkTheme() }
     val w = remember(gelap) { Warna(gelap) }
     val skema = (if (gelap) darkColorScheme() else lightColorScheme()).copy(primary = w.tinta, onPrimary = w.latar, surface = w.b1, onSurface = w.tinta, background = w.latar, onBackground = w.tinta, surfaceContainerLow = w.b1, scrim = Color(0xFF060D12))
-    MaterialTheme(skema) { CompositionLocalProvider(LokalWarna provides w, content = isi) }
+    // Huruf HP yang sangat besar dibatasi, supaya jam dan angka tetap di satu baris.
+    val d = LocalDensity.current; val padat = remember(d) { androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1.3f)) }
+    MaterialTheme(skema) { CompositionLocalProvider(LokalWarna provides w, LocalDensity provides padat, content = isi) }
 }
+/** Lebar kolom yang ikut membesar bersama hurufnya. */
+@Composable
+fun lebar(dp: Int): Dp = (dp * maxOf(1f, LocalDensity.current.fontScale)).dp
+/** Tulisan di bilah yang tempatnya terbatas: ukurannya tidak ikut huruf HP. */
+@Composable
+fun TeksTetap(t: String, ukuran: Int, tebal: Boolean, warna: Color) { val u = with(LocalDensity.current) { ukuran.dp.toSp() }; Text(t, style = gaya(ukuran, if (tebal) FontWeight.SemiBold else FontWeight.Normal, warna).copy(fontSize = u, lineHeight = u * 1.4f), maxLines = 1, softWrap = false) }
 
 /* ---- tulisan ---- */
 private val Tengah = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)

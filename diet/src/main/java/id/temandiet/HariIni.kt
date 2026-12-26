@@ -99,19 +99,20 @@ fun LayarHariIni(m: Milik) {
     var kini by remember { mutableFloatStateOf(jamSekarang()) }; LaunchedEffect(Unit) { while (true) { delay(20_000); kini = jamSekarang() } }
     val harian = remember(m) { Harian(h) }; val daftar = harian.tugas(hari); val sekarang = Harian.sekarang(daftar, kini); var pilih by remember(sekarang?.kunci) { mutableStateOf("") }; val tampil = daftar.find { it.kunci == pilih } ?: sekarang
     val menu = h.menuHariIni; val log = c.log(hari); val atas = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    fun centang(x: Tugas) { val ya = !x.selesai; v.getar(ya); when (x.jenis) { Jenis.MAKAN -> c.centangMakan(x.ke, ya, menu.makan[x.ke]); Jenis.LATIHAN -> c.aturGerak(ya); Jenis.BEKAL -> c.aturCek(harian.kunciMasak(hari, x.resep!!), ya); Jenis.MALAM -> c.aturCek(harian.kunciMalam(hari), ya); Jenis.TIMBANG -> arah.lembar = "catat:bb"; Jenis.BELANJA -> arah.buka("belanja:${x.alamat}"); Jenis.SIAPKAN -> arah.buka("plastik") }; if (ya) pilih = "" }
+    fun centang(x: Tugas) { val ya = !x.selesai; v.getar(ya); when (x.jenis) { Jenis.MAKAN -> c.centangMakan(x.ke, ya, menu.makan[x.ke]); Jenis.LATIHAN -> c.aturGerak(ya); Jenis.BEKAL -> c.aturCek(harian.kunciMasak(hari, x.resep!!), ya); Jenis.MALAM -> c.aturCek(harian.kunciMalam(hari), ya); Jenis.TIMBANG -> arah.lembar = "catat:bb"; Jenis.BELANJA -> { val k = harian.kunciBelanja(x.alamat); if (ya || c.cek(k)) { c.aturCek(k, ya); c.aturCek(harian.kunciBeres(k, hari), ya) } else arah.buka("belanja:${x.alamat}") }
+        Jenis.SIAPKAN -> { c.centangSemua(h.adaptif.paket(hari).flatMap { it.ruang }.map { it.kunci }, ya); c.aturCek(harian.kunciBeres("plastik", hari), ya) } }; if (ya) pilih = "" }
     fun lihat(kunci: String) { v.getar(); pilih = kunci; lingkup.launch { atas.bringIntoView() } }
     Column {
         Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp).bringIntoViewRequester(atas), verticalAlignment = Alignment.CenterVertically) { Judul("${hari.hari} ${hari.dayOfMonth} ${hari.bulan}", Modifier.weight(1f), 20); TombolAtur() }
             AnimatedContent(tampil?.kunci ?: "", Modifier.fillMaxWidth(), transitionSpec = { (slideInHorizontally(spring(dampingRatio = .9f, stiffness = 320f)) { it / 4 } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(tween(180)) { -it / 6 } + fadeOut(tween(120))) }, label = "sekarang") { k ->
-                val x = daftar.find { it.kunci == k }; if (x == null) Beres(harian, n) else Dikerjakan(m, harian, x, if (x.kunci != sekarang?.kunci) x.pukul else if (kini >= x.mulai) "" else "Berikutnya, ${x.pukul}") { centang(x) } }
+                val x = daftar.find { it.kunci == k }; if (x == null) Beres(harian, daftar, n) else Dikerjakan(m, harian, x, if (x.kunci != sekarang?.kunci) x.pukul else if (kini >= x.mulai) "" else "Berikutnya, ${x.pukul}") { centang(x) } }
         }
         if (n >= 0) {
             val dimakan = menu.makan.filterIndexed { i, _ -> i in log.makan }; val sisa = f.kkal - dimakan.sumOf { it.kkal }; val pas = sisa <= 0 && -sisa <= f.kkal * .08   // angka menu perkiraan, selisih kecil dianggap pas
             val jam = p(m, hari)
             Isi { Row(Modifier.fillMaxWidth().padding(top = 34.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) { Angka(if (pas) "Pas" else ribuan(angkaJalan(abs(sisa))), ukuran = 46); Redup(if (pas) "target hari ini" else if (sisa < 0) "kkal lewat target" else "kkal tersisa", Modifier.padding(top = 4.dp), 15, miring = true) }
-                Column(Modifier.width(150.dp).padding(bottom = 3.dp).semantics(mergeDescendants = true) { }) { val g = dimakan.sumOf { it.protein }; Row { Redup("protein", Modifier.weight(1f), 14, miring = true); Teks("${angkaJalan(g)}", ukuran = 14, tebal = true); Redup("/${f.protein} g", ukuran = 14) }; Batang(g / f.protein.toFloat(), Modifier.padding(top = 5.dp).height(4.dp)) } } }
+                Column(Modifier.width(lebar(150)).padding(bottom = 3.dp).semantics(mergeDescendants = true) { }) { val g = dimakan.sumOf { it.protein }; Row { Redup("protein", Modifier.weight(1f), 14, miring = true); Teks("${angkaJalan(g)}", ukuran = 14, tebal = true); Redup("/${f.protein} g", ukuran = 14) }; Batang(g / f.protein.toFloat(), Modifier.padding(top = 5.dp).height(4.dp)) } } }
             PasangSurut(menu.makan.mapIndexed { i, x -> Puncak(jam.getOrElse(i) { 12f }, x.kkal, i in log.makan, x.nama) }, tampil?.takeIf { it.jenis == Jenis.MAKAN }?.ke ?: -1, kini, Modifier.fillMaxWidth().padding(top = 4.dp).height(188.dp)) { i -> lihat("${Jenis.MAKAN}:$i:") }
         }
         Isi {
@@ -150,20 +151,20 @@ private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centan
                 Jenis.TIMBANG -> Tombol(if (x.selesai) "Ubah berat hari ini" else "Catat berat", Modifier.weight(1f), utama = !x.selesai) { arah.lembar = "catat:bb" }
                 Jenis.LATIHAN -> Tombol(if (x.selesai) "Lihat latihan" else "Mulai latihan", Modifier.weight(1f), utama = !x.selesai) { arah.ke("gerak") }
                 Jenis.BELANJA -> Tombol("Buka daftarnya", Modifier.weight(1f), utama = !x.selesai) { arah.buka("belanja:${x.alamat}") }
-                Jenis.SIAPKAN -> Tombol("Mulai isi", Modifier.weight(1f), utama = true) { arah.buka("plastik") }
+                Jenis.SIAPKAN -> Tombol(if (x.selesai) "Lihat isinya" else "Mulai isi", Modifier.weight(1f), utama = !x.selesai) { arah.buka("plastik") }
                 Jenis.MALAM -> { Tombol(if (x.selesai) "Beres" else "Sudah", Modifier.weight(1f), utama = !x.selesai, ikon = if (x.selesai) Ikon.Cek else null, tekan = centang); TombolBulat(Ikon.Buku, "Takaran dan caranya") { arah.buka("malam") } }
             } }
-        if (!x.selesai) when { x.jenis == Jenis.BEKAL -> TombolTeks("Sudah dimasak", tekan = centang); masak -> TombolTeks("Sudah dimakan", tekan = centang); x.jenis == Jenis.TIMBANG -> TombolTeks("Lewati hari ini") { c.aturCek(harian.lewatTimbang(hari), true) }; x.jenis == Jenis.LATIHAN -> TombolTeks("Sudah latihan", tekan = centang)
+        if (!x.selesai) when { x.jenis == Jenis.BEKAL -> TombolTeks("Sudah dimasak", tekan = centang); masak -> TombolTeks("Sudah dimakan", tekan = centang); x.jenis == Jenis.BELANJA -> TombolTeks("Sudah belanja semua", tekan = centang); x.jenis == Jenis.SIAPKAN -> TombolTeks("Sudah diisi semua", tekan = centang); x.jenis == Jenis.TIMBANG -> TombolTeks("Lewati hari ini") { c.aturCek(harian.lewatTimbang(hari), true) }; x.jenis == Jenis.LATIHAN -> TombolTeks("Sudah latihan", tekan = centang)
             x.jenis == Jenis.MALAM && "malam" !in Pengingat.pilihan -> TombolTeks("Ingatkan aku tiap malam") { ingatkan("malam", true) } }
     } }
 /** Tidak ada lagi yang ditunggu hari ini, jadi yang ditampilkan awal hari berikutnya. */
 @Composable
-private fun Beres(harian: Harian, n: Int) = Column(Modifier.fillMaxWidth().padding(top = 16.dp)) { val besok = harian.tugas(hariIni().plusDays(1)).firstOrNull(); Judul(if (n < 0) "Belum ada yang perlu dikerjakan" else "Beres buat hari ini", ukuran = 32); if (besok != null) Redup("Besok ${besok.pukul}: ${besok.judul.replaceFirstChar { it.lowercase() }}.", Modifier.padding(top = 5.dp), 16) }
+private fun Beres(harian: Harian, daftar: List<Tugas>, n: Int) = Column(Modifier.fillMaxWidth().padding(top = 16.dp)) { val besok = harian.tugas(hariIni().plusDays(1)).firstOrNull(); val belum = daftar.any { !it.selesai }; Judul(if (daftar.any { it.jenis == Jenis.BELANJA && !it.selesai } && besok?.jenis == Jenis.BELANJA) "Belanjanya besok aja" else if (n < 0 && daftar.isEmpty()) "Belum ada yang perlu dikerjakan" else if (belum) "Cukup buat hari ini" else "Beres buat hari ini", ukuran = 32); if (besok != null) Redup("Besok ${besok.pukul}: ${besok.judul.replaceFirstChar { it.lowercase() }}.", Modifier.padding(top = 5.dp), 16) }
 @Composable
 private fun BarisTugas(x: Tugas, kini: Boolean, kanan: String, centang: () -> Unit, buka: () -> Unit) { val w = LokalWarna.current
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.ketuk(peran = androidx.compose.ui.semantics.Role.Checkbox, tekan = centang).semantics { contentDescription = "Centang ${x.judul}"; toggleableState = if (x.selesai) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }.size(42.dp, 48.dp), Alignment.CenterStart) { Centangan(x.selesai, 25.dp) }
-        Row(Modifier.weight(1f).ketuk(tekan = buka).padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Teks(x.judul, Modifier.weight(1f), tebal = kini, warna = if (x.selesai) w.redup else w.tinta, baris = 2); if (kanan.isNotEmpty()) Redup(kanan, ukuran = 14); Teks(x.pukul, Modifier.width(42.dp), 14, tebal = kini, warna = if (kini) w.lampu else w.redup, rata = TextAlign.End) } } }
+        Row(Modifier.weight(1f).ketuk(tekan = buka).padding(vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Teks(x.judul, Modifier.weight(1f), tebal = kini, warna = if (x.selesai) w.redup else w.tinta, baris = 2); if (kanan.isNotEmpty()) Redup(kanan, ukuran = 14); Teks(x.pukul, Modifier.width(lebar(42)), 14, baris = 1, tebal = kini, warna = if (kini) w.lampu else w.redup, rata = TextAlign.End) } } }
 /** Papan duga air: ketuk atau geser sampai garis yang sesuai. */
 @Composable
 private fun Duga(isi: Int, sampai: Int, ubah: (Int) -> Unit) { val w = LokalWarna.current; val v = LocalView.current; val muka by animateFloatAsState(isi.toFloat(), spring(dampingRatio = .55f, stiffness = 90f), label = "muka"); val kini = rememberUpdatedState(isi)

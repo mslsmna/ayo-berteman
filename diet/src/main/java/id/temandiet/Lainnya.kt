@@ -64,7 +64,7 @@ fun LayarLainnya(m: Milik) { val c = m.catatan; val arah = LokalArah.current; va
 fun HalamanJadwal(m: Milik) = Isi { val w = LokalWarna.current; val hariKunci = m.hitung.kunciJadwal(hariIni()); var k by rememberSaveable { mutableStateOf(hariKunci) }
     Pilihan(listOf("A" to "Sen-Kam", "B" to "Jum", "S" to "Sab", "M" to "Min"), k, Modifier.padding(bottom = 12.dp)) { k = it }
     val baris = m.program.jadwal.getValue(k); val menit = jam().toLocalTime().let { it.hour * 60 + it.minute }; val kini = if (k == hariKunci) baris.indexOfLast { jamAngka(it.awal) * 60 <= menit } else -1
-    baris.forEachIndexed { i, x -> Row(Modifier.fillMaxWidth().drawBehind { if (i == kini) drawRoundRect(w.lampu, Offset(0f, size.height * .28f), Size(3.dp.toPx(), size.height * .44f), CornerRadius(2.dp.toPx())) }) { Box(Modifier.weight(1f)) { BarisPoin(x, { Redup(x.awal, Modifier.width(62.dp).padding(start = 14.dp), 14) }, tebal = i == kini, warna = if (i < kini) w.redup else w.tinta) } } } }
+    baris.forEachIndexed { i, x -> Row(Modifier.fillMaxWidth().drawBehind { if (i == kini) drawRoundRect(w.lampu, Offset(0f, size.height * .28f), Size(3.dp.toPx(), size.height * .44f), CornerRadius(2.dp.toPx())) }) { Box(Modifier.weight(1f)) { BarisPoin(x, { Redup(x.awal, Modifier.width(lebar(62)).padding(start = 14.dp), 14) }, tebal = i == kini, warna = if (i < kini) w.redup else w.tinta) } } } }
 @Composable
 fun HalamanAturan(m: Milik) = Isi { val p = m.program; p.aturan.forEachIndexed { i, x -> if (i > 0) Garis(); BarisPoin(x) }; Garis(); BarisPoin(Poin("Yang nggak dipakai", p.teks.getValue("hindari"))); m.catatan.kondisi.forEach { Garis(); BarisPoin(Poin("Buat kondisimu", it)) } }
 @Composable
