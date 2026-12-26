@@ -16,12 +16,13 @@ data class HariMenu(val makan: List<Makan>, val protein: Int, val cair: List<Str
 class Resep(val judul: String, val porsi: String, val waktu: String, val bahan: List<String>, val langkah: List<String>, val pasangan: String, val simpan: String, val catatan: String, val gizi: List<Int>)
 class Barang(val nama: String, val jumlah: String, val simpan: String, val bagi: String, val kali: Double?, val satuan: String, val hargaAwal: Int)
 class Daftar(val kunci: String, val judul: String, val barang: List<Barang>)
-class Putaran(val nama: String, val kapan: String, val bulan: Int?, val sesudah: Pair<String, List<String>>?, val daftar: List<Daftar>)
+class Putaran(val nama: String, val kapan: String, val bulan: Int?, val sesudah: Pair<String, List<Poin>>?, val daftar: List<Daftar>)
 class Online(val id: String, val nama: String, val satuan: String, val harian: Double, val awal: Int, val isi: Int, val harga: Int, val ket: String)
 class Gerakan(val nama: String, val alat: String, val set: String, val tempo: String, val istirahat: String)
 class PaketLatihan(val a: List<Gerakan>, val b: List<Gerakan>, val stepper: String, val progres: String)
-class Persiapan(val langkah: List<Pair<String, String>>, val beku: List<Pair<String, List<String>>>, val rak: List<Pair<String, List<String>>>, val malam: List<Triple<String, List<String>, String>>, val rabu: String, val aman: List<String>, val mulai: List<String>)
-class Jadwal(val judul: String, val baris: List<Pair<String, String>>)
+/** Kalimat pendek untuk layar, dan versi lengkapnya kalau diketuk. */
+class Poin(val pendek: String, val lengkap: String, val awal: String = "")
+class Persiapan(val langkah: List<Poin>, val beku: List<Pair<String, List<String>>>, val rak: List<Pair<String, List<String>>>, val malam: List<Triple<String, List<String>, String>>, val rabu: String, val aman: List<Poin>, val mulai: List<Poin>)
 
 /**
  * Isi program: menu, resep, latihan, belanja, jadwal. Program ini milik satu orang, sedangkan kode aplikasinya terbuka,
@@ -30,10 +31,10 @@ class Jadwal(val judul: String, val baris: List<Pair<String, String>>)
 class Program(j: JSONObject) {
     val fase = j.getJSONArray("fase").obj { Fase(it.getString("nama"), it.getInt("dari"), it.getInt("ke"), it.getInt("kcal"), it.getInt("p"), it.getInt("c"), it.getInt("f"), it.getDouble("laju"), it.getInt("minggu")) }
     val menuA = menu(j.getJSONArray("minggu1")); val menuB = menu(j.getJSONArray("minggu2"))
-    val aturan = j.getJSONArray("aturan").teks(); val oat = j.getJSONArray("oat").teks(); val enak = j.getJSONArray("enak").teks()
+    val aturan = j.getJSONArray("aturan").poin(); val oat = j.getJSONArray("oat").teks(); val enak = j.getJSONArray("enak").teks()
     val acara = j.getJSONArray("damage").pasangDaftar()
-    val kebiasaan = j.getJSONArray("kebiasaan").pasangDaftar()
-    val jadwal = j.getJSONObject("jadwal").let { o -> o.kunci().associateWith { k -> o.getJSONObject(k).let { Jadwal(it.getString("judul").replace(Regex("^Skenario \\w: "), ""), it.getJSONArray("baris").pasang()) } } }
+    val kebiasaan = j.getJSONArray("kebiasaan").larik { it.getString(0) to it.getJSONArray(1).poin() }
+    val jadwal = j.getJSONObject("jadwal").let { o -> o.kunci().associateWith { k -> o.getJSONArray(k).poinJam() } }
     val jadwalLatihan = j.getJSONArray("latihan_jadwal").pasang()
     val latihan = j.getJSONObject("latihan").let { o -> o.kunci().associateWith { k -> o.getJSONObject(k).let { PaketLatihan(gerakan(it.getJSONArray("A")), gerakan(it.getJSONArray("B")), it.getString("Stepper"), it.getString("Progres")) } } }
     val gerak = j.getJSONObject("gerak").let { g -> listOf("Langkah harian" to g.getString("langkah"), "Skipping" to g.getString("skipping"), "Minggu ringan" to g.getString("deload")) }
@@ -44,14 +45,14 @@ class Program(j: JSONObject) {
     val putaran = j.getJSONArray("rounds").obj { g ->
         val id = g.getString("id")
         Putaran(g.getString("nama"), g.getString("kapan"), if (g.isNull("bulan")) null else g.getInt("bulan"),
-            if (g.isNull("setelah")) null else g.getJSONArray("setelah").let { it.getString(0) to it.getJSONArray(1).teks() },
+            if (g.isNull("setelah")) null else g.getJSONArray("setelah").let { it.getString(0) to it.getJSONArray(1).poin() },
             g.getJSONArray("rounds").let { r -> List(r.length()) { i -> r.getJSONArray(i).let { d -> Daftar("r_$id${i}_", d.getString(0), barang(d.getJSONArray(1))) } } })
     }
     val kirimHari = j.getJSONObject("online").getInt("kirim")
     val online = j.getJSONObject("online").getJSONArray("items").obj { Online(it.getString("id"), it.getString("nama"), it.getString("unit"), it.getDouble("harian"), it.getInt("awal"), it.getInt("isi"), it.getInt("harga"), it.getString("ket")) }
     val persiapan = j.getJSONObject("prep").let { p ->
-        Persiapan(p.getJSONArray("langkah").pasang(), p.getJSONArray("beku").pasangDaftar(), p.getJSONArray("rak").pasangDaftar(),
-            p.getJSONArray("malam").larik { Triple(it.getString(0), it.getJSONArray(1).teks(), if (it.length() > 2 && !it.isNull(2)) it.getString(2) else "") }, p.getString("rabu"), p.getJSONArray("aman").teks(), p.getJSONArray("mulai").teks())
+        Persiapan(p.getJSONArray("langkah").poinJam(), p.getJSONArray("beku").pasangDaftar(), p.getJSONArray("rak").pasangDaftar(),
+            p.getJSONArray("malam").larik { Triple(it.getString(0), it.getJSONArray(1).teks(), if (it.length() > 2 && !it.isNull(2)) it.getString(2) else "") }, p.getString("rabu"), p.getJSONArray("aman").poin(), p.getJSONArray("mulai").poin())
     }
     val teks = j.getJSONObject("teks").let { o -> o.kunci().associateWith { o.getString(it) } }
     val mulai: String = j.getJSONObject("awal").getString("mulai"); val budget = j.getJSONObject("awal").getInt("budget")
@@ -103,5 +104,7 @@ private fun JSONArray.kalauAda(i: Int): String = if (isNull(i)) "" else getStrin
 fun JSONArray.teks() = List(length()) { getString(it) }
 fun <T> JSONArray.obj(ubah: (JSONObject) -> T) = List(length()) { ubah(getJSONObject(it)) }
 fun <T> JSONArray.larik(ubah: (JSONArray) -> T) = List(length()) { ubah(getJSONArray(it)) }
+private fun JSONArray.poin() = larik { Poin(it.getString(0), it.getString(1)) }
+private fun JSONArray.poinJam() = larik { Poin(it.getString(1), it.getString(2), it.getString(0)) }
 private fun JSONArray.pasang() = larik { it.getString(0) to it.getString(1) }
 private fun JSONArray.pasangDaftar() = larik { it.getString(0) to it.getJSONArray(1).teks() }

@@ -54,7 +54,7 @@ class Hitung(val p: Program, val c: Catatan) {
     }
     val menuHariIni: HariMenu get() { val n = hariKe(hariIni()); return sesuaiFase(mingguMenu(n)[if (n < 0) 0 else n % 7]) }
     fun tuntas(t: LocalDate, d: HariMenu) = c.log(t).makan.let { m -> d.makan.indices.all { it in m } }
-    fun kunciJadwal(t: LocalDate) = when (t.dayOfWeek) { DayOfWeek.FRIDAY -> "B"; DayOfWeek.SATURDAY, DayOfWeek.SUNDAY -> "C"; else -> "A" }
+    fun kunciJadwal(t: LocalDate) = when (t.dayOfWeek) { DayOfWeek.FRIDAY -> "B"; DayOfWeek.SATURDAY -> "S"; DayOfWeek.SUNDAY -> "M"; else -> "A" }
 
     /* ---- belanja ---- */
     fun harga(b: Barang) = c.harga(b.nama) ?: b.hargaAwal
@@ -103,6 +103,8 @@ class Hitung(val p: Program, val c: Catatan) {
     }
 
     /* ---- latihan ---- */
+    /** Nama latihan satu hari, tanpa rincian dalam kurung. */
+    fun namaLatihan(hari: Int) = p.jadwalLatihan[hari].second.replace(Regex("\\s*\\(.*?\\)"), "").substringBefore(" + ").replace(Regex("\\s+\\d+( sampai \\d+)? menit$"), "")
     val latihanHariIni get() = p.jadwalLatihan[hariIni().dayOfWeek.value - 1].second
     val kunciLatihan get() = hariIni().toString() + fase.nama
     /** Susunan penghitung waktu, diturunkan dari tabel latihan di program supaya angkanya selalu sama. */
@@ -145,8 +147,11 @@ class Hitung(val p: Program, val c: Catatan) {
     private fun awalAngka(t: String) = Regex("^\\s*(\\d+)").find(t)?.groupValues?.get(1)?.toInt()
 }
 
-/** Nama gerakan tanpa nomor set, untuk daftar urutan. */
-fun List<Langkah>.ringkas(): List<Pair<String, String>> = filterNot { it.istirahat }.associate { it.judul.replace(Regex(" · set .*| \\d+/\\d+$"), "") to it.ket }.toList()
+/** Daftar gerakan tanpa pengulangan set: nama, lalu takarannya seperti "3 × 10" atau "20 menit". */
+fun List<Langkah>.ringkas(): List<Pair<String, String>> = filterNot { it.istirahat }.groupBy { it.judul.replace(Regex(" · set .*| \\d+/\\d+$"), "") }.map { (nama, set) ->
+    val x = set.first(); val ulangan = if (" · " in x.ket) x.ket.substringBefore(" · ").replace(Regex("\\s*\\(.*\\)"), "") else if (x.detik >= 60) "${x.detik / 60} menit" else "${x.detik} dtk"
+    nama to if (set.size > 1) "${set.size} × $ulangan" else ulangan
+}
 
 fun ciri(r: Resep): String = listOfNotNull(
     "Tinggi protein".takeIf { r.gizi[1] >= 25 },

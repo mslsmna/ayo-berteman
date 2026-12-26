@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -130,9 +131,6 @@ fun Garis() = Box(Modifier.fillMaxWidth().height(1.dp).background(LokalWarna.cur
 @Composable
 fun Bagian(pertama: Boolean = false, isi: @Composable ColumnScope.() -> Unit) { if (!pertama) Garis(); Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(8.dp), content = isi) }
 @Composable
-fun Perhatian(judul: String, isi: @Composable ColumnScope.() -> Unit) { val w = LokalWarna.current
-    Column(Modifier.padding(vertical = 14.dp).fillMaxWidth().background(w.tipis, RoundedCornerShape(8.dp)).padding(16.dp), Arrangement.spacedBy(6.dp)) { Judul(judul, ukuran = 21, warna = w.cabai); isi() } }
-@Composable
 fun KepalaBagian(judul: String, kanan: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { Judul(judul, Modifier.weight(1f).alignByBaseline()); Redup(kanan, Modifier.alignByBaseline()) }
 @Composable
 fun Lipat(kunci: String, buka: Boolean = false, kanan: (@Composable () -> Unit)? = null, garis: Boolean = true, judul: @Composable ColumnScope.() -> Unit, isi: @Composable ColumnScope.() -> Unit) {
@@ -189,6 +187,38 @@ fun Isian(label: String, nilai: String, ubah: (String) -> Unit, modifier: Modifi
 fun Batang(bagian: Float, modifier: Modifier = Modifier) { val w = LokalWarna.current; val papan = LokalPapan.current; val b = RoundedCornerShape(3.dp)
     Box(modifier.fillMaxWidth().height(6.dp).background(if (papan) w.papan2 else w.garis, b)) { if (bagian > 0) Box(Modifier.fillMaxWidth(bagian.coerceIn(0f, 1f)).fillMaxHeight().background(if (papan) w.diPapan else w.aksi, b)) } }
 
+/** Baris kecil dengan ikon di kiri. Seluruh barisnya bisa diketuk. */
+@Composable
+fun Baris(ikon: ImageVector, teks: String, modifier: Modifier = Modifier, kanan: String = "", warna: Color = LokalWarna.current.tinta, panah: Boolean = true, tekan: () -> Unit) =
+    Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = tekan).heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Icon(ikon, null, Modifier.size(24.dp), tint = if (warna == LokalWarna.current.tinta) LokalWarna.current.aksi else warna)
+        Teks(teks, Modifier.weight(1f), tebal = true, warna = warna); if (kanan.isNotEmpty()) Redup(kanan)
+        if (panah) Icon(Gambar.Kanan, null, Modifier.size(18.dp), tint = LokalWarna.current.redup)
+    }
+/** Kalimat pendek yang membuka penjelasannya saat diketuk. */
+@Composable
+fun BarisPoin(p: Poin, awal: (@Composable () -> Unit)? = null, tebal: Boolean = true, warna: Color = LokalWarna.current.tinta) {
+    var buka by rememberSaveable(p.pendek, p.awal) { mutableStateOf(false) }; val adaIsi = p.lengkap.trim('.') != p.pendek
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(vertical = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        awal?.invoke()
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).then(if (adaIsi) Modifier.clickable(role = Role.Button) { buka = !buka }.semantics { stateDescription = if (buka) "terbuka" else "tertutup" } else Modifier).padding(vertical = 8.dp)) {
+            Teks(p.pendek, tebal = tebal, warna = warna); if (buka) Teks(p.lengkap, Modifier.padding(top = 4.dp), 16, warna = LokalWarna.current.redup)
+        }
+        if (adaIsi) Icon(Gambar.Panah, null, Modifier.size(18.dp).rotate(if (buka) 180f else 0f), tint = LokalWarna.current.garis)
+    }
+}
+@Composable
+fun BarisCek(p: Poin, ya: Boolean, ubah: (Boolean) -> Unit) = BarisPoin(p, { Box(Modifier.toggleable(ya, role = Role.Checkbox, onValueChange = ubah).semantics { contentDescription = p.pendek }.size(48.dp), Alignment.CenterStart) { KotakCentang(ya) } }, warna = if (ya) LokalWarna.current.redup else LokalWarna.current.tinta)
+/** Pilihan pendek berjajar, seperti Bahan dan Masak. */
+@Composable
+fun <T> Pilihan(isi: List<Pair<T, String>>, kini: T, modifier: Modifier = Modifier, pilih: (T) -> Unit) { val w = LokalWarna.current; val b = RoundedCornerShape(10.dp)
+    Row(modifier.fillMaxWidth().clip(b).background(w.tipis).padding(3.dp)) { isi.forEach { (k, t) -> val ya = k == kini
+        Box(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if (ya) w.aksi else Color.Transparent).selectable(ya, role = Role.Tab) { pilih(k) }.heightIn(min = 44.dp), Alignment.Center) { Teks(t, ukuran = 16, tebal = true, warna = if (ya) w.diAksi else w.tinta) } } }
+}
+/** Angka besar dengan satu kata di bawahnya. */
+@Composable
+fun AngkaKecil(angka: String, kata: String, modifier: Modifier = Modifier, ukuran: Int = 24) = Column(modifier.semantics(mergeDescendants = true) { }) { Judul(angka, ukuran = ukuran, kepala = false, baris = 1); Redup(kata) }
+
 /* ---- ikon garis ---- */
 object Gambar {
     private fun garis(d: String, tebal: Float = 2f) = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
@@ -196,6 +226,10 @@ object Gambar {
     val Rumah = garis("M3 12l9-8 9 8M5 10v10h14V10"); val Program = garis("M6 4h12v16H6zM9 8h6M9 12h6M9 16h3"); val Latihan = garis("M6 9v6M18 9v6M3 11v2M21 11v2M6 12h12"); val Progres = garis("M4 19V9m6 10V5m6 14v-7m4 7H2")
     val Tambah = garis("M12 6v12M6 12h12", 2.5f); val Panah = garis("M6 9l6 6 6-6"); val Cek = garis("M5 12l5 5 9-10", 3.5f)
     val Timbang = garis("M4 4h16v16H4zM7.5 9.5a6 6 0 0 1 9 0L14 12h-4z"); val Gelas = garis("M6 3h12l-1.5 17a1.5 1.5 0 0 1-1.5 1.4H9a1.5 1.5 0 0 1-1.5-1.4z"); val Lingkar = garis("M3 12h18M6 8l-3 4 3 4M18 8l3 4-3 4")
+    val Kanan = garis("M9 6l6 6-6 6"); val Kembali = garis("M19 12H5M11 6l-6 6 6 6", 2.5f); val Kurang = garis("M6 12h12", 2.5f); val Panci = garis("M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6.500c0-1.500 1.500-1.500 1.500-3M14 6.500c0-1.500 1.500-1.500 1.500-3")
+    val Salju = garis("M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"); val Tetes = garis("M12 3.500c4 5 6.500 7.800 6.500 11a6.500 6.500 0 0 1-13 0c0-3.200 2.500-6 6.500-11z"); val Keranjang = garis("M3 4h2.500l2.200 11h10l2.300-8H6.300M9.500 19.500h.01M16.500 19.500h.01", 2.2f)
+    val Jam = garis("M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17zM12 7.500V12l3 2"); val Tanda = garis("M6 3.500h12V21l-6-4.500L6 21z"); val Orang = garis("M8.500 8a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0zM5 20.500c.5-4 3-6 7-6s6.500 2 7 6"); val Segar = garis("M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4"); val Salin = garis("M8 8h12v12H8zM16 8V4H4v12h4")
+    val Tangga = garis("M3 20h5v-5h5v-5h5V5h3"); val Hati = garis("M12 20s-7.500-4.700-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.300 12 20 12 20z"); val Awas = garis("M12 4L2.500 20h19zM12 10v4.500M12 17.200v.01"); val Gelasan = garis("M6 5h12l-1.500 14.500h-9zM6.700 11h10.600"); val Info = garis("M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17zM12 11v5M12 7.800v.01"); val Buku = garis("M4 5c3-1.500 6-1 8 .5v14c-2-1.500-5-2-8-.5zM20 5c-3-1.500-6-1-8 .5v14c2-1.500 5-2 8-.5z")
     val Kotak = garis("M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"); val Unduh = garis("M12 4v11m0 0l-4-4m4 4l4-4M5 20h14")
     val Atur = garis("M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z")
 }
