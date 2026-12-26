@@ -104,7 +104,8 @@ fun nyalakanPengingat(): (String, Boolean) -> Unit { val ctx = LocalContext.curr
     return { id, ya -> if (ya && !Pengingat.boleh(ctx)) { tunggu = id; izin.launch(android.Manifest.permission.POST_NOTIFICATIONS) } else Pengingat.atur(ctx, id, ya) } }
 @Composable
 fun HalamanPengingat() = Isi { val atur = nyalakanPengingat(); Redup("Yang sudah dicentang nggak diingatkan lagi.", Modifier.padding(bottom = 6.dp))
-    Pengingat.MACAM.forEachIndexed { i, (id, nama, _) -> if (i > 0) Garis(); BarisCek(Poin(nama, nama), id in Pengingat.pilihan) { atur(id, it) } } }
+    Pengingat.MACAM.forEachIndexed { i, (id, nama, _) -> val ya = id in Pengingat.pilihan; if (i > 0) Garis()
+        Row(Modifier.fillMaxWidth().ketuk(peran = androidx.compose.ui.semantics.Role.Switch) { atur(id, !ya) }.semantics(mergeDescendants = true) { toggleableState = if (ya) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }.heightIn(min = 60.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Teks(nama, Modifier.weight(1f), tebal = ya); Redup(if (ya) "nyala" else "mati", ukuran = 15); Centangan(ya) } } }
 @Composable
 fun HalamanPembaruan() = Isi { val ctx = LocalContext.current; val p = Pembaruan; val baru = if (p.versiBaru.isEmpty()) "Versi baru" else "Versi ${p.versiBaru}"; val lebar = Modifier.fillMaxWidth().padding(top = 18.dp)
     Angka(BuildConfig.VERSION_NAME, ukuran = 64); Redup("versi terpasang", Modifier.padding(bottom = 22.dp), miring = true)
