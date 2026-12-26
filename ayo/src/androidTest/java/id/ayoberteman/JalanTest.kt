@@ -34,11 +34,11 @@ class JalanTest {
     }
     private fun potret(nama: String) { SystemClock.sleep(700); val f = File(app.getExternalFilesDir(null), "potret").apply { mkdirs() }; hp.takeScreenshot(File(f, "%02d-%s.png".format(++n, nama)), 0.6f, 90) }
     private fun cari(s: BySelector): UiObject2? = try { hp.findObject(s) } catch (e: StaleObjectException) { null }
-    private fun geserTurun() { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 3 / 4, hp.displayWidth * 3 / 4, hp.displayHeight / 2, 70); SystemClock.sleep(350) }
+    private fun geserTurun() { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 3 / 4, hp.displayWidth * 3 / 4, hp.displayHeight / 2, 90); SystemClock.sleep(600) }
     private fun naik() { repeat(6) { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, hp.displayWidth * 3 / 4, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
     private fun tunggu(s: BySelector, ms: Long = 8000, geser: Boolean = false): UiObject2 {
         val t = SystemClock.uptimeMillis(); var g = 0
-        while (SystemClock.uptimeMillis() - t < ms) { cari(s)?.let { return it }; SystemClock.sleep(200); if (geser && SystemClock.uptimeMillis() - t > 1200 && g++ < 40) geserTurun() }
+        while (SystemClock.uptimeMillis() - t < ms) { cari(s)?.let { return it }; SystemClock.sleep(200); if (geser && SystemClock.uptimeMillis() - t > 1200 && g++ < 60) geserTurun() }
         potret("GAGAL"); throw AssertionError("tidak ketemu: $s")
     }
     private fun ada(t: String) = cari(By.textContains(t)) != null
@@ -80,7 +80,7 @@ class JalanTest {
         tekan("Napas tenang"); tekan("Mulai", false); SystemClock.sleep(2600); potret("napas"); tekanKet("Kembali"); naik()
         val o = tunggu(By.desc("Untuk orang tua, tahan dua detik")); hp.swipe(o.visibleCenter.x, o.visibleCenter.y, o.visibleCenter.x, o.visibleCenter.y, 450); SystemClock.sleep(900)
         potret("orangtua"); tunggu(By.textContains("Pembaruan aplikasi"))
-        tunggu(By.text("Pengaturan"), 60_000, true); geserTurun(); potret("orangtua-pengaturan"); tunggu(By.text("Rekam suara keluarga"), 60_000, true); geserTurun(); tekan("Umum"); potret("orangtua-rekam")
+        tunggu(By.text(Pattern.compile("Pengaturan|Kecepatan suara|Coba suara")), 60_000, true); potret("orangtua-pengaturan"); tunggu(By.text(Pattern.compile("Rekam suara keluarga|Umum")), 60_000, true); geserTurun(); tekan("Umum"); potret("orangtua-rekam")
         val t = app.kemajuan.cadangan(); alat.runOnMainSync { app.kemajuan.hapusSemua(); assertTrue(app.kemajuan.pulihkan(t)) }; assertEquals(12, app.kemajuan.selesai.size); assertEquals(148, app.kemajuan.bintang)
         // batas waktu dan istirahat
         hp.pressBack(); alat.runOnMainSync { app.kemajuan.aturJeda(15); app.kemajuan.sejakIstirahat = 15 * 60 }; SystemClock.sleep(2500); potret("istirahat"); assertTrue(ada("Istirahat sebentar"))

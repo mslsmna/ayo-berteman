@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import id.bersama.Pembaruan
 import kotlinx.coroutines.delay
 
 class Aplikasi : Application() {
@@ -28,7 +29,7 @@ class Aplikasi : Application() {
     override fun onCreate() {
         super.onCreate()
         Isi.muat(this); kemajuan = Kemajuan(this); suara = Suara(this, kemajuan)
-        Pembaruan.jadwalkan(this)
+        Pembaruan.siapkan(this, BuildConfig.REPO, BuildConfig.SALURAN, BuildConfig.VERSION_CODE)
     }
 }
 

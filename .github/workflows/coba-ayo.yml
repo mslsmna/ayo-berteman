@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["ayo/**", ".github/workflows/coba-ayo.yml"]
+    paths: ["ayo/**", "bersama/**", ".github/workflows/coba-ayo.yml"]
 
 permissions:
   contents: write
@@ -46,7 +46,7 @@ jobs:
           profile: ${{ matrix.profil }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash alat/coba.sh
+          script: bash alat/coba.sh ayo id.ayoberteman
       # Foto ditaruh di cabang sendiri dan ditimpa tiap uji, supaya riwayat main tetap bersih.
       - name: Simpan foto
         if: always()

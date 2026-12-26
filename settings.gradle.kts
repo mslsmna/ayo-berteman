@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AplikasiMorotai"
-include(":ayo")
+include(":bersama", ":ayo", ":diet")

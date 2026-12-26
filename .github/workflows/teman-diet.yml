@@ -1,0 +1,63 @@
+name: Teman Diet
+
+# Tiap perubahan di cabang main dibangun jadi APK dan ditaruh di rilis "teman-diet".
+# Aplikasi yang sudah terpasang mengambil versi barunya dari sana.
+on:
+  push:
+    branches: [main]
+    paths: ["diet/**", "bersama/**", "!diet/src/androidTest/**", "!diet/src/debug/**", "*.gradle.kts", "gradle.properties", ".github/workflows/teman-diet.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: teman-diet
+  cancel-in-progress: false
+
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SALURAN: teman-diet
+      NOMOR_VERSI: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Cek kode
+        run: gradle :diet:compileDebugKotlin --no-daemon --stacktrace
+      - name: Siapkan kunci tanda tangan
+        env:
+          KUNCI: ${{ secrets.KUNCI }}
+        run: |
+          if [ -z "$KUNCI" ]; then
+            echo "::error::Secret KUNCI belum diisi. Lihat README."; exit 1
+          fi
+          KUNCI=$(printf %s "$KUNCI" | tr -d '[:space:]')
+          echo "::add-mask::${KUNCI%%.*}"
+          echo "KUNCI_SANDI=${KUNCI%%.*}" >> "$GITHUB_ENV"
+          echo "KUNCI_BERKAS=$RUNNER_TEMP/kunci.jks" >> "$GITHUB_ENV"
+          printf %s "${KUNCI#*.}" | base64 -d > "$RUNNER_TEMP/kunci.jks"
+      - name: Bangun APK
+        run: gradle :diet:assembleRelease --no-daemon --stacktrace
+      - name: Rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="$SALURAN-$NOMOR_VERSI.apk"
+          cp diet/build/outputs/apk/release/diet-release.apk "$APK"
+          cp "$APK" "$SALURAN.apk"
+          printf '{"nomor":%s,"nama":"1.%s","sha256":"%s"}\n' "$NOMOR_VERSI" "$NOMOR_VERSI" "$(sha256sum "$APK" | cut -d' ' -f1)" > versi.json
+          gh release view "$SALURAN" >/dev/null 2>&1 || gh release create "$SALURAN" --title "Teman Diet" --notes "Unduh teman-diet.apk untuk pemasangan pertama. Setelah itu aplikasinya memperbarui diri sendiri."
+          # APK dulu, versi.json terakhir, supaya aplikasi tidak melihat versi yang berkasnya belum ada.
+          gh release upload "$SALURAN" "$APK" "$SALURAN.apk" --clobber
+          gh release upload "$SALURAN" versi.json --clobber
+          # Simpan tiga APK terakhir saja.
+          gh release view "$SALURAN" --json assets --jq '.assets[].name' | grep -E "^$SALURAN-[0-9]+\.apk$" | sort -t- -k3 -n | head -n -3 | xargs -r -n1 gh release delete-asset "$SALURAN" --yes

@@ -1,4 +1,4 @@
-package id.ayoberteman
+package id.bersama
 
 import android.app.PendingIntent
 import android.app.job.JobInfo
@@ -39,6 +39,10 @@ object Pembaruan {
     var setuju: Intent? = null
     @Volatile var layarTerbuka = false
 
+    private var repo = ""; private var saluran = ""; private var terpasang = 0
+    /** Dipanggil sekali di Application.onCreate. Repo kosong berarti dibangun di luar GitHub, jadi tidak mencari versi baru. */
+    fun siapkan(ctx: Context, repo: String, saluran: String, terpasang: Int) { this.repo = repo; this.saluran = saluran; this.terpasang = terpasang; jadwalkan(ctx) }
+
     private val kerja = Executors.newSingleThreadExecutor()
     private val sibuk = AtomicBoolean(false)
     private val utama = Handler(Looper.getMainLooper())
@@ -46,7 +50,7 @@ object Pembaruan {
     private fun berkas(ctx: Context) = File(ctx.cacheDir, "pembaruan.apk")
     private fun catatan(ctx: Context) = ctx.getSharedPreferences("pembaruan", Context.MODE_PRIVATE)
 
-    fun jadwalkan(ctx: Context) {
+    private fun jadwalkan(ctx: Context) {
         val j = ctx.getSystemService(JobScheduler::class.java)
         if (j.getPendingJob(NOMOR_TUGAS) == null) j.schedule(
             JobInfo.Builder(NOMOR_TUGAS, ComponentName(ctx, TugasPembaruan::class.java))
@@ -57,23 +61,23 @@ object Pembaruan {
 
     fun periksa(ctx: Context, sesudah: () -> Unit = {}) {
         val c = ctx.applicationContext
-        if (BuildConfig.REPO.isEmpty() || !sibuk.compareAndSet(false, true)) { sesudah(); return }
+        if (repo.isEmpty() || !sibuk.compareAndSet(false, true)) { sesudah(); return }
         kerja.execute {
             try { jalankan(c) } catch (e: Exception) { atur(Keadaan.GAGAL) } finally { sibuk.set(false); utama.post(sesudah) }
         }
     }
     private fun jalankan(ctx: Context) {
         atur(Keadaan.MEMERIKSA)
-        val j = JSONObject(buka("$RUMAH/versi.json").inputStream.bufferedReader().use { it.readText() })
+        val j = JSONObject(buka("$rumah/versi.json").inputStream.bufferedReader().use { it.readText() })
         val nomor = j.getInt("nomor"); val sidik = j.getString("sha256")
-        if (nomor <= BuildConfig.VERSION_CODE) { berkas(ctx).delete(); atur(Keadaan.TERBARU); return }
+        if (nomor <= terpasang) { berkas(ctx).delete(); atur(Keadaan.TERBARU); return }
         utama.post { versiBaru = j.getString("nama") }
         val f = berkas(ctx)
         if (!f.exists() || sidikJari(f) != sidik) {
             atur(Keadaan.MENGUNDUH)
             val t = File(ctx.cacheDir, "pembaruan.unduh")
             // Alamat disusun sendiri dari nomor versi, jadi berkas hanya bisa datang dari repo ini.
-            buka("$RUMAH/${BuildConfig.SALURAN}-$nomor.apk").inputStream.use { i -> t.outputStream().use { i.copyTo(it) } }
+            buka("$rumah/$saluran-$nomor.apk").inputStream.use { i -> t.outputStream().use { i.copyTo(it) } }
             if (sidikJari(t) != sidik) { t.delete(); atur(Keadaan.GAGAL); return }
             t.renameTo(f)
         }
@@ -94,7 +98,7 @@ object Pembaruan {
     /** Dipanggil saat aplikasi ditinggal, supaya latihan anak tidak terputus. */
     fun pasangKalauSiap(ctx: Context) {
         val c = ctx.applicationContext
-        if (catatan(c).getInt("siap", 0) > BuildConfig.VERSION_CODE && berkas(c).exists()) kerja.execute { if (!layarTerbuka) try { pasang(c) } catch (e: Exception) {} }
+        if (catatan(c).getInt("siap", 0) > terpasang && berkas(c).exists()) kerja.execute { if (!layarTerbuka) try { pasang(c) } catch (e: Exception) {} }
     }
     fun pasangSekarang(ctx: Context) = kerja.execute { try { pasang(ctx.applicationContext) } catch (e: Exception) { atur(Keadaan.GAGAL) } }
     private fun pasang(ctx: Context) {
@@ -106,14 +110,14 @@ object Pembaruan {
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         pi.openSession(pi.createSession(s)).use { sesi ->
-            sesi.openWrite("${BuildConfig.SALURAN}.apk", 0, f.length()).use { o -> f.inputStream().use { it.copyTo(o) }; sesi.fsync(o) }
+            sesi.openWrite("$saluran.apk", 0, f.length()).use { o -> f.inputStream().use { it.copyTo(o) }; sesi.fsync(o) }
             val bendera = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             sesi.commit(PendingIntent.getBroadcast(ctx, 0, Intent(ctx, HasilPasang::class.java), bendera).intentSender)
         }
     }
     private const val NOMOR_TUGAS = 7
     /** Tiap aplikasi punya satu rilis tetap di repo ini; isinya diganti tiap ada versi baru. */
-    private val RUMAH = "https://github.com/${BuildConfig.REPO}/releases/download/${BuildConfig.SALURAN}"
+    private val rumah get() = "https://github.com/$repo/releases/download/$saluran"
 }
 
 class TugasPembaruan : JobService() {

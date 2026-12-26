@@ -5,7 +5,7 @@ name: Ayo Berteman
 on:
   push:
     branches: [main]
-    paths: ["ayo/**", "!ayo/src/androidTest/**", "*.gradle.kts", "gradle.properties", ".github/workflows/ayo-berteman.yml"]
+    paths: ["ayo/**", "bersama/**", "!ayo/src/androidTest/**", "*.gradle.kts", "gradle.properties", ".github/workflows/ayo-berteman.yml"]
   workflow_dispatch:
 
 permissions:
