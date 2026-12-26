@@ -9,9 +9,10 @@ adb logcat -c
 timeout 2100 adb shell am instrument -w "$P.test/androidx.test.runner.AndroidJUnitRunner" | tee potret/hasil.txt
 adb pull /sdcard/Android/data/$P/files/potret potret/ || true
 adb logcat -d '*:W' | grep -E "AndroidRuntime|MediaPlayer|${P#id.}" | tail -200 > potret/logcat.txt || true
-grep -q "^OK (" potret/hasil.txt || exit 1
+LOLOS=0; grep -q "^OK (" potret/hasil.txt || LOLOS=1
 # Ketukan acak di semua layar. Apa pun yang diketuk, aplikasinya tidak boleh tertutup.
 adb shell am force-stop "$P"
 adb shell monkey -p "$P" --pct-syskeys 0 --pct-appswitch 1 --pct-majornav 4 --ignore-timeouts --throttle 40 -s 11 "${KETUK:-4000}" > potret/ketuk.txt 2>&1
 if grep -A 25 "// CRASH: $P" potret/ketuk.txt; then exit 1; fi
 echo "Ketukan acak selesai, tidak ada yang tertutup"
+exit $LOLOS
