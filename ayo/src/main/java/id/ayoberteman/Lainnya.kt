@@ -170,7 +170,7 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 k.misi.toSortedMap(compareByDescending { it }).entries.take(6).forEach { (h, v) -> Column { Teks(Rencana.label(h), 18, tebal = true); Teks("${Rencana.misi(h)} (${when (v) { "tried" -> "sudah dicoba"; "later" -> "belum sempat"; else -> "masih susah" }})", 18) } } }
             Panel("Pengaturan") {
                 OutlinedTextField(k.nama, { k.aturNama(it) }, Modifier.fillMaxWidth(), textStyle = TextStyle(fontFamily = Andika, fontSize = 20.sp, color = w.tinta), label = { Teks("Nama panggilan anak (boleh dikosongkan)", 16, warna = w.tinta2) }, singleLine = true)
-                Baris("Kecepatan suara") { Slider(k.tempo, { k.aturTempo((it * 10).roundToInt() / 10f) }, Modifier.width(220.dp), onValueChangeFinished = { s.ucap("Halo, apa kabar?") }, valueRange = .6f..1.2f, steps = 5, colors = SliderDefaults.colors(thumbColor = Warna.Merah, activeTrackColor = Warna.Merah)) }
+                Baris("Kecepatan suara") { Slider(k.tempo, { k.aturTempo((it * 10).roundToInt() / 10f) }, Modifier.width(220.dp), onValueChangeFinished = { s.ucap("Halo, apa kabar?") }, valueRange = .6f..1.2f, steps = 5, colors = SliderDefaults.colors(thumbColor = Warna.Merah, activeTrackColor = Warna.Merah, inactiveTrackColor = w.garis, activeTickColor = Color.White, inactiveTickColor = w.tinta2)) }
                 Baris("Bunyi kecil waktu menjawab") { Switch(k.bunyi, { k.aturBunyi(it); s.nada(Suara.BENAR) }, colors = SwitchDefaults.colors(checkedTrackColor = Warna.DaunTua)) }
                 Kecil("Coba suara") { s.ucap("Halo, apa kabar?") }
                 if (n < Isi.jumlahHari && !k.terbuka(n)) Kecil("Buka ${Rencana.label(n)} sekarang") { k.bukaSekarang(n) }

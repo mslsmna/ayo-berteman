@@ -1,0 +1,38 @@
+name: Coba pembaruan otomatis
+
+# Memasang versi lama, membukanya, lalu memeriksa apakah aplikasinya memperbarui diri tanpa disentuh.
+on:
+  workflow_dispatch:
+    inputs:
+      saluran: { description: "ayo-berteman atau teman-diet", default: "ayo-berteman" }
+      paket: { description: "nama paket Android", default: "id.ayoberteman" }
+
+permissions:
+  contents: read
+
+jobs:
+  coba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unduh dua versi terakhir
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          S="${{ inputs.saluran }}"
+          gh release view "$S" --json assets --jq '.assets[].name' | grep -E "^$S-[0-9]+\.apk$" | sed -E 's/.*-([0-9]+)\.apk/\1/' | sort -n | tail -2 > nomor.txt; cat nomor.txt
+          test "$(wc -l < nomor.txt)" = 2
+          gh release download "$S" -p "$S-$(head -1 nomor.txt).apk" -O lama.apk
+      - name: Nyalakan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_tablet
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: bash alat/coba-pembaruan.sh "${{ inputs.paket }}"

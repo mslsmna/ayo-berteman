@@ -111,11 +111,11 @@ fun Buku(tempat: String?, tokoh: String, wajah: Boolean = false, ucapan: Pair<St
         Box(m.clipToBounds().background(w.kuningLuas)) {
             if (tempat != null) Tempat(tempat, Modifier.fillMaxSize())
             val skala by animateFloatAsState(if (naik) 1.03f else 1f, label = "tokoh")
-            Lukisan(tokoh, Modifier.align(Alignment.BottomCenter).fillMaxHeight(if (wajah) .88f else .74f).scale(skala), letak = Alignment.BottomCenter)
-            if (ucapan != null) Column(Modifier.padding(20.dp).fillMaxWidth().drawBehind {
+            Lukisan(tokoh, Modifier.align(Alignment.BottomCenter).fillMaxHeight(if (wajah) .88f else if (u == Ukuran.HP && ucapan != null) .58f else .74f).scale(skala), letak = Alignment.BottomCenter)
+            if (ucapan != null) Column(Modifier.padding(if (u == Ukuran.HP) 12.dp else 20.dp).fillMaxWidth().drawBehind {
                 val x = size.width * .5f; drawPath(Path().apply { moveTo(x - 16.dp.toPx(), size.height - 2f); lineTo(x + 16.dp.toPx(), size.height - 2f); lineTo(x, size.height + 22.dp.toPx()); close() }, Color.White)
-            }.background(Color.White, RoundedCornerShape(22.dp)).padding(24.dp, 12.dp, 24.dp, 16.dp)) {
-                Teks(ucapan.first, 18, warna = Warna.Gelap); Teks(ucapan.second, 28, tebal = true, warna = Warna.Gelap)
+            }.background(Color.White, RoundedCornerShape(22.dp)).padding(24.dp, if (u == Ukuran.HP) 8.dp else 12.dp, 24.dp, if (u == Ukuran.HP) 10.dp else 16.dp)) {
+                Teks(ucapan.first, 18, warna = Warna.Gelap); Teks(ucapan.second, if (u == Ukuran.HP) 23 else 28, tebal = true, warna = Warna.Gelap)
             }
         }
     }
@@ -123,7 +123,7 @@ fun Buku(tempat: String?, tokoh: String, wajah: Boolean = false, ucapan: Pair<St
         Column(m.background(w.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (u == Ukuran.HP) 16.dp else 38.dp, 24.dp), Arrangement.spacedBy(16.dp, if (u == Ukuran.LEBAR) Alignment.CenterVertically else Alignment.Top)) { halaman() }
     }
     if (u == Ukuran.LEBAR) Row(Modifier.fillMaxSize()) { gambar(Modifier.weight(1f).fillMaxHeight()); isi(Modifier.weight(1f).fillMaxHeight()) }
-    else Column(Modifier.fillMaxSize()) { gambar(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .62f else .8f)); isi(Modifier.fillMaxWidth().weight(1f)) }
+    else Column(Modifier.fillMaxSize()) { gambar(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .68f else .8f)); isi(Modifier.fillMaxWidth().weight(1f)) }
 }
 /** Kalau isinya bertambah (hasil jawaban dan tombol lanjut), gulir ke bawah supaya tidak tersembunyi. */
 @Composable

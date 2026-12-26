@@ -111,7 +111,7 @@ private fun HariIni(mulaiHari: (Int) -> Unit, album: () -> Unit, orangTua: () ->
     val n = k.hariBerikut; val tamat = n >= Isi.jumlahHari; val buka = k.terbuka(n)
     val mi = minOf(n / 5, Isi.minggu.size - 1); val m = Isi.minggu[mi]
     val salam = if (k.nama.isBlank()) "Halo!" else "Halo, ${k.nama.trim()}!"
-    Box(Modifier.fillMaxWidth().height(when (u) { Ukuran.LEBAR -> 480.dp; Ukuran.TEGAK -> 600.dp; Ukuran.HP -> 640.dp })) {
+    Box(Modifier.fillMaxWidth().height(when (u) { Ukuran.LEBAR -> 540.dp; Ukuran.TEGAK -> 620.dp; Ukuran.HP -> 640.dp })) {
         Tempat(m.tempat, Modifier.fillMaxSize(), Alignment.Center)
         Lukisan(Gambar.anak(m.teman), if (hp) Modifier.align(Alignment.BottomCenter).height(260.dp) else Modifier.align(Alignment.BottomStart).padding(start = 40.dp).fillMaxHeight(if (u == Ukuran.LEBAR) .8f else .6f))
         Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(76.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -124,7 +124,7 @@ private fun HariIni(mulaiHari: (Int) -> Unit, album: () -> Unit, orangTua: () ->
             TahanOrangTua(orangTua, !hp, putih = true)
         }
         val gelembung = if (hp) Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(16.dp, 84.dp, 16.dp, 0.dp).fillMaxWidth()
-            else Modifier.align(Alignment.CenterEnd).padding(top = 60.dp, end = if (u == Ukuran.LEBAR) 100.dp else 30.dp).width(if (u == Ukuran.LEBAR) 520.dp else 420.dp)
+            else Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 92.dp, end = if (u == Ukuran.LEBAR) 100.dp else 30.dp).width(if (u == Ukuran.LEBAR) 520.dp else 420.dp)
         Column(gelembung.background(Color.White, RoundedCornerShape(24.dp)).padding(32.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
             when {
                 tamat -> { Teks(salam, 22, warna = Warna.Gelap); Teks("Kamu sudah menyelesaikan 8 minggu!", 38, tebal = true, warna = Warna.Gelap); Teks("Pilih pulau mana saja di peta untuk main lagi.", 22, warna = Warna.Gelap) }
