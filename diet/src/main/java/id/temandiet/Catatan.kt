@@ -72,6 +72,8 @@ class Catatan(ctx: Context, awal: String) {
     /** Memindahkan centang dari kunci lama yang memakai nomor urut. */
     fun pindahCek(peta: Map<String, String>) { val c = s.optJSONObject("cek") ?: return; if (c.kunci().any { it in peta }) ubah { peta.forEach { (a, b) -> if (c.has(a)) { if (c.optBoolean(a)) c.put(b, true); c.remove(a) } } } }
     fun aturCek(k: String, ya: Boolean) = ubah { wadah("cek").put(k, ya) }
+    /** Mencentang satu daftar sekaligus, atau mengembalikannya seperti belum disentuh. */
+    fun centangSemua(daftar: List<String>, ya: Boolean) = ubah { val c = wadah("cek"); daftar.forEach { if (ya) c.put(it, true) else c.remove(it) } }
     fun hapusCek(awalan: String) = ubah { val c = wadah("cek"); c.kunci().filter { it.startsWith(awalan) }.forEach { c.remove(it) } }
 
     fun harga(k: String): Int? = baca().optJSONObject("harga")?.ada(k)?.let { bulat(it) }

@@ -26,7 +26,8 @@ class MenuAdaptif(private val h: Hitung) {
     /** Belanja sebulan berjalan. Mendekati akhir, belanja bulan berikutnya ikut tampil. */
     val jadwal: List<Kunjungan> get() { val t = hariIni(); val k = siklus(t); return kunjungan(k) + if (selisih(t, belanjaMulai.plusDays(28L * (k + 1))) <= 4) kunjungan(k + 1).filter { selisih(t, it.tanggal!!) <= 4 } else emptyList() }
     val kalauAda = p.belanja.filter { it.tiap == 0 }.map { Kunjungan(it, null) }
-    private fun disentuh(v: Kunjungan) = v.jenis.barang.any { c.cekAda(v.kunci(it.nama)) != null }
+    /** Sudah ada yang dicentang atau dibatalkan di daftar ini. */
+    fun disentuh(v: Kunjungan) = v.jenis.barang.any { c.cekAda(v.kunci(it.nama)) != null }
 
     /* ---- bahan yang ada ---- */
     private fun hitungAda(b: String): Boolean {
