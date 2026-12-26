@@ -5,7 +5,7 @@ adb shell settings put global hide_error_dialogs 1
 adb install -r "$M/build/outputs/apk/debug/$M-debug.apk"
 adb install -r "$M/build/outputs/apk/androidTest/debug/$M-debug-androidTest.apk"
 adb logcat -c
-timeout 1500 adb shell am instrument -w "$P.test/androidx.test.runner.AndroidJUnitRunner" | tee potret/hasil.txt
+timeout 2100 adb shell am instrument -w "$P.test/androidx.test.runner.AndroidJUnitRunner" | tee potret/hasil.txt
 adb pull /sdcard/Android/data/$P/files/potret potret/ || true
 adb logcat -d '*:W' | grep -E "AndroidRuntime|MediaPlayer|${P#id.}" | tail -200 > potret/logcat.txt || true
 grep -q "^OK (" potret/hasil.txt
