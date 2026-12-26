@@ -129,14 +129,14 @@ fun LayarBeranda(gulir: ScrollState, mulaiHari: (Int) -> Unit, mulaiBebas: (Stri
         val sat = tinggi / 1000f; val kepadatan = LocalDensity.current; val layar = maxWidth
         val tuju = with(kepadatan) { ((1790f * sat.value).dp - layar * .5f).roundToPx() }
         // Pertama dibuka, pulaunya diperlihatkan dulu, lalu berhenti di sekolah.
-        LaunchedEffect(gulir.maxValue) { if (gulir.maxValue in 1 until Int.MAX_VALUE && !Kunjungan.sudah) { Kunjungan.sudah = true; gulir.scrollTo((tuju + with(kepadatan) { (900f * sat.value).dp.roundToPx() }).coerceAtMost(gulir.maxValue)); gulir.animateScrollTo(tuju, tween(2200, easing = FastOutSlowInEasing)) } }
+        LaunchedEffect(gulir.maxValue) { if (gulir.maxValue in 1 until Int.MAX_VALUE && !Kunjungan.sudah) { Kunjungan.sudah = true; gulir.scrollTo((tuju + with(kepadatan) { (900f * sat.value).dp.roundToPx() }).coerceAtMost(gulir.maxValue)); if (n == 0) s.ucap("Ini pulaumu. Ketuk hewannya, yuk!"); gulir.animateScrollTo(tuju, tween(2200, easing = FastOutSlowInEasing)) } }
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(tinggi)) {
             Jauh(tinggi, layar, gulir, waktu)
             Box(Modifier.fillMaxSize().horizontalScroll(gulir)) { Box(Modifier.size((LEBAR_PULAU * sat.value).dp, tinggi)) {
-                Tanah(); val m = Isi.minggu[minOf(n / 5, Isi.minggu.lastIndex)]
+                Tanah(); val m = Isi.minggu[minOf(n / 5, Isi.minggu.lastIndex)]; val salam = "Halo! Aku ${Isi.teman[m.teman]}. Yuk, main!"
                 LOKASI.forEach { x -> TempatPulau(x, sat) { sapa = null; s.nada(Suara.KETUK)
                     when (x.id) { "dermaga" -> peta(); "pantai" -> pantai(); "sekolah" -> hariIni(); else -> if (x.isi.size == 1) main(x.isi[0]) else pilih = x } } }
-                Box(Modifier.offset((1916 * sat.value).dp - (330 * .4f * sat.value).dp, (520 * sat.value).dp).height((330 * sat.value).dp).clickable(remember { MutableInteractionSource() }, null) { s.nada(Suara.KETUK); hariIni() }) { Tokoh(m.teman, "happy") }
+                Box(Modifier.offset((1916 * sat.value).dp - (330 * .4f * sat.value).dp, (520 * sat.value).dp).height((330 * sat.value).dp).clickable(remember { MutableInteractionSource() }, null) { if (s.ada(salam)) s.ucap(salam) else hariIni() }) { Tokoh(m.teman, "happy", bicara = s.kalimat == salam) }
                 Papan(m.skill, sat) { s.nada(Suara.KETUK); hariIni() }
                 val punya = k.kartuHewan.map { it.drop(2) }.toSet()
                 Isi.hewan.forEach { hw -> RUMAH[hw.id]?.let { r -> HewanPulau(hw, r, hw.id in punya, sat, waktu) { s.nada(Suara.KETUK); sapa = hw; if (hw.id in punya) s.ucap(hw.fakta) else s.ucap("Siapa aku?", hw.petunjuk.first()) } } }

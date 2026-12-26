@@ -189,7 +189,7 @@ private fun Pembuka(hari: Int, lanjut: () -> Unit) {
 private fun TanyaMisi(hari: Int, bintang: () -> Unit, lanjut: () -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val misi = Rencana.misi(hari); var pilih by remember { mutableStateOf<String?>(null) }
     UcapSaatMuncul(Unit, "Kemarin ada misi di sekolah.", misi, "Gimana, sudah dicoba?")
-    val balas = mapOf("tried" to "Hebat! Mencoba itu berani, apa pun hasilnya.", "later" to "Nggak apa-apa. Nanti kita coba lagi, ya.", "hard" to "Wajar kok kalau masih susah. Coba latihan dulu sama mama atau tante di rumah.")
+    val balas = mapOf("tried" to "Hebat! Mencoba itu berani, apa pun hasilnya.", "later" to "Nggak apa-apa. Nanti kita coba lagi, ya.", "hard" to "Wajar kok kalau masih susah. Coba latihan dulu sama orang di rumah.")
     Buku("kelas", Gambar.anak("lia")) {
         Teks("Kemarin ada misi di sekolah:", 22); Teks(misi, 34, tebal = true); Teks("Gimana, sudah dicoba?", 22)
         listOf("tried" to "Aku sudah coba!", "later" to "Belum sempat", "hard" to "Masih susah").filter { pilih == null || pilih == it.first }.forEach { (v, t) ->
@@ -322,14 +322,14 @@ private fun Susun(daftar: List<List<String>>, bintang: () -> Unit, lanjut: () ->
 @Composable
 private fun Bareng(peran: List<Pair<String, String>>, bintang: () -> Unit, lanjut: () -> Unit) {
     val s = LokalSuara.current; val w = LokalWarna.current; val sudah = remember { mutableStateListOf<Int>() }
-    UcapSaatMuncul(Unit, "Latihan bareng. Ajak mama, papa, tante, atau om.")
+    UcapSaatMuncul(Unit, "Latihan bareng. Ajak ayah, mama, atau nenek.")
     val kartu: @Composable (Int, Modifier) -> Unit = { i, m -> val p = peran[i]
         Column(m, Arrangement.spacedBy(14.dp)) { Teks(p.first, 20)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { TombolSuara("Dengar") { s.ucap(p.first, p.second) }; Teks(p.second, 26, Modifier.weight(1f), tebal = true) }
             if (i in sudah) Row(Modifier.background(w.daunTipis, RoundedCornerShape(16.dp)).padding(24.dp, 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Ikon("check", 28.dp, w.daun); Teks("Hebat!", 22, tebal = true, warna = w.daun) }
             else Tombol("Sudah kami coba", { sudah += i; bintang(); s.nada(Suara.BENAR) }, warna = w.halaman) } }
     Penuh(w.langit) {
-        Teks("Latihan bareng", 42, tebal = true, rata = TextAlign.Center); Teks("Ajak mama, papa, tante, atau om. Orang dewasa jadi temannya, kamu bilang kalimatnya.", 22, rata = TextAlign.Center)
+        Teks("Latihan bareng", 42, tebal = true, rata = TextAlign.Center); Teks("Ajak ayah, mama, atau nenek. Orang dewasa jadi temannya, kamu bilang kalimatnya.", 22, rata = TextAlign.Center)
         if (LokalUkuran.current == Ukuran.HP) peran.indices.forEach { kartu(it, Modifier.fillMaxWidth()) } else Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) { peran.indices.forEach { kartu(it, Modifier.weight(1f)) } }
         Tombol("Lanjut", lanjut, utama = true)
     }
