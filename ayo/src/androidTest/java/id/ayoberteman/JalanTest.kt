@@ -16,6 +16,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.regex.Pattern
 
 /** Menyentuh layar seperti anak dan orang tua, sambil memotret tiap layar. */
 @RunWith(AndroidJUnit4::class)
@@ -37,7 +38,7 @@ class JalanTest {
     private fun naik() { repeat(6) { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, hp.displayWidth * 3 / 4, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
     private fun tunggu(s: BySelector, ms: Long = 8000, geser: Boolean = false): UiObject2 {
         val t = SystemClock.uptimeMillis(); var g = 0
-        while (SystemClock.uptimeMillis() - t < ms) { cari(s)?.let { return it }; SystemClock.sleep(200); if (geser && SystemClock.uptimeMillis() - t > 1200 && g++ < 14) geserTurun() }
+        while (SystemClock.uptimeMillis() - t < ms) { cari(s)?.let { return it }; SystemClock.sleep(200); if (geser && SystemClock.uptimeMillis() - t > 1200 && g++ < 40) geserTurun() }
         potret("GAGAL"); throw AssertionError("tidak ketemu: $s")
     }
     private fun ada(t: String) = cari(By.textContains(t)) != null
@@ -48,21 +49,21 @@ class JalanTest {
         SystemClock.sleep(550)
     }
     private fun tekanKet(t: String) { tunggu(By.desc(t)).click(); SystemClock.sleep(900) }
-    private fun lanjut() { if (ada("Berikutnya")) tekan("Berikutnya") else tekan("Lanjut") }
+    private fun lanjut() { tunggu(By.text(Pattern.compile("Berikutnya|Lanjut")), 14_000, true).click(); SystemClock.sleep(900) }
 
     @Test fun jelajah() {
         potret("beranda"); tekan("Main", false); potret("pembuka"); assertTrue("suara pembuka terdengar", app.suara.bicara)
         tekan("Ayo mulai"); potret("cerita")
         val c = Isi.cerita.getValue(Isi.minggu[0].cerita[0])
         tekan(c.adegan[0].pilihan.first { !it.ramah }.teks); potret("cerita-salah")
-        c.adegan.forEachIndexed { i, a -> tekan(a.benar.teks); if (i == 0) potret("cerita-benar"); tekan("Aku udah bilang!"); tekan("Lanjut") }
+        c.adegan.forEachIndexed { i, a -> tekan(a.benar.teks); if (i == 0) potret("cerita-benar"); tekan("Aku udah bilang!"); lanjut() }
         potret("tebak")
         repeat(4) { k -> for (p in listOf("Senang", "Sedih", "Marah", "Takut")) { if (ada("Betul!")) break; tekan(p) }; if (k == 0) potret("tebak-benar"); lanjut() }
         potret("ramah")
         repeat(4) { k -> tekan("Ramah"); if (!ada("Betul, itu")) tekan("Kurang ramah"); if (k == 0) potret("ramah-benar"); lanjut() }
         potret("susun"); val kata = Isi.minggu[0].susun[0]
         kata.forEach { w -> val o = hp.findObjects(By.text(w)).maxBy { it.visibleCenter.y }; o.click(); SystemClock.sleep(500) }
-        potret("susun-jadi"); tekan("Lanjut"); potret("tamat")
+        potret("susun-jadi"); lanjut(); potret("tamat")
         assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
         tekan("Selesai"); SystemClock.sleep(600); potret("beranda-besok"); assertTrue(ada("Sampai besok"))
     }
@@ -76,7 +77,7 @@ class JalanTest {
         tekan("Napas tenang"); tekan("Mulai", false); SystemClock.sleep(2600); potret("napas"); tekanKet("Kembali"); naik()
         val o = tunggu(By.desc("Untuk orang tua, tahan dua detik")); hp.swipe(o.visibleCenter.x, o.visibleCenter.y, o.visibleCenter.x, o.visibleCenter.y, 450); SystemClock.sleep(900)
         potret("orangtua"); assertTrue("menu orang tua terbuka", ada("Pembaruan aplikasi"))
-        tunggu(By.text("Pengaturan"), 20_000, true); geserTurun(); potret("orangtua-pengaturan"); tunggu(By.text("Rekam suara keluarga"), 14_000, true); geserTurun(); tekan("Umum"); potret("orangtua-rekam")
+        tunggu(By.text("Pengaturan"), 20_000, true); geserTurun(); potret("orangtua-pengaturan"); tunggu(By.text("Rekam suara keluarga"), 40_000, true); geserTurun(); tekan("Umum"); potret("orangtua-rekam")
         val t = app.kemajuan.cadangan(); alat.runOnMainSync { app.kemajuan.hapusSemua(); assertTrue(app.kemajuan.pulihkan(t)) }; assertEquals(12, app.kemajuan.selesai.size); assertEquals(148, app.kemajuan.bintang)
         // batas waktu dan istirahat
         hp.pressBack(); alat.runOnMainSync { app.kemajuan.aturJeda(15); app.kemajuan.sejakIstirahat = 15 * 60 }; SystemClock.sleep(2500); potret("istirahat"); assertTrue(ada("Istirahat sebentar"))

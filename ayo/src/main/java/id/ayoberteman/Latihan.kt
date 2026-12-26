@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -119,15 +120,22 @@ fun Buku(tempat: String?, tokoh: String, wajah: Boolean = false, ucapan: Pair<St
         }
     }
     val isi: @Composable (Modifier) -> Unit = { m ->
-        Column(m.background(w.halaman).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (u == Ukuran.HP) 16.dp else 38.dp, 24.dp), Arrangement.spacedBy(16.dp, if (u == Ukuran.LEBAR) Alignment.CenterVertically else Alignment.Top)) { halaman() }
+        Column(m.background(w.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (u == Ukuran.HP) 16.dp else 38.dp, 24.dp), Arrangement.spacedBy(16.dp, if (u == Ukuran.LEBAR) Alignment.CenterVertically else Alignment.Top)) { halaman() }
     }
     if (u == Ukuran.LEBAR) Row(Modifier.fillMaxSize()) { gambar(Modifier.weight(1f).fillMaxHeight()); isi(Modifier.weight(1f).fillMaxHeight()) }
     else Column(Modifier.fillMaxSize()) { gambar(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .62f else .8f)); isi(Modifier.fillMaxWidth().weight(1f)) }
 }
+/** Kalau isinya bertambah (hasil jawaban dan tombol lanjut), gulir ke bawah supaya tidak tersembunyi. */
+@Composable
+private fun gulirOtomatis(): ScrollState {
+    val g = rememberScrollState(); var awal by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(g.maxValue) { val m = g.maxValue; if (m == Int.MAX_VALUE) return@LaunchedEffect; val a = awal; if (a == null) awal = m else if (m > a) g.animateScrollTo(m) }
+    return g
+}
 @Composable
 private fun Penuh(warna: Color, bingkai: Boolean = false, isi: @Composable () -> Unit) =
     Box(Modifier.fillMaxSize().background(warna).then(if (bingkai) Modifier.border(if (LokalUkuran.current == Ukuran.HP) 8.dp else 16.dp, Warna.Kayu) else Modifier), Alignment.Center) {
-        Column(Modifier.widthIn(max = 960.dp).verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(28.dp, 24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { isi() }
+        Column(Modifier.widthIn(max = 960.dp).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(28.dp, 24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { isi() }
     }
 @Composable
 private fun Hasil(teks: String, tombol: String?, tinta: Color = LokalWarna.current.tinta, tekan: () -> Unit = {}) {

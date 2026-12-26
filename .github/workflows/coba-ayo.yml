@@ -8,7 +8,7 @@ on:
     paths: ["ayo/**", ".github/workflows/coba-ayo.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: coba-ayo
@@ -47,9 +47,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           disable-animations: true
           script: bash alat/coba.sh
-      - uses: actions/upload-artifact@v4
+      # Foto ditaruh di cabang sendiri dan ditimpa tiap uji, supaya riwayat main tetap bersih.
+      - name: Simpan foto
         if: always()
-        with:
-          name: potret-${{ matrix.nama }}
-          path: potret
-          retention-days: 7
+        run: |
+          mkdir -p potret && cd potret && git init -q -b hasil && git add -A
+          git -c user.name=uji -c user.email=uji@users.noreply.github.com commit -qm "Foto uji ${{ matrix.nama }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "hasil:uji-ayo-${{ matrix.nama }}"
