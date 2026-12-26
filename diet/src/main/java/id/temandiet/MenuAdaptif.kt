@@ -87,11 +87,16 @@ class MenuAdaptif(private val h: Hitung) {
     val berubah: Int get() { val t = maxOf(hariIni(), h.mulai); return (0L..6L).sumOf { d -> menu(t.plusDays(d)).makan.count { it.pengganti.isNotEmpty() } } }
 
     /* ---- persiapan ---- */
-    /** Bahan beku yang perlu dicairkan malam ini untuk makan malam besok. */
-    fun cairkan(t: LocalDate): String? = masakBesok(t, "malam")
-    /** Lauk makan siang yang dimasak besok, cukup direndam sebentar sebelum masak. */
-    fun rendam(t: LocalDate): String? = masakBesok(t, "siang")
-    private fun masakBesok(t: LocalDate, jenis: String): String? = menu(t.plusDays(1)).makan.find { it.jenis == jenis && !it.bekal }?.resep?.let { p.lauk[it].kelompok }?.takeIf { it !in listOf("telur", "tahu", "") }?.let { if (it == "sapi") "daging sapi" else it }
+    /** Malam untuk memindahkan lauk ke kulkas, sekali jalan untuk satu atau dua hari berikutnya. Yang cair aman dimasak dalam dua hari. */
+    private fun sampai(t: LocalDate) = when (t.dayOfWeek) { DayOfWeek.SUNDAY, DayOfWeek.TUESDAY, DayOfWeek.THURSDAY -> 2L; DayOfWeek.SATURDAY -> 1L; else -> 0L }
+    fun cairkan(t: LocalDate): List<String> = (1L..sampai(t)).map { t.plusDays(it) }.filter { it >= h.mulai }.flatMap { d -> menu(d).makan.filter { it.jenis in listOf("siang", "malam") && !it.bekal && it.resep != null } }
+        .map { p.lauk[it.resep!!].kelompok }.filter { it !in listOf("telur", "tahu", "") }.map { if (it == "sapi") "daging sapi" else it }.distinct()
+    /** Telur yang dikukus bareng nasi malam ini, cukup sampai malam mengukus berikutnya. */
+    fun telur(t: LocalDate): Int { val hari = when (t.dayOfWeek) { DayOfWeek.SUNDAY, DayOfWeek.TUESDAY -> 2L; DayOfWeek.THURSDAY -> 3L; else -> 0L }
+        return (1L..hari).map { t.plusDays(it) }.filter { it >= h.mulai }.sumOf { d -> menu(d).makan.sumOf { x -> Regex("(\\d+) telur rebus").find(x.judul)?.groupValues?.get(1)?.toInt() ?: 0 } } }
+    /** Semua yang dikerjakan malam ini, paling lama beberapa menit. */
+    fun malam(t: LocalDate): List<String> = listOfNotNull(telur(t).takeIf { it > 0 }?.let { "Kukus $it telur di atas nasi" }, cairkan(t).takeIf { it.isNotEmpty() }?.let { "Pindahkan ${it.gabung()} ke kulkas bawah" }, rendamOat(t).takeIf { it > 0 }?.let { "Rendam oat buat $it hari" })
+    private fun List<String>.gabung() = if (size < 2) joinToString("") else dropLast(1).joinToString(", ") + " dan " + last()
     /** Yang diambil untuk satu hari: masakannya dan takaran pokoknya. */
     fun ambil(t: LocalDate): List<Pair<Makan, String>> { val hari = t.hari.take(3)
         return menu(t).makan.filter { it.jenis in listOf("siang", "malam") && !it.bekal && it.resep != null }.map { m -> val porsi = if ("bekal" in m.label) 2 else 1; val kapan = if (m.jenis == "siang") "Makan siang" else "Makan malam"
