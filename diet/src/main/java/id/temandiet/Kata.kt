@@ -45,5 +45,5 @@ fun pisahTakaran(t: String): Pair<String, String> {
 }
 /** Nama bahan sependek mungkin untuk pengingat malam: "Ayam fillet dada beku" jadi "ayam". */
 fun namaPendek(bahan: String) = when (val k = kunciGambar(bahan)) { "sapi" -> "daging sapi"; "luar" -> kalimat(bahan).lowercase(); else -> k }
-fun Program.cariResep(m: Makan): Int? { val n = m.nama.lowercase(); return semuaResep.indexOfFirst { r -> val x = kalimat(r.judul).lowercase(); x.startsWith(n) || n.startsWith(x) }.takeIf { it >= 0 } }
+fun Program.cariResep(m: Makan): Int? { m.resep?.let { return it }; val n = m.nama.lowercase(); return semuaResep.indexOfFirst { r -> val x = kalimat(r.judul).lowercase(); x.startsWith(n) || n.startsWith(x) }.takeIf { it >= 0 } }
 val Program.semuaResep get() = lauk + minuman + sambal

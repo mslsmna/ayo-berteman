@@ -39,28 +39,28 @@ class Hitung(val p: Program, val c: Catatan) {
     fun menuB(n: Int) = maxOf(0, n) / 7 % 2 == 1
     fun mingguMenu(n: Int) = if (menuB(n)) p.menuB else p.menuA
     val awalMinggu: LocalDate get() = mulai.plusDays(maxOf(0, hariKe(hariIni())).toLong() / 7 * 7)
+    val adaptif = MenuAdaptif(this)
     /** Fase 2 dan 3 mengurangi karbo makan siang dan malam, jadi angkanya ikut dikurangi. */
-    fun sesuaiFase(d: HariMenu): HariMenu {
+    fun sesuaiFase(m: Makan): Makan {
         val potong = when (p.fase.indexOf(fase)) { 1 -> .2; 2 -> .3; else -> 0.0 }
-        return d.copy(makan = d.makan.map { m ->
-            val k = if (m.label.startsWith("Makan") && "di luar" !in m.judul) (m.karbo * potong).roundToInt() else 0
-            m.copy(kkal = m.kkal - k * 4, karbo = m.karbo - k)
-        })
+        val k = if (m.label.startsWith("Makan") && "di luar" !in m.judul) (m.karbo * potong).roundToInt() else 0
+        return m.copy(kkal = m.kkal - k * 4, karbo = m.karbo - k)
     }
     val catatanFase get() = when (p.fase.indexOf(fase)) {
         1 -> "Fase 2: kurangi nasi merah, kentang, dan ubi sekitar 20%. Lauk tetap."
         2 -> "Fase 3: kurangi karbo sekitar 30% dan minyak jadi 1 sdt sehari. Lauk tetap."
         else -> ""
     }
-    val menuHariIni: HariMenu get() { val n = hariKe(hariIni()); return sesuaiFase(mingguMenu(n)[if (n < 0) 0 else n % 7]) }
-    fun tuntas(t: LocalDate, d: HariMenu) = c.log(t).makan.let { m -> d.makan.indices.all { it in m } }
+    val menuHariIni: HariMenu get() = adaptif.menu(maxOf(hariIni(), mulai))
+    fun tuntas(t: LocalDate) = c.log(t).makan.let { m -> adaptif.menu(t).makan.indices.all { it in m } }
     fun kunciJadwal(t: LocalDate) = when (t.dayOfWeek) { DayOfWeek.FRIDAY -> "B"; DayOfWeek.SATURDAY -> "S"; DayOfWeek.SUNDAY -> "M"; else -> "A" }
 
     /* ---- belanja ---- */
     fun harga(b: Barang) = c.harga(b.nama) ?: b.hargaAwal
     fun biaya(b: Barang) = if (b.kali != null) (harga(b) * b.kali).roundToInt() else harga(b)
-    fun biaya(d: Daftar) = d.barang.sumOf { biaya(it) }
-    val belanjaSebulan get() = p.putaran.sumOf { g -> if (g.bulan == 0) 0.0 else g.daftar.sumOf { biaya(it) }.toDouble() / (g.bulan ?: 1) }.roundToInt()
+    fun biaya(d: JenisBelanja) = d.barang.sumOf { biaya(it) }
+    /** Satu bulan belanja dihitung 28 hari. Yang tidak terjadwal tidak masuk budget. */
+    val belanjaSebulan get() = p.belanja.sumOf { d -> biaya(d) * when (d.tiap) { 0 -> 0.0; 84 -> 1 / 3.0; 10 -> 3.0; else -> 28.0 / d.tiap } }.roundToInt()
     fun hargaOnline(o: Online) = c.harga("@" + o.id) ?: o.harga
     val onlineSebulan get() = p.online.sumOf { (hargaOnline(it) * it.harian * 30 / it.isi).roundToInt() }
     /** Sisa stok berkurang sendiri tiap hari sejak diisi. Batas pesan dihitung mundur dari lama kirim. */
@@ -88,6 +88,8 @@ class Hitung(val p: Program, val c: Catatan) {
         }
         return titik
     }
+    /** Berat menurut rencana pada satu tanggal, atau null di luar masa program. */
+    fun rencanaBerat(t: LocalDate): Double? { val m = selisih(mulai, t) / 7.0; val r = perkiraan; if (m < 0 || m > r.last().minggu) return null; val i = m.toInt().coerceAtMost(r.lastIndex - 1).coerceAtLeast(0); val b = r.getOrElse(i + 1) { r[i] }; return r[i].kg + (b.kg - r[i].kg) * (m - i) }
     val tanggalTarget: LocalDate get() = mulai.plusWeeks(perkiraan.last().minggu.toLong())
     val rata7: Double? get() = c.berat.filter { selisih(it.tanggal, hariIni()) < 7 }.map { it.nilai }.average().takeIf { !it.isNaN() }
     val beruntun: Int get() { var n = 0; for (i in 0L until 366L) { if (c.log(hariIni().minusDays(i)).aktif) n++ else if (i > 0) break }; return n }

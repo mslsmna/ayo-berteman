@@ -33,4 +33,4 @@ Simpan `kunci-ayo-berteman.txt` baik-baik dan jangan dibagikan. Kalau hilang, ap
 
 ## Lisensi bahan
 
-Suara dibuat dengan Supertonic 3 dari Supertone (OpenRAIL-M). Huruf Andika dari SIL International dan Sofia Sans dari Lettersoup (OFL 1.1).
+Suara dibuat dengan Supertonic 3 dari Supertone (OpenRAIL-M). Huruf Andika dari SIL International dan Instrument Sans dari Instrument (OFL 1.1).

@@ -17,9 +17,10 @@ class Catatan(ctx: Context, awal: String) {
     private val kosong = awal
     private var s = simpanan.getString("S", null)?.let { urai(it) } ?: JSONObject(awal)
     /** Naik tiap ada perubahan, supaya layar yang membaca catatan ikut digambar ulang. */
-    private var versi by mutableIntStateOf(0)
+    var versi by mutableIntStateOf(0); private set
+    var saatBerubah: () -> Unit = {}
     private fun baca(): JSONObject { versi; return s }
-    private inline fun ubah(kerja: (JSONObject) -> Unit) { kerja(s); simpanan.edit().putString("S", s.toString()).apply(); versi++ }
+    private inline fun ubah(kerja: (JSONObject) -> Unit) { kerja(s); simpanan.edit().putString("S", s.toString()).apply(); versi++; saatBerubah() }
     private fun wadah(k: String) = s.optJSONObject(k) ?: JSONObject().also { s.put(k, it) }
 
     fun profil(k: String) = baca().getJSONObject("profil").ada(k)
@@ -52,12 +53,27 @@ class Catatan(ctx: Context, awal: String) {
         val l = semua.optJSONObject(t) ?: JSONObject().put("air", 0).put("done", JSONObject()).put("gerak", false).also { b -> semua.put(t, b) }
         kerja(l)
     }
-    fun centangMakan(i: Int, ya: Boolean) = ubahHari { l -> (l.optJSONObject("done") ?: JSONObject().also { l.put("done", it) }).put("p$i", ya) }
+    /** Yang dimakan ikut disimpan, supaya catatan hari itu tidak berubah walau menunya kemudian menyesuaikan. */
+    fun centangMakan(i: Int, ya: Boolean, isi: Makan? = null) = ubahHari { l ->
+        (l.optJSONObject("done") ?: JSONObject().also { l.put("done", it) }).put("p$i", ya)
+        val m = l.optJSONObject("menu") ?: JSONObject().also { l.put("menu", it) }
+        if (!ya) m.remove("$i") else if (isi != null) m.put("$i", JSONObject().put("l", isi.label).put("j", isi.judul).put("k", isi.kkal).put("p", isi.protein).put("c", isi.karbo).put("f", isi.lemak).put("n", isi.catatan).put("t", isi.jenis).put("r", isi.resep ?: -1).put("o", isi.pokok).put("s", isi.sayur).put("b", isi.bekal).put("g", isi.pengganti))
+    }
+    fun makanTersimpan(t: LocalDate, i: Int): Makan? = baca().optJSONObject("log")?.optJSONObject(t.toString())?.optJSONObject("menu")?.optJSONObject("$i")?.let { Makan(it.ada("l"), it.ada("j"), it.optInt("k"), it.optInt("p"), it.optInt("c"), it.optInt("f"), it.ada("n"), it.ada("t"), it.optInt("r").takeIf { r -> r >= 0 }, it.ada("o"), it.ada("s"), it.optBoolean("b"), it.ada("g")) }
+    /** Menu yang ditukar sendiri oleh pemakai: nomor resep, atau nomor pilihan untuk sarapan dan snack. */
+    fun tukar(t: LocalDate, i: Int): Int? = baca().optJSONObject("tukar")?.let { o -> if (o.has("$t:$i")) o.optInt("$t:$i") else null }
+    fun aturTukar(t: LocalDate, i: Int, pilihan: Int?) = ubah { val o = wadah("tukar"); if (pilihan == null) o.remove("$t:$i") else o.put("$t:$i", pilihan) }
     fun aturAir(gelas: Int) = ubahHari { it.put("air", gelas.coerceIn(0, AIR_MAKS)) }
     fun aturGerak(ya: Boolean) = ubahHari { it.put("gerak", ya) }
 
     fun cek(k: String) = baca().optJSONObject("cek")?.optBoolean(k) ?: false
+    /** Null berarti belum pernah disentuh, beda dengan sengaja tidak dicentang. */
+    fun cekAda(k: String): Boolean? = baca().optJSONObject("cek")?.let { if (it.has(k)) it.optBoolean(k) else null }
+    /** Memindahkan centang dari kunci lama yang memakai nomor urut. */
+    fun pindahCek(peta: Map<String, String>) { val c = s.optJSONObject("cek") ?: return; if (c.kunci().any { it in peta }) ubah { peta.forEach { (a, b) -> if (c.has(a)) { if (c.optBoolean(a)) c.put(b, true); c.remove(a) } } } }
     fun aturCek(k: String, ya: Boolean) = ubah { wadah("cek").put(k, ya) }
+    /** Mencentang satu daftar sekaligus, atau mengembalikannya seperti belum disentuh. */
+    fun centangSemua(daftar: List<String>, ya: Boolean) = ubah { val c = wadah("cek"); daftar.forEach { if (ya) c.put(it, true) else c.remove(it) } }
     fun hapusCek(awalan: String) = ubah { val c = wadah("cek"); c.kunci().filter { it.startsWith(awalan) }.forEach { c.remove(it) } }
 
     fun harga(k: String): Int? = baca().optJSONObject("harga")?.ada(k)?.let { bulat(it) }
