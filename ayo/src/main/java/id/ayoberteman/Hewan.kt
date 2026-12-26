@@ -104,10 +104,11 @@ private fun latar(tempat: String) = when (tempat) { "laut", "sungai" -> Color(0x
 
 /** Dua bagian: gambar di satu sisi, pilihan di sisi lain. Di layar tegak jadi atas dan bawah. */
 @Composable
-private fun Dua(gambar: @Composable BoxScope.() -> Unit, isi: @Composable () -> Unit) {
-    val u = LokalUkuran.current; val kanan: @Composable (Modifier) -> Unit = { m -> Column(m.background(LokalWarna.current.halaman).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(if (u == Ukuran.HP) 16.dp else 34.dp, 18.dp), Arrangement.spacedBy(14.dp, if (u == Ukuran.LEBAR) Alignment.CenterVertically else Alignment.Top)) { isi() } }
-    if (u == Ukuran.LEBAR) Row(Modifier.fillMaxSize()) { Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(), content = gambar); kanan(Modifier.weight(1f).fillMaxHeight()) }
-    else Column(Modifier.fillMaxSize()) { Box(Modifier.fillMaxWidth().weight(if (u == Ukuran.HP) .72f else .9f).clipToBounds(), content = gambar); kanan(Modifier.fillMaxWidth().weight(1f)) }
+private fun Dua(latar: Color, gambar: @Composable BoxScope.() -> Unit, isi: @Composable () -> Unit) {
+    val u = LokalUkuran.current; val w = LokalWarna.current
+    if (u == Ukuran.LEBAR) Box(Modifier.fillMaxSize().background(latar)) { Box(Modifier.fillMaxHeight().fillMaxWidth(.44f).clipToBounds(), content = gambar)
+        Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.57f).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 28.dp, top = 18.dp, bottom = 18.dp), Alignment.Center) { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(w.halaman).verticalScroll(gulirOtomatis()).padding(34.dp, 26.dp), Arrangement.spacedBy(14.dp)) { isi() } } }
+    else Tumpuk(if (u == Ukuran.HP) .42f else .48f, latar, { Box(Modifier.fillMaxSize().padding(bottom = 26.dp), content = gambar) }) { isi() }
 }
 
 /* ---------- tebak hewan ---------- */
@@ -115,10 +116,11 @@ private fun Dua(gambar: @Composable BoxScope.() -> Unit, isi: @Composable () -> 
 fun MainTebakan(daftar: List<Hewan>, bintang: () -> Unit, lanjut: () -> Unit) { var r by remember { mutableIntStateOf(0) }; key(r) { SatuTebakan(daftar[r], r, daftar.size, bintang) { if (r < daftar.lastIndex) r++ else lanjut() } } }
 @Composable
 private fun SatuTebakan(h: Hewan, ke: Int, dari: Int, bintang: () -> Unit, lanjut: () -> Unit) {
-    val s = LokalSuara.current; val w = LokalWarna.current; val kelas = LokalKemajuan.current.kelasPakai; var buka by remember { mutableIntStateOf(if (kelas == 1) 2 else 1) }; val salah = remember { mutableStateListOf<String>() }; var benar by remember { mutableStateOf(false) }; val lingkup = rememberCoroutineScope()
+    val s = LokalSuara.current; val w = LokalWarna.current; val kelas = LokalKemajuan.current.kelasPakai; val mula = if (kelas == 1) 2 else 1; var buka by remember { mutableIntStateOf(mula) }; val salah = remember { mutableStateListOf<String>() }; var benar by remember { mutableStateOf(false) }; val lingkup = rememberCoroutineScope()
     val pilihan = remember { val mirip = Isi.hewan.filter { it.id != h.id }.shuffled().sortedByDescending { it.tempat == h.tempat }; (mirip.take(if (kelas == 1) 1 else 2) + mirip.takeLast(8).shuffled().take(if (kelas == 1) 2 else 1) + h).distinct().shuffled() }; val muncul = remember { Animatable(.7f) }
-    UcapSaatMuncul(Unit, "Siapa aku?")
-    Dua({ Box(Modifier.fillMaxSize().background(if (benar) latar(h.tempat) else Color(0xFF1F7F95)), Alignment.Center) {
+    // Tiap petunjuk yang baru terbuka langsung dibacakan.
+    LaunchedEffect(buka) { if (!benar) { if (buka <= mula) s.ucap("Siapa aku?", *h.petunjuk.take(buka).toTypedArray()) else if (salah.isEmpty()) s.ucap(h.petunjuk[buka - 1]) else s.ucap("Bukan. Buka satu petunjuk lagi, yuk.", h.petunjuk[buka - 1]) } }
+    Dua(if (benar) latar(h.tempat) else Color(0xFF1F7F95), { Box(Modifier.fillMaxSize(), Alignment.Center) {
         if (benar) GambarHewan(h.id, Modifier.fillMaxSize(.8f).graphicsLayer { scaleX = muncul.value; scaleY = muncul.value }) else if (kelas == 1) GambarHewan(h.id, Modifier.fillMaxSize(.7f), ColorFilter.tint(Warna.Gelap)) else Teks("?", 150, tebal = true, warna = Warna.Kuning) }
         if (benar) Kertas(banyak = 40) }) {
         Teks("${ke + 1} dari $dari", 18); Teks(if (benar) h.nama + "!" else "Siapa aku?", 38, tebal = true)
@@ -126,7 +128,7 @@ private fun SatuTebakan(h: Hewan, ke: Int, dari: Int, bintang: () -> Unit, lanju
         else {
             h.petunjuk.take(buka).forEachIndexed { i, t -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(38.dp).background(Warna.Kuning, CircleShape), Alignment.Center) { Teks("${i + 1}", 20, tebal = true, warna = Warna.Gelap) }; Teks(t, 24, Modifier.weight(1f)) } }
             if (buka < 3) Tombol("Petunjuk lagi", { s.nada(Suara.KETUK); buka++ }, ukuran = 20, tinggi = 52.dp)
-            pilihan.chunked(2).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { b.forEach { x -> Timbul({ if (x.id !in salah) { if (x.id == h.id) { benar = true; repeat(4 - buka) { bintang() }; s.nada(Suara.BENAR); s.ucap("Betul! Kamu kenal banyak hewan.", h.fakta); lingkup.launch { muncul.animateTo(1f, spring(dampingRatio = .4f, stiffness = 220f)) } } else { salah += x.id; s.nada(Suara.LEMBUT); if (buka < 3) { buka++; s.ucap("Bukan. Buka satu petunjuk lagi, yuk.") } } } }, Modifier.weight(1f).height(92.dp).alpha(if (x.id in salah) .35f else 1f), sudut = 18.dp, rata = x.id in salah) {
+            pilihan.chunked(2).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { b.forEach { x -> Timbul({ if (x.id !in salah) { if (x.id == h.id) { benar = true; repeat(4 - buka) { bintang() }; s.nada(Suara.BENAR); s.ucap("Betul! Kamu kenal banyak hewan.", h.fakta); lingkup.launch { muncul.animateTo(1f, spring(dampingRatio = .4f, stiffness = 220f)) } } else { salah += x.id; s.nada(Suara.LEMBUT); if (buka < 3) buka++ else s.ucap("Bukan. Coba yang lain, yuk.") } } }, Modifier.weight(1f).height(92.dp).alpha(if (x.id in salah) .35f else 1f), sudut = 18.dp, rata = x.id in salah) {
                 Row(Modifier.fillMaxSize().padding(10.dp, 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { GambarHewan(x.id, Modifier.size(68.dp)); Teks(x.nama, 20, Modifier.weight(1f), tebal = true) } } } } }
         }
     }
@@ -164,7 +166,7 @@ fun MainHitung(banyak: Int, bintang: () -> Unit, lanjut: () -> Unit) {
         if (habis) Penuh(w.langit) { GambarHewan(pelari, Modifier.size(220.dp)); Teks("Sampai garis akhir!", 42, tebal = true, rata = TextAlign.Center); Tombol("Lanjut", lanjut, utama = true) }
         else key(r) { val x = remember { Soal.buat(k.tingkatHitung, { Isi.hewan(it).nama }) }; val salah = remember { mutableStateListOf<Int>() }; var benar by remember { mutableStateOf(false) }
             LaunchedEffect(benar) { if (benar) { delay(if (naik) 2600 else 1150); naik = false; r++ } }
-            Dua({ Box(Modifier.fillMaxSize().background(w.langit), Alignment.Center) { GambarSoal(x, Modifier.fillMaxSize().padding(18.dp)) } }) {
+            Dua(w.langit, { Box(Modifier.fillMaxSize(), Alignment.Center) { GambarSoal(x, Modifier.fillMaxSize().padding(18.dp)) } }) {
                 Teks(x.teks, 30, tebal = true); if (salah.isNotEmpty() && !benar) Teks(x.bantuan, 22, warna = w.daun)
                 x.pilihan.chunked(2).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { b.forEach { n -> val ok = benar && n == x.jawab
                     Timbul({ if (!benar && n !in salah) { if (n == x.jawab) { benar = true; bintang(); s.nada(Suara.BENAR); beruntun = if (salah.isEmpty()) beruntun + 1 else 0; val dulu = k.tingkatHitung; if (beruntun >= 3) { beruntun = 0; k.aturTingkat(dulu + 1) } else if (salah.size >= 2) k.aturTingkat(dulu - 1); naik = k.tingkatHitung > dulu; s.ucap(if (naik) "Naik tingkat! Soalnya makin menantang." else "Tepat!") } else { salah += n; s.nada(Suara.LEMBUT); if (salah.size == 1) s.ucap("Belum pas. Coba hitung lagi pelan-pelan.") } } },
@@ -233,10 +235,10 @@ private fun SatuVideo(x: Klip, ke: Int, dari: Int, terjeda: Boolean, bintang: ()
     LaunchedEffect(putaran) { tanya = false; waktu.floatValue = 0f; if (putaran == 0 && ke == 0) { s.ucap("Tonton baik-baik. Nanti ada tebakannya."); delay(2700) } else { s.diam(); delay(350) }
         var lalu = 0L; var bunyi = 0; while (waktu.floatValue < x.detik) withFrameNanos { t -> if (lalu != 0L && !jeda.value) waktu.floatValue += minOf((t - lalu) / 1e9f, .1f); lalu = t; val mulai = when (x.jenis) { "lompat" -> .5f + bunyi * .58f; "putar" -> .5f + bunyi * .72f; else -> 99f }; if (bunyi < x.n && waktu.floatValue >= mulai) { bunyi++; s.nada(Suara.KETUK) } }
         tanya = true; s.ucap(x.tanya) }
-    Dua({ Adegan(x) { waktu.floatValue }
+    Dua(Color(0xFF12242B), { Box(if (LokalUkuran.current == Ukuran.LEBAR) Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 28.dp, end = 10.dp, top = 18.dp, bottom = 18.dp).clip(RoundedCornerShape(26.dp)) else Modifier.fillMaxSize()) { Adegan(x) { waktu.floatValue }
         Row(Modifier.align(Alignment.TopStart).padding(14.dp).background(Color.Black.copy(alpha = .5f), RoundedCornerShape(12.dp)).padding(14.dp, 5.dp)) { Teks("Video ${ke + 1} dari $dari", 18, tebal = true, warna = Color.White) }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = .5f)).then(if (LokalUkuran.current == Ukuran.LEBAR) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier).padding(18.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Teks(x.judul, 24, tebal = true, warna = Color.White); Canvas(Modifier.fillMaxWidth().height(6.dp)) { val r = CornerRadius(3.dp.toPx()); drawRoundRect(Color.White.copy(alpha = .4f), cornerRadius = r); drawRoundRect(Warna.Kuning, size = Size(size.width * (waktu.floatValue / x.detik).coerceIn(0f, 1f), size.height), cornerRadius = r) } }
-        if (benar) Kertas(banyak = 40) }) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = .5f)).padding(18.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Teks(x.judul, 24, tebal = true, warna = Color.White); Canvas(Modifier.fillMaxWidth().height(6.dp)) { val r = CornerRadius(3.dp.toPx()); drawRoundRect(Color.White.copy(alpha = .4f), cornerRadius = r); drawRoundRect(Warna.Kuning, size = Size(size.width * (waktu.floatValue / x.detik).coerceIn(0f, 1f), size.height), cornerRadius = r) } }
+        if (benar) Kertas(banyak = 40) } }) {
         if (!tanya) { Teks("Tonton baik-baik.", 38, tebal = true); Teks("Nanti ada tebakannya.", 24) }
         else { Teks(x.tanya, 34, tebal = true)
             fun pilih(v: String) { if (benar || v in salah) return; if (v == x.jawab) { benar = true; bintang(); s.nada(Suara.BENAR); s.ucap("Tepat! Matamu tajam.") } else { salah += v; s.nada(Suara.LEMBUT); s.ucap("Belum tepat. Putar videonya sekali lagi, yuk.") } }

@@ -26,9 +26,10 @@ import kotlinx.coroutines.delay
 class Aplikasi : Application() {
     lateinit var kemajuan: Kemajuan; private set
     lateinit var suara: Suara; private set
+    lateinit var bunyi: Bunyi; private set
     override fun onCreate() {
         super.onCreate()
-        Isi.muat(this); kemajuan = Kemajuan(this); suara = Suara(this, kemajuan)
+        Isi.muat(this); kemajuan = Kemajuan(this); suara = Suara(this, kemajuan); bunyi = Bunyi(this, kemajuan)
         Pembaruan.siapkan(this, BuildConfig.REPO, BuildConfig.SALURAN, BuildConfig.VERSION_CODE)
     }
 }
@@ -41,12 +42,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             BoxWithConstraints {
                 val u = if (minOf(maxWidth, maxHeight) < 600.dp && maxWidth < 840.dp) Ukuran.HP else if (maxWidth > maxHeight && maxWidth >= 840.dp) Ukuran.LEBAR else Ukuran.TEGAK
-                CompositionLocalProvider(LokalSuara provides app.suara, LokalKemajuan provides app.kemajuan) { Tema(u) { Utama() } }
+                CompositionLocalProvider(LokalSuara provides app.suara, LokalKemajuan provides app.kemajuan, LokalBunyi provides app.bunyi) { Tema(u) { Utama() } }
             }
         }
     }
-    override fun onStart() { super.onStart(); Pembaruan.layarTerbuka = true; app.suara.kembali(); Pembaruan.periksa(this) }
-    override fun onStop() { super.onStop(); Pembaruan.layarTerbuka = false; app.kemajuan.simpanWaktu(); app.suara.tinggalkan(); Pembaruan.pasangKalauSiap(this) }
+    override fun onStart() { super.onStart(); Pembaruan.layarTerbuka = true; app.suara.kembali(); app.bunyi.kembali(); Pembaruan.periksa(this) }
+    override fun onStop() { super.onStop(); Pembaruan.layarTerbuka = false; app.kemajuan.simpanWaktu(); app.suara.tinggalkan(); app.bunyi.tinggalkan(); Pembaruan.pasangKalauSiap(this) }
 }
 
 /* ---- pindah layar ---- */
@@ -56,6 +57,7 @@ sealed interface Layar {
     data object Album : Layar
     data object Pustaka : Layar
     data object Pantai : Layar
+    data object Peta : Layar
     data object Kelas : Layar
     data object OrangTua : Layar
 }
@@ -67,6 +69,8 @@ fun Utama() {
     var layar by remember { mutableStateOf<Layar>(if (k.kelas == 0) Layar.Kelas else Layar.Beranda) }
     var pagar by remember { mutableStateOf<Pagar?>(null) }
     var sisa by remember { mutableIntStateOf(0) }
+    /** Letak terakhir di pulau, supaya sesudah bermain kembali ke tempat yang sama. */
+    val jejak = remember { JejakPulau() }
     fun ke(l: Layar) { s.berhentiRekam(); s.diam(); layar = l }
     fun mulaiHari(i: Int) = ke(Layar.Latihan(Rencana.label(i), i, Rencana.hari(i, k), false))
     fun mulaiBebas(judul: String, babak: List<Babak>, asal: Layar = Layar.Beranda) = ke(Layar.Latihan(judul, minOf(k.hariBerikut, Isi.jumlahHari - 1), babak, true, asal))
@@ -89,9 +93,11 @@ fun Utama() {
     }
     BackHandler(pagar != null || layar !is Layar.Beranda) { if (pagar == null) { val l = layar; ke(if (l is Layar.Latihan) l.asal else Layar.Beranda) } }
 
+    val b = LokalBunyi.current; LaunchedEffect(s.bicara) { b.mengecil(s.bicara) }; LaunchedEffect(layar, k.musik) { if (layar !is Layar.Latihan) b.musik(if (layar is Layar.OrangTua || layar is Layar.Kelas) null else "musik_pulau", .3f) }
     Box(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
         when (val l = layar) {
-            Layar.Beranda -> LayarBeranda(::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) })
+            Layar.Beranda -> LayarBeranda(jejak, ::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Peta) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) })
+            Layar.Peta -> LayarPeta({ ke(Layar.Beranda) }, ::mulaiHari)
             Layar.Kelas -> LayarKelas { ke(Layar.Beranda) }
             is Layar.Latihan -> LayarLatihan(l, pagar != null, { judul, babak -> mulaiBebas(judul, babak) }) { ke(l.asal) }
             Layar.Pantai -> LayarPantai("Selesai") { ke(Layar.Beranda) }
