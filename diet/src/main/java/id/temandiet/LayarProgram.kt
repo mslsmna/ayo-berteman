@@ -109,11 +109,12 @@ private fun DaftarBelanja(m: Milik, d: Daftar) {
             } }
     }
 }
-/** Isian yang baru disimpan setelah selesai diketik, supaya total tidak melompat-lompat di tengah mengetik. */
+/** Isian yang tersimpan sambil diketik. Tulisannya baru dirapikan setelah kolomnya ditinggalkan, supaya kursor tidak melompat. */
 @Composable
 private fun IsianSimpan(label: String, nilai: String, jenis: KeyboardType, modifier: Modifier = Modifier, contoh: String = "", simpan: (String) -> Unit) {
-    var t by remember(nilai) { mutableStateOf(nilai) }; var pernah by remember { mutableStateOf(false) }
-    Isian(label, t, { t = it }, modifier.onFokus { fokus -> if (!fokus && pernah && t != nilai) simpan(t); pernah = fokus }, contoh, jenis, selesai = { if (t != nilai) simpan(t) })
+    var t by rememberSaveable { mutableStateOf(nilai) }; var fokus by remember { mutableStateOf(false) }; val pengatur = LocalFocusManager.current
+    LaunchedEffect(nilai, fokus) { if (!fokus) t = nilai }
+    Isian(label, t, { t = it; simpan(it) }, modifier.onFokus { fokus = it }, contoh, jenis, selesai = { pengatur.clearFocus() })
 }
 @Composable
 private fun HargaBarang(nama: String, satuan: String, harga: Int, biaya: Int, ubah: (String) -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 38.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {

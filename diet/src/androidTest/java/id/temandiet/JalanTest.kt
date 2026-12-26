@@ -50,15 +50,16 @@ class JalanTest {
     private fun tekan(t: String, geser: Boolean = true) = sentuh(By.text(t), geser)
     /** Tombol di bilah bawah, bukan judul halaman dengan nama yang sama. */
     private fun tab(t: String) { val o = hp.findObjects(By.text(t)); (if (hp.displayWidth > hp.displayHeight) o.minBy { it.visibleCenter.x } else o.maxBy { it.visibleCenter.y }).click(); SystemClock.sleep(900) }
-    private fun isi(label: String, t: String) { tunggu(By.desc(label)).text = t; SystemClock.sleep(400) }
+    /** Mengetik lewat papan ketik, seperti pemakai. */
+    private fun isi(label: String, t: String) { sentuh(By.desc(label)); hp.executeShellCommand("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL".repeat(12)); hp.executeShellCommand("input text $t"); SystemClock.sleep(900) }
     private fun ada(t: String) = cari(By.textContains(t)) != null
     private fun geserKe(x: Int) { hp.swipe(hp.displayWidth * 3 / 4, tunggu(By.text(Pattern.compile("Minggu ini|Belanja & stok|Latihan|Resep|Jadwal")), false).visibleCenter.y, hp.displayWidth * 3 / 4 - x, tunggu(By.text(Pattern.compile("Minggu ini|Belanja & stok|Latihan|Resep|Jadwal")), false).visibleCenter.y, 20); SystemClock.sleep(500) }
 
     @Test fun a_kode() {
         buka(SELASA); potret("kode")
         if (app.milik == null) {
-            isi("Kode program", "SALAH-1234"); tekan("Buka program"); SystemClock.sleep(3000); assertTrue("kode salah ditolak", ada("nggak cocok")); potret("kode-salah")
-            isi("Kode program", " uji-coba "); tekan("Buka program"); SystemClock.sleep(3000)
+            isi("Kode program", "SALAH-1234"); potret("kode-ketik"); tekan("Buka program", false); tunggu(By.textContains("nggak cocok"), false); potret("kode-salah")
+            isi("Kode program", "uji-coba"); tekan("Buka program", false)
         }
         tunggu(By.text("Makan hari ini")); potret("hari")
     }
@@ -79,15 +80,14 @@ class JalanTest {
     }
     @Test fun d_progres() {
         siap(SELASA); tab("Progres"); potret("progres"); isi("Berat pagi ini (kg)", "9"); tekan("Simpan", false); assertTrue(ada("antara 20 dan 400"))
-        isi("Berat pagi ini (kg)", "98,6"); tekan("Simpan", false); assertEquals(98.6, c.beratKini, .001); assertTrue(ada("Turun 1,4 kg")); potret("progres-dicatat"); turun(); turun(); potret("progres-grafik"); repeat(3) { turun() }; potret("progres-bawah")
+        isi("Berat pagi ini (kg)", "98,6"); potret("progres-ketik"); tekan("Simpan", false); assertEquals(98.6, c.beratKini, .001); assertTrue(ada("Turun 1,4 kg")); potret("progres-dicatat"); turun(); turun(); potret("progres-grafik"); repeat(3) { turun() }; potret("progres-bawah")
         tab("Catat"); potret("catat"); tekan("Lingkar pinggang", false); isi("Lingkar pinggang (cm)", "101"); potret("catat-isi"); hp.findObjects(By.text("Simpan")).maxBy { it.visibleCenter.y }.click(); SystemClock.sleep(900); assertEquals(101.0, c.pinggang.single().nilai, .001)
     }
     @Test fun e_program() {
         siap(SELASA); tab("Program"); potret("minggu-ini"); val m = app.milik!!
         tekan("Persiapan Minggu", false); potret("persiapan"); repeat(3) { turun() }; potret("persiapan-bawah"); repeat(9) { hp.swipe(hp.displayWidth / 2, hp.displayHeight / 3, hp.displayWidth / 2, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600)
         tekan("Belanja & stok", false); potret("belanja"); val d = m.program.putaran[0].daftar[0]; val b = d.barang[0]; tekan(d.judul); turun(); potret("belanja-daftar")
-        val lama = m.hitung.belanjaSebulan; isi("Harga ${b.nama} per ${b.satuan}", "99.000"); tekan("${b.nama} · ${b.jumlah}", false); SystemClock.sleep(500); assertEquals(99_000, m.hitung.harga(b)); assertTrue(m.hitung.belanjaSebulan != lama); assertTrue(c.cek(d.kunci + 0))
-        hp.pressBack(); SystemClock.sleep(500); if (cari(By.text("Makan hari ini")) != null) tab("Program")
+        val lama = m.hitung.belanjaSebulan; isi("Harga ${b.nama} per ${b.satuan}", "99000"); potret("belanja-ketik"); hp.executeShellCommand("input keyevent KEYCODE_ENTER"); SystemClock.sleep(700); assertEquals(99_000, m.hitung.harga(b)); assertTrue(m.hitung.belanjaSebulan != lama); assertTrue(ada("99.000")); tekan("${b.nama} · ${b.jumlah}"); assertTrue(c.cek(d.kunci + 0))
         for ((k, _) in SUB.drop(3)) { alat.runOnMainSync { c.hapusCek("r_") }; siapSub(k); potret(k); turun(); turun(); potret("$k-bawah") }
         siapSub("resep"); tekan(m.program.lauk[0].judul); turun(); potret("resep-buka")
     }

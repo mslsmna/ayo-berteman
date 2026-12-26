@@ -24,14 +24,14 @@ class Grafik(private val h: Hitung) {
         val tipis = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = redup; alpha = 110; strokeWidth = 1f }
         k.drawLine(8f, dasar, 352f, dasar, tipis)
         fase.dropLast(1).forEach { f -> garis.firstOrNull { it.kg <= f.ke }?.takeIf { it.minggu > 0 }?.let { t ->
-            val px = x(t.minggu.toFloat()); k.drawLine(px, y(t.kg), px, dasar, tipis); k.drawText("${f.ke} kg", px + 5, y(t.kg) - 7, tulis)
+            val px = x(t.minggu.toFloat()); k.drawLine(px, y(t.kg), px, dasar, tipis); tulis.textAlign = Paint.Align.RIGHT; k.drawText("${f.ke} kg", px - 6, y(t.kg) + 18, tulis); tulis.textAlign = Paint.Align.LEFT
             bulan.textAlign = Paint.Align.CENTER; k.drawText(mulai.plusWeeks(t.minggu.toLong()).bulan, px, dasar + 18, bulan) } }
         val jalur = Path().apply { garis.forEachIndexed { i, t -> if (i == 0) moveTo(x(0f), y(t.kg)) else lineTo(x(t.minggu.toFloat()), y(t.kg)) } }
         k.drawPath(jalur, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = aksi })
         val bulat = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = titik }
         timbang.forEach { u -> val m = selisih(mulai, u.tanggal) / 7f; if (m in 0f..maks) k.drawCircle(x(m), y(u.nilai), 4f, bulat) }
         k.drawText("${koma(garis.first().kg)} kg", 8f, y(garis.first().kg) - 10, tulis)
-        tulis.textAlign = Paint.Align.RIGHT; k.drawText("${koma(akhir.kg)} kg", 352f, y(akhir.kg) - 32, tulis)
+        tulis.textAlign = Paint.Align.RIGHT; k.drawText("${koma(akhir.kg)} kg", 352f, y(akhir.kg) - 28, tulis)
         bulan.textAlign = Paint.Align.LEFT; k.drawText(mulai.bulan, 8f, dasar + 18, bulan)
         bulan.textAlign = Paint.Align.RIGHT; k.drawText(mulai.plusWeeks(akhir.minggu.toLong()).let { "${it.bulan} ${it.year}" }, 352f, dasar + 18, bulan)
     }

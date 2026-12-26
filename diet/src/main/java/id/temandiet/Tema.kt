@@ -165,7 +165,7 @@ fun Tombol(teks: String, modifier: Modifier = Modifier, utama: Boolean = false, 
         .clickable(enabled = aktif, role = Role.Button, onClick = tekan).heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 8.dp), Alignment.Center) { Teks(teks, tebal = true, warna = tinta, rata = TextAlign.Center) }
 }
 @Composable
-fun TombolPolos(teks: String, tekan: () -> Unit) = Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button, onClick = tekan).heightIn(min = 48.dp).padding(horizontal = 4.dp), Alignment.CenterStart) {
+fun TombolPolos(teks: String, tekan: () -> Unit) = Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button, onClick = tekan).heightIn(min = 48.dp), Alignment.CenterStart) {
     Text(teks, style = gaya(17, FontWeight.Bold, if (LokalPapan.current) LokalWarna.current.diPapan else LokalWarna.current.aksi, 1.4f), textDecoration = if (LokalPapan.current) TextDecoration.Underline else null) }
 @Composable
 fun KotakCentang(ya: Boolean, ukuran: Dp = 26.dp) { val w = LokalWarna.current; val b = RoundedCornerShape(6.dp)
