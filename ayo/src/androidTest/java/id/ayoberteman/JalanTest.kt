@@ -35,13 +35,15 @@ class JalanTest {
     private fun potret(nama: String) { SystemClock.sleep(700); val f = File(app.getExternalFilesDir(null), "potret").apply { mkdirs() }; hp.takeScreenshot(File(f, "%02d-%s.png".format(++n, nama)), 0.6f, 90) }
     /** Susunan layar yang tersimpan di alat uji bisa ketinggalan, jadi dibuang dulu. */
     private fun segar() { if (android.os.Build.VERSION.SDK_INT >= 34) alat.uiAutomation.clearCache() }
+    /** Compose baru memperbarui susunan layar untuk alat bantu kalau isinya berubah, bukan sekadar tergeser. Nama anak diganti sebentar supaya susunannya disusun ulang. */
+    private fun bangunkan() { val nama = app.kemajuan.nama; alat.runOnMainSync { app.kemajuan.aturNama("Uji") }; SystemClock.sleep(400); alat.runOnMainSync { app.kemajuan.aturNama(nama) }; SystemClock.sleep(400) }
     private fun cari(s: BySelector): UiObject2? = try { segar(); hp.findObject(s) } catch (e: StaleObjectException) { null }
     private fun geserTurun() { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 3 / 4, hp.displayWidth * 3 / 4, hp.displayHeight / 2, 90); SystemClock.sleep(600) }
     private fun naik() { repeat(6) { hp.swipe(hp.displayWidth * 3 / 4, hp.displayHeight * 2 / 5, hp.displayWidth * 3 / 4, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
     private fun tunggu(s: BySelector, ms: Long = 8000, geser: Boolean = false): UiObject2 {
         val t = SystemClock.uptimeMillis(); var g = 0
         while (SystemClock.uptimeMillis() - t < ms) { cari(s)?.let { return it }; SystemClock.sleep(200); if (geser && SystemClock.uptimeMillis() - t > 1200 && g++ < 60) geserTurun() }
-        potret("GAGAL"); throw AssertionError("tidak ketemu: $s")
+        potret("GAGAL"); hp.dumpWindowHierarchy(File(app.getExternalFilesDir(null), "potret/GAGAL.xml")); throw AssertionError("tidak ketemu: $s")
     }
     private fun ada(t: String) = cari(By.textContains(t)) != null
     private fun sentuh(s: BySelector, geser: Boolean) {
@@ -49,8 +51,7 @@ class JalanTest {
         repeat(4) { k -> try {
             val y = tunggu(s, 20_000, geser).visibleCenter.y
             if (geser && y > hp.displayHeight * 0.88) geserTurun()
-            // Setelah digeser, alat uji kadang tidak melihat isi layar sampai layarnya bergerak lagi sedikit.
-            if (geser) for (u in 0 until 5) { if (cari(s) != null) break; val x = hp.displayWidth * 3 / 4; val m = hp.displayHeight / 2; val d = if (u % 2 == 0) 70 else -70; hp.swipe(x, m, x, m + d, 20); SystemClock.sleep(700) }
+            if (geser && cari(s) == null) bangunkan()
             tunggu(s, 6000).click(); SystemClock.sleep(650); return
         } catch (e: StaleObjectException) { if (k == 3) throw e; SystemClock.sleep(400) } }
     }
