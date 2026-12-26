@@ -39,6 +39,7 @@ object Isi {
     lateinit var benda: List<Benda>; private set
     lateinit var gerak: List<Pair<String, String>>; private set
     lateinit var bantu: List<Bantuan>; private set
+    lateinit var tamu: List<Tamu>; private set
     val perasaan = listOf("happy" to "Senang", "sad" to "Sedih", "angry" to "Marah", "scared" to "Takut")
     val jumlahHari get() = minggu.size * 5
 
@@ -59,6 +60,7 @@ object Isi {
         bantu = j.getJSONArray("BANTU").larik { Bantuan(it.getString(0), it.getString(1), it.getString(2), it.getJSONArray(3).teks()) }
         hewan = j.getJSONArray("HEWAN").larik { Hewan(it.getString(0), it.getString(1), it.getInt(2), it.getString(3), it.getString(4), it.getJSONArray(5).teks()) }
         fakta = j.getJSONArray("FAKTA").larik { Fakta(it.getString(0), it.getInt(1) == 1, it.getString(2)) }
+        tamu = j.getJSONArray("TAMU").larik { Tamu(it.getString(0), it.getString(1), it.getString(2), it.getString(3)) }
         val satu = j.getJSONArray("WEEKS").objek { w ->
             Minggu(
                 w.getString("skill"), w.getString("place"), w.getString("f"), w.getJSONArray("sticker").getString(0), w.getJSONArray("sticker").getString(1),
@@ -77,6 +79,8 @@ object Isi {
 }
 
 /* ---- susunan latihan tiap hari ---- */
+/** Teman yang datang ke pulau hari ini, membawa cerita, tebak-tebakan, atau permainan. */
+class Tamu(val teman: String, val ajakan: String, val jenis: String, val isi: String)
 class AdeganCerita(val cerita: Cerita, val adegan: Adegan)
 
 sealed interface Babak {
@@ -104,6 +108,7 @@ sealed interface Babak {
     data object Hadiah : Babak
     class Kejutan(val hari: Int) : Babak
     data object Menggambar : Babak
+    class Pamit(val tamu: Tamu) : Babak
     class Tamat(val misi: String) : Babak
 }
 
@@ -116,6 +121,7 @@ object Rencana {
         return if (hari % 5 < 3) Isi.cerita.getValue(w.cerita[hari % 5]).misi else w.misi
     }
     fun ceritaUtuh(id: String) = Isi.cerita.getValue(id).let { c -> Babak.Bercerita(c.adegan.map { AdeganCerita(c, it) }) }
+    fun bertamu(t: Tamu, hari: Int, kelas: Int) = listOf(if (t.jenis == "cerita") ceritaUtuh(t.isi) else main(t.isi, hari, kelas), Babak.Pamit(t))
     fun ucapanSampai(hari: Int) = Isi.minggu.take(hari / 5 + 1).flatMap { it.ucapan }
     fun susunSampai(hari: Int) = Isi.minggu.take(hari / 5 + 1).flatMap { it.susun }
 

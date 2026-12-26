@@ -94,6 +94,16 @@ class JalanTest {
         // batas waktu dan istirahat
         hp.pressBack(); alat.runOnMainSync { app.kemajuan.aturJeda(15); app.kemajuan.sejakIstirahat = 15 * 60 }; SystemClock.sleep(2500); potret("istirahat"); assertTrue(ada("Istirahat sebentar"))
     }
+    /** Satu tamu tiap hari: dicari di pulau, ditemui, lalu pulang. Tiap macam tamunya dicoba sekali. */
+    @Test fun tamu() {
+        val temui = { tekan("Cari", false); SystemClock.sleep(2600); val o = tunggu(By.descStartsWith("Tamu hari ini")).visibleBounds; hp.click(o.centerX(), o.centerY()); SystemClock.sleep(1200) }
+        potret("tamu-kartu"); tekan("Cari", false); SystemClock.sleep(2600); potret("tamu-pulau"); val o = tunggu(By.descStartsWith("Tamu hari ini")).visibleBounds; hp.click(o.centerX(), o.centerY()); SystemClock.sleep(1200); potret("tamu-sapa"); tekan("Ayo!", false); SystemClock.sleep(900); potret("tamu-tebakan")
+        val c = Isi.cerita.getValue(Isi.tamu[0].isi); tekan(c.adegan[0].pilihan.first { !it.ramah }.teks); potret("tamu-tebakan-salah"); c.adegan.forEachIndexed { i, a -> tekan(a.benar.teks); if (i == 0) potret("tamu-tebakan-benar"); lanjut() }
+        SystemClock.sleep(900); potret("tamu-pamit"); tekan("Selesai"); SystemClock.sleep(1500); assertTrue("tamu sudah pulang", app.kemajuan.tamu == null); assertTrue(cari(By.descStartsWith("Tamu hari ini")) == null); potret("tamu-pulang")
+        alat.runOnMainSync { app.kemajuan.tamuBesok(); Cuaca.jam = { 20 }; Cuaca.jenis = { Cuaca.GERIMIS } }; SystemClock.sleep(900); temui(); potret("tamu-malam"); tekan("Ayo!", false); val d = Isi.cerita.getValue(Isi.tamu[1].isi); SystemClock.sleep(900); potret("tamu-cerita"); d.adegan.forEach { a -> tekan(a.benar.teks); lanjut() }; tekan("Selesai")
+        alat.runOnMainSync { app.kemajuan.tamuBesok(); Cuaca.jam = { 17 }; Cuaca.jenis = { Cuaca.PELANGI } }; SystemClock.sleep(1500); potret("tamu-sore"); alat.runOnMainSync { Cuaca.jam = { 9 } }
+        Isi.tamu.forEach { x -> if (x.jenis == "cerita") assertTrue(x.isi, x.isi in Isi.cerita) else Rencana.main(x.isi, 0, 3) }
+    }
     /** Mengerjakan soal tambah dan kurang dari kalimatnya, seperti anak membacanya. */
     private fun jawabHitung() { var lalu = ""; for (n in 1..5) { for (i in 0 until 80) { val kini = try { cari(By.textStartsWith("Ada "))?.text } catch (e: StaleObjectException) { null }; if (kini != null && kini != lalu) { lalu = kini; break }; SystemClock.sleep(200) }
          val (x, y) = Regex("\\d+").findAll(lalu).map { it.value.toInt() }.toList(); tekanKet("Jawab ${if ("Datang" in lalu) x + y else x - y}") }; tunggu(By.text("Sampai garis akhir!"), 15_000) }

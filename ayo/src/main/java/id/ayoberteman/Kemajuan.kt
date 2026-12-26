@@ -55,6 +55,13 @@ class Kemajuan(ctx: Context) {
     var detik by mutableIntStateOf(0); private set
     var bonus by mutableIntStateOf(0); private set
     var sejakIstirahat = p.getInt("sejak", 0)
+    /** Tamunya satu tiap hari. Yang belum ditemui menunggu sampai hari berikutnya, jadi tidak ada yang terlewat. */
+    private var tamuKe by mutableIntStateOf(p.getInt("tamuKe", 0)); private var tamuTanggal by mutableStateOf(p.getString("tamuTanggal", "")!!)
+    val tamuNomor get() = tamuKe
+    val tamu: Tamu? get() = if (tamuTanggal == tanggal) null else Isi.tamu[tamuKe % Isi.tamu.size]
+    /** Buat menguji: anggap harinya sudah berganti. */
+    fun tamuBesok() { tamuTanggal = "" }
+    fun tamuPulang() { if (tamuTanggal == tanggal) return; tamuTanggal = tanggal; tamuKe++; bintang += 3; p.edit().putInt("tamuKe", tamuKe).putString("tamuTanggal", tamuTanggal).putInt("bintang", bintang).apply() }
 
     init {
         rapor.forEachIndexed { i, x -> val a = akhiran(i); x.selesai.isi(p.getString("selesai$a", null)); x.misi.isi(p.getString("misi$a", null)); x.dibuka.isi(p.getString("dibuka$a", null)); x.kejutan.isi(p.getString("kejutan$a", null)); x.hitung = p.getInt("hitung$a", 0) }
@@ -102,7 +109,7 @@ class Kemajuan(ctx: Context) {
     fun aturJeda(v: Int) { jeda = v; p.edit().putInt("jeda", v).apply() }
     /** Mengulang kelas yang sedang dipakai. Bintang, kartu hewan, dan pantainya tetap. */
     fun ulangKelas() { kini.kosongkan(); simpan() }
-    fun hapusSemua() { rapor.forEach { it.kosongkan() }; koleksi.clear(); letak.clear(); kelas = 0; Isi.aturKelas(1); p.edit().putInt("kelas", 0).apply(); bintang = 0; simpan() }
+    fun hapusSemua() { rapor.forEach { it.kosongkan() }; tamuKe = 0; tamuTanggal = ""; p.edit().remove("tamuKe").remove("tamuTanggal").apply(); koleksi.clear(); letak.clear(); kelas = 0; Isi.aturKelas(1); p.edit().putInt("kelas", 0).apply(); bintang = 0; simpan() }
 
     /* ---- waktu main ---- */
     val batasDetik: Int get() = if (batas > 0) (batas + bonus) * 60 else Int.MAX_VALUE
@@ -119,11 +126,12 @@ class Kemajuan(ctx: Context) {
     /* Kemajuan kelas 1 ada di susunan paling luar supaya tetap terbaca versi web. */
     private fun Rapor.json() = JSONObject().put("done", selesai.json()).put("checks", misi.json()).put("extra", dibuka.json()).put("kejutan", kejutan.json()).put("hitung", hitung)
     private fun Rapor.isi(j: JSONObject?) { kosongkan(); if (j == null) return; selesai.isi(j.optJSONObject("done")?.toString()); misi.isi(j.optJSONObject("checks")?.toString()); dibuka.isi(j.optJSONObject("extra")?.toString()); kejutan.isi(j.optJSONObject("kejutan")?.toString()); hitung = j.optInt("hitung") }
-    fun cadangan(): String = rapor[0].json().put("ayoBerteman", 1).put("kelas2", rapor[1].json()).put("kelas3", rapor[2].json()).put("kelas", kelas).put("koleksi", koleksi.joinToString(",")).put("letak", letakJson()).put("stars", bintang).put("name", nama).toString()
+    fun cadangan(): String = rapor[0].json().put("ayoBerteman", 1).put("kelas2", rapor[1].json()).put("kelas3", rapor[2].json()).put("kelas", kelas).put("koleksi", koleksi.joinToString(",")).put("letak", letakJson()).put("stars", bintang).put("name", nama).put("tamu", tamuKe).put("tamuTanggal", tamuTanggal).toString()
     fun pulihkan(teks: String): Boolean {
         val j = try { JSONObject(teks.trim()) } catch (e: Exception) { return false }
         if (j.optInt("ayoBerteman") != 1 || j.optJSONObject("done") == null || j.optJSONObject("checks") == null) return false
         rapor[0].isi(j); rapor[1].isi(j.optJSONObject("kelas2")); rapor[2].isi(j.optJSONObject("kelas3")); isiKoleksi(j.optString("koleksi")); isiLetak(j.optJSONObject("letak")?.toString()); j.optInt("kelas").let { if (it in 1..3) pilihKelas(it) }
+        tamuKe = maxOf(0, j.optInt("tamu")); tamuTanggal = j.optString("tamuTanggal"); p.edit().putInt("tamuKe", tamuKe).putString("tamuTanggal", tamuTanggal).apply()
         bintang = maxOf(0, j.optInt("stars")); aturNama(j.optString("name")); simpan(); return true
     }
 

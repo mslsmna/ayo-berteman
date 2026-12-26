@@ -66,6 +66,7 @@ import kotlinx.coroutines.delay
 
 private const val PUJIAN = "Bagus sekali! Itu cara yang ramah."
 private const val UCAPKAN = "Sekarang coba ucapkan keras-keras."
+private const val SERU = "Haha, seru! Coba ceritakan ke temanmu."
 private const val BERANI = "Hebat, kamu berani!"
 
 @Composable
@@ -111,6 +112,7 @@ fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, lagi: (String, List<Babak>)
                     is Babak.Kejutan -> BukaKejutan(b.hari, ::lanjut)
                     Babak.Hadiah -> Hadiah(l.hari / 5, ::lanjut)
                     Babak.Menggambar -> Menggambar(::lanjut)
+                    is Babak.Pamit -> Pamit(b.tamu, keluar)
                     is Babak.Tamat -> Tamat(l.hari, b.misi, l.babak, lagi, keluar)
                 }
             }
@@ -199,6 +201,16 @@ private fun TanyaMisi(hari: Int, bintang: () -> Unit, lanjut: () -> Unit) {
     }
 }
 
+/** Tamunya pulang, dan besok yang datang teman lain. */
+@Composable
+private fun Pamit(t: Tamu, keluar: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val misi = if (t.jenis == "cerita") Isi.cerita.getValue(t.isi).misi else ""
+    LaunchedEffect(Unit) { k.tamuPulang(); s.nada(Suara.MENANG); if (misi.isEmpty()) s.ucap(PAMIT) else s.ucap("Misi di sekolah: $misi", PAMIT) }
+    Buku("taman", Gambar.anak(t.teman, "happy"), naik = true) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(3) { Ikon("star", 60.dp, null) } }
+        if (misi.isNotEmpty()) { Teks("Misi di sekolah:", 20); Teks(misi, 30, tebal = true) }; Teks(PAMIT, if (misi.isEmpty()) 34 else 22, tebal = misi.isEmpty())
+        Tombol("Selesai", { s.nada(Suara.KETUK); keluar() }, utama = true) } }
+private const val PAMIT = "Makasih sudah main! Besok ada tamu baru."
+
 /* ---------- cerita ---------- */
 @Composable
 private fun Bercerita(daftar: List<AdeganCerita>, bintang: () -> Unit, selesai: () -> Unit) {
@@ -207,9 +219,9 @@ private fun Bercerita(daftar: List<AdeganCerita>, bintang: () -> Unit, selesai: 
 }
 @Composable
 private fun Adegan1(x: AdeganCerita, bintang: () -> Unit, lanjut: () -> Unit) {
-    val s = LokalSuara.current; val w = LokalWarna.current; val a = x.adegan; val bicara = LokalKemajuan.current.kelasPakai == 1 || !a.tanya.startsWith("Apa yang kamu lakukan"); val urut = remember { a.pilihan.shuffled() }
+    val s = LokalSuara.current; val w = LokalWarna.current; val a = x.adegan; val lucu = x.cerita.id.startsWith("t_"); val puji = if (lucu) SERU else PUJIAN; val bicara = !lucu && (LokalKemajuan.current.kelasPakai == 1 || !a.tanya.startsWith("Apa yang kamu lakukan")); val urut = remember { a.pilihan.shuffled() }
     val salah = remember { mutableStateListOf<Pilihan>() }; var terakhir by remember { mutableStateOf<Pilihan?>(null) }; var benar by remember { mutableStateOf(false) }; var sudahBilang by remember { mutableStateOf(false) }
-    val suasana = if (benar) "happy" else if (terakhir != null) "sad" else a.suasana
+    val suasana = if (benar || lucu) "happy" else if (terakhir != null) "sad" else a.suasana
     val goyang = remember { Animatable(0f) }
     UcapSaatMuncul(Unit, a.narasi, a.ucapan, a.tanya)
     LaunchedEffect(salah.size, terakhir) { if (terakhir != null && !benar) { for (g in listOf(-7f, 6f, -4f, 0f)) goyang.animateTo(g, tween(80)) } }
@@ -223,9 +235,9 @@ private fun Adegan1(x: AdeganCerita, bintang: () -> Unit, lanjut: () -> Unit) {
         urut.forEachIndexed { i, p -> if (!benar || p.ramah) Muncul(i) { val betul = benar && p.ramah
             BalonKu(p.teks, betul, p in salah, Modifier.offset(x = if (p === terakhir && !benar) goyang.value.dp else 0.dp), { s.ucap(p.teks) }) {
                 if (!benar) { terakhir = p
-                    if (p.ramah) { benar = true; bintang(); s.nada(Suara.BENAR); if (bicara) s.ucap(p.balasan, PUJIAN, UCAPKAN, p.teks) else s.ucap(p.balasan, PUJIAN) } else { if (p !in salah) salah += p; s.nada(Suara.LEMBUT); s.ucap(p.balasan) } } } } }
+                    if (p.ramah) { benar = true; bintang(); s.nada(Suara.BENAR); if (bicara) s.ucap(p.balasan, puji, UCAPKAN, p.teks) else s.ucap(p.balasan, puji) } else { if (p !in salah) salah += p; s.nada(Suara.LEMBUT); s.ucap(p.balasan) } } } } }
         if (benar) Column(Modifier.fillMaxWidth().background(w.halaman, RoundedCornerShape(24.dp)).padding(20.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
-            Teks(PUJIAN, 26, tebal = true, warna = w.daun)
+            Teks(puji, 26, tebal = true, warna = w.daun)
             if (bicara) { Teks(UCAPKAN, 21); Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { TombolSuara("Dengar") { s.ucap(a.benar.teks) }; Teks(a.benar.teks, 30, Modifier.weight(1f), tebal = true) } }
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -410,7 +422,7 @@ private fun Tamat(hari: Int, misi: String, tadi: List<Babak>, lagi: (String, Lis
     val tawaran = remember { Rencana.permainan.take(8).shuffled().filter { (id, _) -> tadi.none { Rencana.main(id, hari, k.kelasPakai)::class == it::class } }.take(2) }
     LaunchedEffect(Unit) { s.diam(); s.nada(Suara.MENANG); val lama = "Misi di sekolah: $misi"; if (s.ada(lama)) s.ucap(judul, lama, "Mau main satu lagi?") else s.ucap(judul, "Ini misimu di sekolah.", misi, "Mau main satu lagi?") }
     Buku(m.tempat, Gambar.anak(m.teman), naik = true) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (h in 0..4) Ikon("star", 60.dp, if (k.selesai.containsKey(hari / 5 * 5 + h)) null else LokalWarna.current.garis) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (h in 0..4) Ikon("star", 46.dp, if (k.selesai.containsKey(hari / 5 * 5 + h)) null else LokalWarna.current.garis) }
         Teks(judul, 40, tebal = true); Teks("Misi di sekolah:", 20); Teks(misi, 30, tebal = true)
         Tombol("Selesai", { s.nada(Suara.KETUK); keluar() }, utama = true)
         Teks("Mau main satu lagi?", 22)
