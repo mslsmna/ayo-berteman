@@ -90,7 +90,7 @@ private class Sendi(p: Pose) {
 /* ---- menggambar ---- */
 private fun DrawScope.kapsul(a: Offset, ra: Float, b: Offset, rb: Float, w: Color) { val d = maxOf(hypot(b.x - a.x, b.y - a.y), .01f); val u = atan2(b.y - a.y, b.x - a.x); val v = acos(((ra - rb) / d).coerceIn(-1f, 1f)); val g = 180 / PI.toFloat()
     drawPath(Path().apply { arcTo(Rect(a, ra), (u + v) * g, 360 - 2 * v * g, true); arcTo(Rect(b, rb), (u - v) * g, 2 * v * g, false); close() }, w) }
-private fun DrawScope.garis(w: Color, l: Float, vararg t: Offset) = drawPath(Path().apply { t.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }, w, style = Stroke(l, cap = StrokeCap.Round, join = StrokeJoin.Round))
+private fun DrawScope.garis(w: Color, l: Float, t: List<Offset>) = drawPath(Path().apply { t.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) } }, w, style = Stroke(l, cap = StrokeCap.Round, join = StrokeJoin.Round))
 private fun DrawScope.dumbel(o: Offset, sudut: Float, w: Color) = rotate(sudut, o) { drawRect(w, Offset(o.x - 6, o.y - 1.3f), Size(12f, 2.6f)); for (q in intArrayOf(-1, 1)) { drawRoundRect(w, Offset(o.x + q * 7 - 2.2f, o.y - 5), Size(4.4f, 10f), CornerRadius(1.4f)); drawRoundRect(w, Offset(o.x + q * 10.3f - 1.3f, o.y - 3.6f), Size(2.6f, 7.2f), CornerRadius(1f)) } }
 private fun DrawScope.lengan(s: Sendi, r: Ruas, w: Color, otot: Color, dekat: Boolean, yang: List<String>) { kapsul(s.bahu, 5.2f, r.tengah, 3.7f, if (dekat && "lengan" in yang) otot else w); kapsul(r.tengah, 3.6f, r.ujung, 2.5f, if (dekat && "hasta" in yang) otot else w)
     kapsul(r.ujung, 2.8f, Offset(r.ujung.x + (r.ujung.x - r.tengah.x) * .18f, r.ujung.y + (r.ujung.y - r.tengah.y) * .18f), 2.3f, w); if (dekat && "bahu" in yang) drawCircle(otot, 5.3f, s.bahu) }
@@ -100,23 +100,23 @@ private fun DrawScope.kaki(s: Sendi, r: Ruas, telapak: Float, w: Color, otot: Co
 /** Orang dan alatnya dalam satuan rangka. Lantai ada di 125. */
 private fun DrawScope.adegan(g: Peragaan, p: Pose, w: Warna, putaran: Float) { val s = Sendi(p); val L = 125f; val o = g.otot; fun alat(n: String) = g.alat.filter { it.nama == n }
     alat("matras").forEach { drawRoundRect(w.b4, Offset(it.x[0], L - 2.2f), Size(it.x[1] - it.x[0], 2.6f), CornerRadius(1.3f)) }
-    alat("kursi").forEach { (x, y, a) -> garis(w.b4, 3f, Offset(x - 15 * a, y - 38), Offset(x - 12 * a, y), Offset(x + 12 * a, y)); garis(w.b4, 3f, Offset(x - 12 * a, y), Offset(x - 14.5f * a, L)); garis(w.b4, 3f, Offset(x + 11 * a, y), Offset(x + 13 * a, L)) }
-    alat("sandaran").forEach { (x, y) -> garis(w.b4, 3f, Offset(x - 1, y), Offset(x + 3, L - 22), Offset(x + 27, L - 22)); garis(w.b4, 3f, Offset(x + 3, L - 22), Offset(x + 1, L)); garis(w.b4, 3f, Offset(x + 26, L - 22), Offset(x + 28, L)) }
-    alat("meja").forEach { (x, y) -> garis(w.b4, 3.2f, Offset(x, y), Offset(x + 42, y)); garis(w.b4, 3.2f, Offset(x + 5, y), Offset(x + 5, L)); garis(w.b4, 3.2f, Offset(x + 38, y), Offset(x + 38, L)) }
-    if (alat("stepper").isNotEmpty()) { garis(w.b4, 3f, Offset(84f, L - 1), Offset(126f, L - 1)); garis(w.b4, 2.4f, Offset(88f, L - 2), Offset(s.kb.ujung.x + 4, s.kb.ujung.y + 5)); garis(w.b5, 3f, Offset(s.kb.ujung.x - 4, s.kb.ujung.y + 4.5f), Offset(s.kb.ujung.x + 11, s.kb.ujung.y + 4.5f)) }
+    alat("kursi").forEach { (x, y, a) -> garis(w.b4, 3f, listOf(Offset(x - 15 * a, y - 38), Offset(x - 12 * a, y), Offset(x + 12 * a, y))); garis(w.b4, 3f, listOf(Offset(x - 12 * a, y), Offset(x - 14.5f * a, L))); garis(w.b4, 3f, listOf(Offset(x + 11 * a, y), Offset(x + 13 * a, L))) }
+    alat("sandaran").forEach { (x, y) -> garis(w.b4, 3f, listOf(Offset(x - 1, y), Offset(x + 3, L - 22), Offset(x + 27, L - 22))); garis(w.b4, 3f, listOf(Offset(x + 3, L - 22), Offset(x + 1, L))); garis(w.b4, 3f, listOf(Offset(x + 26, L - 22), Offset(x + 28, L))) }
+    alat("meja").forEach { (x, y) -> garis(w.b4, 3.2f, listOf(Offset(x, y), Offset(x + 42, y))); garis(w.b4, 3.2f, listOf(Offset(x + 5, y), Offset(x + 5, L))); garis(w.b4, 3.2f, listOf(Offset(x + 38, y), Offset(x + 38, L))) }
+    if (alat("stepper").isNotEmpty()) { garis(w.b4, 3f, listOf(Offset(84f, L - 1), Offset(126f, L - 1))); garis(w.b4, 2.4f, listOf(Offset(88f, L - 2), Offset(s.kb.ujung.x + 4, s.kb.ujung.y + 5))); garis(w.b5, 3f, listOf(Offset(s.kb.ujung.x - 4, s.kb.ujung.y + 4.5f), Offset(s.kb.ujung.x + 11, s.kb.ujung.y + 4.5f))) }
     if (alat("tali").isNotEmpty()) { val u = s.td.ujung; val bawah = cos(putaran * 2 * PI.toFloat()); val y = if (bawah > 0) L + 6 else -4f; drawPath(Path().apply { moveTo(u.x + 2, u.y); cubicTo(u.x + 26, y, u.x - 44, y, u.x - 2, u.y) }, w.besi, style = Stroke(1.3f)) }
     alat("dumbel").firstOrNull { it.pihak == "b" }?.let { dumbel(Offset(s.tb.ujung.x + 1, s.tb.ujung.y + 1), it.x.last(), w.b4) }
     lengan(s, s.tb, w.jauh, w.otot, false, o); kaki(s, s.kb, p.fb, w.jauh, w.otot, false, o)
     kapsul(s.leher, 3.4f, s.kepala, 3.4f, w.badan); rotate(s.n * 180 / PI.toFloat(), s.kepala) { drawOval(w.badan, Offset(s.kepala.x - KEPALA * .9f, s.kepala.y - KEPALA * 1.08f), Size(KEPALA * 1.8f, KEPALA * 2.16f)) }
     kapsul(s.h, 7.8f, s.perut, 7.1f, if ("bokong" in o) w.otot else w.badan); kapsul(s.perut, 7.1f, s.dada, 8.8f, if ("perut" in o) w.otot else w.badan)
     kapsul(s.dada, 8.8f, Offset(s.dada.x + (s.bahu.x - s.dada.x) * .75f, s.dada.y + (s.bahu.y - s.dada.y) * .75f), 6.6f, if ("dada" in o || "punggung" in o) w.otot else w.badan)
-    alat("plankbar").forEach { (x) -> garis(w.besi, 3.2f, Offset(x - 13, L - 6), Offset(x + 13, L - 6)); garis(w.besi, 2.6f, Offset(x - 11, L - 6), Offset(x - 11, L - 1)); garis(w.besi, 2.6f, Offset(x + 11, L - 6), Offset(x + 11, L - 1)) }
-    alat("bar").forEach { (x) -> garis(w.besi, 2.6f, Offset(x - 6, L - 1), Offset(x - 6, L - 6.5f), Offset(x + 6, L - 6.5f), Offset(x + 6, L - 1)) }
-    if (alat("stepper").isNotEmpty()) { garis(w.besi, 3.2f, Offset(s.kd.ujung.x - 4, s.kd.ujung.y + 4.5f), Offset(s.kd.ujung.x + 11, s.kd.ujung.y + 4.5f)); garis(w.b4, 2.4f, Offset(124f, L - 2), Offset(s.kd.ujung.x + 4, s.kd.ujung.y + 5)) }
+    alat("plankbar").forEach { (x) -> garis(w.besi, 3.2f, listOf(Offset(x - 13, L - 6), Offset(x + 13, L - 6))); garis(w.besi, 2.6f, listOf(Offset(x - 11, L - 6), Offset(x - 11, L - 1))); garis(w.besi, 2.6f, listOf(Offset(x + 11, L - 6), Offset(x + 11, L - 1))) }
+    alat("bar").forEach { (x) -> garis(w.besi, 2.6f, listOf(Offset(x - 6, L - 1), Offset(x - 6, L - 6.5f), Offset(x + 6, L - 6.5f), Offset(x + 6, L - 1))) }
+    if (alat("stepper").isNotEmpty()) { garis(w.besi, 3.2f, listOf(Offset(s.kd.ujung.x - 4, s.kd.ujung.y + 4.5f), Offset(s.kd.ujung.x + 11, s.kd.ujung.y + 4.5f))); garis(w.b4, 2.4f, listOf(Offset(124f, L - 2), Offset(s.kd.ujung.x + 4, s.kd.ujung.y + 5))) }
     if (alat("roller").isNotEmpty()) { val r = Offset((s.td.ujung.x + s.tb.ujung.x) / 2, L - 8); drawCircle(w.b4, 8f, r); drawCircle(w.besi, 3f, r) }
     kaki(s, s.kd, p.fd, w.badan, w.otot, true, o); lengan(s, s.td, w.badan, w.otot, true, o)
     alat("dumbel").firstOrNull { it.pihak == "d" }?.let { dumbel(Offset(s.td.ujung.x + 1, s.td.ujung.y + 1), if (it.x.last() == 90f) 90 + p.t else it.x.last(), w.besi) }
-    if (alat("gripper").isNotEmpty()) { val x = s.td.ujung.x + 4; val y = s.td.ujung.y - 1; val q = 3 + 7 * p.genggam; garis(w.besi, 2.2f, Offset(x, y - 9), Offset(x - 1, y + 2)); garis(w.besi, 2.2f, Offset(x, y - 9), Offset(x + q, y + 3)); drawCircle(w.besi, 2.2f, Offset(x, y - 10), style = Stroke(1.5f)) }
+    if (alat("gripper").isNotEmpty()) { val x = s.td.ujung.x + 4; val y = s.td.ujung.y - 1; val q = 3 + 7 * p.genggam; garis(w.besi, 2.2f, listOf(Offset(x, y - 9), Offset(x - 1, y + 2))); garis(w.besi, 2.2f, listOf(Offset(x, y - 9), Offset(x + q, y + 3))); drawCircle(w.besi, 2.2f, Offset(x, y - 10), style = Stroke(1.5f)) }
 }
 private operator fun Alatan.component1() = x[0]
 private operator fun Alatan.component2() = x[1]

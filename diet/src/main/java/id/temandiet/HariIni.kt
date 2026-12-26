@@ -136,7 +136,8 @@ private fun KepalaMakan(x: Makan, jam: String) = Column(Modifier.fillMaxWidth().
 private fun Duga(isi: Int, sampai: Int, ubah: (Int) -> Unit) { val w = LokalWarna.current; val v = LocalView.current; val muka by animateFloatAsState(isi.toFloat(), spring(dampingRatio = .55f, stiffness = 90f), label = "muka"); val kini = rememberUpdatedState(isi)
     Canvas(Modifier.size(62.dp, 104.dp).clip(RoundedCornerShape(10.dp)).background(w.b1).semantics { contentDescription = "Air: $isi dari $sampai gelas"; progressBarRangeInfo = ProgressBarRangeInfo(isi.toFloat(), 0f..sampai.toFloat(), sampai - 1); setProgress { ubah(it.toInt()); true } }
         .pointerInput(Unit) { detectTapGestures { p -> val n = letak(p.y, size.height, sampai); v.getar(true); ubah(if (n == kini.value) n - 1 else n) } }.pointerInput(Unit) { detectVerticalDragGestures { c, _ -> c.consume(); val n = letak(c.position.y, size.height, sampai); if (n != kini.value) { v.getar(); ubah(n) } } }) {
-        val sela = 8.dp.toPx(); fun y(n: Float) = size.height - sela - (size.height - 2 * sela) * n / sampai; val yy = y(muka); val g = 3.dp.toPx() * minOf(1f, muka)
+        val sela = 8.dp.toPx(); fun y(n: Float) = size.height - sela - (size.height - 2 * sela) * n / sampai
+        val yy = y(muka); val g = 3.dp.toPx() * minOf(1f, muka)
         fun gelombang(geser: Float, dy: Float) = Path().apply { moveTo(0f, size.height); var x = 0f; while (x <= size.width) { lineTo(x, yy + dy + sin(x / size.width * 6.283f + muka * 2.2f + geser) * g); x += 3 }; lineTo(size.width, size.height); close() }
         if (muka > .02f) { drawPath(gelombang(0f, 0f), w.b3); drawPath(gelombang(2f, 7.dp.toPx()), w.b4) }
         for (n in 0..sampai) drawLine(w.tinta.copy(alpha = if (n <= muka + .1f) .9f else .35f), Offset(size.width, y(n.toFloat())), Offset(size.width - (if (n % 5 == 0) 19 else 10).dp.toPx(), y(n.toFloat())), 1.3.dp.toPx())
