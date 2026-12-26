@@ -318,6 +318,7 @@ private fun Napas(n: Int, terjeda: Boolean, lanjut: () -> Unit) {
     }
 }
 private class Goresan(val warna: Color, val tebal: Float, val titik: MutableList<Offset>)
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun Menggambar(lanjut: () -> Unit) {
     val s = LokalSuara.current; val w = LokalWarna.current
