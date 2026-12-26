@@ -48,6 +48,40 @@ class Kemajuan(ctx: Context) {
     var nama by mutableStateOf(p.getString("nama", "")!!); private set
     var tempo by mutableStateOf(p.getFloat("tempo", 0.9f)); private set
     var bunyi by mutableStateOf(p.getBoolean("bunyi", true)); private set
+    var musik by mutableStateOf(p.getBoolean("musik", true)); private set
+    fun aturMusik(v: Boolean) { musik = v; p.edit().putBoolean("musik", v).apply() }
+
+    /* ---- lari dan mukbang ---- */
+    /** Tiga hewan pertama boleh dipakai siapa saja. Sisanya dibuka dengan bintang dari permainan. */
+    val pemain: List<String> get() = (PEMULA + kartuHewan.map { it.drop(2) }).distinct()
+    var hewanPilih by mutableStateOf(p.getString("hewanPilih", PEMULA[0])!!); private set
+    fun pilihHewan(id: String) { hewanPilih = id; p.edit().putString("hewanPilih", id).apply() }
+    var lintasan by mutableIntStateOf(p.getInt("lintasan", 1)); private set
+    var tabungan by mutableIntStateOf(p.getInt("tabungan", 0)); private set
+    val hargaHewan get() = minOf(140, 40 + kartuHewan.size * 8); val bisaBuka get() = tabungan >= hargaHewan && kartuHewan.size < Isi.hewan.size
+    /** Makanan yang sudah pernah didapat. Yang lain masih harus dicari sambil lari. */
+    var makanan by mutableStateOf((p.getString("makanan", null) ?: AWAL_MAKANAN).split(',').filter { x -> Isi.makanan.any { it.id == x } }); private set
+    val makananRahasia get() = Isi.makanan.map { it.id } - makanan.toSet()
+    fun tabung(n: Int) { tabungan += n; simpanMain() }
+    fun selesaiLari(bintangnya: Int, dapat: List<String>) { lintasan++; tabungan += bintangnya; makanan = (makanan + dapat).distinct(); bintang += 1; simpanMain(); simpan() }
+    fun bukaHewan(): Hewan { tabungan -= hargaHewan; val x = (Isi.hewan.map { it.id } - pemain.toSet()).ifEmpty { PEMULA - kartuHewan.map { it.drop(2) }.toSet() }.random(); koleksi += "h_$x"; hewanPilih = x; p.edit().putString("hewanPilih", x).apply(); simpanMain(); simpan(); return Isi.hewan(x) }
+    private fun simpanMain() = p.edit().putInt("lintasan", lintasan).putInt("tabungan", tabungan).putString("makanan", makanan.joinToString(",")).putInt("kaliMukbang", kaliMukbang).putString("makanRumah", makanRumah).apply()
+    var kaliMukbang by mutableIntStateOf(p.getInt("kaliMukbang", 0)); private set
+    /** Jawaban terakhir soal makanan kesukaan orang di rumah, supaya obrolannya bisa disambung. */
+    var makanRumah by mutableStateOf(p.getString("makanRumah", "")!!); private set
+    fun habisMukbang(n: Int) { kaliMukbang++; tabungan += n; bintang += 1; simpanMain(); simpan() }
+    fun habisJualan(n: Int) { tabungan += n; bintang += 1; simpanMain(); simpan() }
+    fun catatRumah(id: String) { makanRumah = id; simpanMain() }
+
+    /* ---- tangga misi ---- */
+    var anak by mutableIntStateOf(p.getInt("anakTangga", 0)); private set
+    private var cobaan by mutableIntStateOf(p.getInt("cobaan", 0)); private var susah = p.getInt("susah", 0); private var misiKe by mutableIntStateOf(p.getInt("misiKe", 0))
+    val misiKini: String get() = Isi.tangga[anak].let { it[misiKe % it.size] }
+    val tempatMisi get() = if (anak == 0) "Misi di rumah" else "Misi di sekolah"
+    /** Naik satu anak tangga sesudah tiga misi dicoba, turun lagi kalau dua kali terasa terlalu susah. */
+    fun hasilMisi(v: String) { when (v) { "tried" -> { cobaan++; susah = 0; misiKe++ }; "hard" -> { susah++; misiKe++ } }
+        if (cobaan >= 3 && anak < Isi.tangga.lastIndex) { anak++; cobaan = 0; misiKe = 0 } else if (susah >= 2 && anak > 0) { anak--; susah = 0; cobaan = 0; misiKe = 0 }
+        p.edit().putInt("anakTangga", anak).putInt("cobaan", cobaan).putInt("susah", susah).putInt("misiKe", misiKe).apply() }
     var batas by mutableIntStateOf(p.getInt("batas", 60)); private set
     var jeda by mutableIntStateOf(p.getInt("jeda", 20)); private set
 
@@ -55,6 +89,13 @@ class Kemajuan(ctx: Context) {
     var detik by mutableIntStateOf(0); private set
     var bonus by mutableIntStateOf(0); private set
     var sejakIstirahat = p.getInt("sejak", 0)
+    /** Tamunya satu tiap hari. Yang belum ditemui menunggu sampai hari berikutnya, jadi tidak ada yang terlewat. */
+    private var tamuKe by mutableIntStateOf(p.getInt("tamuKe", 0)); private var tamuTanggal by mutableStateOf(p.getString("tamuTanggal", "")!!)
+    val tamuNomor get() = tamuKe
+    val tamu: Tamu? get() = if (tamuTanggal == tanggal) null else Isi.tamu[tamuKe % Isi.tamu.size]
+    /** Buat menguji: anggap harinya sudah berganti. */
+    fun tamuBesok() { tamuTanggal = "" }
+    fun tamuPulang() { if (tamuTanggal == tanggal) return; tamuTanggal = tanggal; tamuKe++; bintang += 3; p.edit().putInt("tamuKe", tamuKe).putString("tamuTanggal", tamuTanggal).putInt("bintang", bintang).apply() }
 
     init {
         rapor.forEachIndexed { i, x -> val a = akhiran(i); x.selesai.isi(p.getString("selesai$a", null)); x.misi.isi(p.getString("misi$a", null)); x.dibuka.isi(p.getString("dibuka$a", null)); x.kejutan.isi(p.getString("kejutan$a", null)); x.hitung = p.getInt("hitung$a", 0) }
@@ -93,7 +134,8 @@ class Kemajuan(ctx: Context) {
     private fun letakJson() = JSONObject().also { j -> letak.forEach { (k, o) -> j.put(k, "%.3f,%.3f".format(java.util.Locale.ROOT, o.x, o.y)) } }
     private fun isiLetak(teks: String?) { letak.clear(); try { val j = JSONObject(teks ?: return); j.keys().forEach { id -> j.getString(id).split(',').map { it.toFloat() }.let { (x, y) -> letak[id] = Offset(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f)) } } } catch (e: Exception) { } }
 
-    fun catatMisi(i: Int, v: String) { misi[i] = v; simpan() }
+    /** Teks misinya ikut disimpan, karena misi berikutnya bergantung pada jawabannya. */
+    fun catatMisi(i: Int, v: String) { misi[i] = "$v|$misiKini"; hasilMisi(v); simpan() }
     fun bukaSekarang(i: Int) { dibuka[i] = "true"; simpan() }
     fun aturNama(v: String) { nama = v.take(20); p.edit().putString("nama", nama.trim()).apply() }
     fun aturTempo(v: Float) { tempo = v; p.edit().putFloat("tempo", v).apply() }
@@ -102,7 +144,7 @@ class Kemajuan(ctx: Context) {
     fun aturJeda(v: Int) { jeda = v; p.edit().putInt("jeda", v).apply() }
     /** Mengulang kelas yang sedang dipakai. Bintang, kartu hewan, dan pantainya tetap. */
     fun ulangKelas() { kini.kosongkan(); simpan() }
-    fun hapusSemua() { rapor.forEach { it.kosongkan() }; koleksi.clear(); letak.clear(); kelas = 0; Isi.aturKelas(1); p.edit().putInt("kelas", 0).apply(); bintang = 0; simpan() }
+    fun hapusSemua() { rapor.forEach { it.kosongkan() }; tamuKe = 0; tamuTanggal = ""; lintasan = 1; tabungan = 0; makanan = AWAL_MAKANAN.split(','); hewanPilih = PEMULA[0]; kaliMukbang = 0; makanRumah = ""; anak = 0; cobaan = 0; susah = 0; misiKe = 0; p.edit().apply { listOf("tamuKe", "tamuTanggal", "hewanPilih", "anakTangga", "cobaan", "susah", "misiKe").forEach { remove(it) } }.apply(); simpanMain(); koleksi.clear(); letak.clear(); kelas = 0; Isi.aturKelas(1); p.edit().putInt("kelas", 0).apply(); bintang = 0; simpan() }
 
     /* ---- waktu main ---- */
     val batasDetik: Int get() = if (batas > 0) (batas + bonus) * 60 else Int.MAX_VALUE
@@ -119,13 +161,16 @@ class Kemajuan(ctx: Context) {
     /* Kemajuan kelas 1 ada di susunan paling luar supaya tetap terbaca versi web. */
     private fun Rapor.json() = JSONObject().put("done", selesai.json()).put("checks", misi.json()).put("extra", dibuka.json()).put("kejutan", kejutan.json()).put("hitung", hitung)
     private fun Rapor.isi(j: JSONObject?) { kosongkan(); if (j == null) return; selesai.isi(j.optJSONObject("done")?.toString()); misi.isi(j.optJSONObject("checks")?.toString()); dibuka.isi(j.optJSONObject("extra")?.toString()); kejutan.isi(j.optJSONObject("kejutan")?.toString()); hitung = j.optInt("hitung") }
-    fun cadangan(): String = rapor[0].json().put("ayoBerteman", 1).put("kelas2", rapor[1].json()).put("kelas3", rapor[2].json()).put("kelas", kelas).put("koleksi", koleksi.joinToString(",")).put("letak", letakJson()).put("stars", bintang).put("name", nama).toString()
+    fun cadangan(): String = rapor[0].json().put("ayoBerteman", 1).put("kelas2", rapor[1].json()).put("kelas3", rapor[2].json()).put("kelas", kelas).put("koleksi", koleksi.joinToString(",")).put("letak", letakJson()).put("stars", bintang).put("name", nama).put("tamu", tamuKe).put("tamuTanggal", tamuTanggal).put("lintasan", lintasan).put("tabungan", tabungan).put("makanan", makanan.joinToString(",")).put("tangga", anak).toString()
     fun pulihkan(teks: String): Boolean {
         val j = try { JSONObject(teks.trim()) } catch (e: Exception) { return false }
         if (j.optInt("ayoBerteman") != 1 || j.optJSONObject("done") == null || j.optJSONObject("checks") == null) return false
         rapor[0].isi(j); rapor[1].isi(j.optJSONObject("kelas2")); rapor[2].isi(j.optJSONObject("kelas3")); isiKoleksi(j.optString("koleksi")); isiLetak(j.optJSONObject("letak")?.toString()); j.optInt("kelas").let { if (it in 1..3) pilihKelas(it) }
+        tamuKe = maxOf(0, j.optInt("tamu")); tamuTanggal = j.optString("tamuTanggal"); p.edit().putInt("tamuKe", tamuKe).putString("tamuTanggal", tamuTanggal).apply()
+        lintasan = maxOf(1, j.optInt("lintasan")); tabungan = maxOf(0, j.optInt("tabungan")); j.optString("makanan").takeIf { it.isNotEmpty() }?.let { t -> makanan = t.split(',').filter { x -> Isi.makanan.any { it.id == x } } }; anak = j.optInt("tangga").coerceIn(0, Isi.tangga.lastIndex); p.edit().putInt("anakTangga", anak).apply(); simpanMain()
         bintang = maxOf(0, j.optInt("stars")); aturNama(j.optString("name")); simpan(); return true
     }
 
-    companion object { fun hariIni(): String = LocalDate.now().toString() }
+    companion object { val PEMULA = listOf("kucing", "bebek", "gajah"); private const val AWAL_MAKANAN = "kerupuk,esteh,seblak,bakso,donat,cabai,semangka,ayamgoreng"
+        fun hariIni(): String = LocalDate.now().toString() }
 }

@@ -16,7 +16,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  uji:
+    uses: ./.github/workflows/uji.yml
+    with: { modul: ayo, paket: id.ayoberteman }
   bangun:
+    needs: uji
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -31,8 +35,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
-      - name: Cek rekaman suara
-        run: python3 alat/cek_suara.py .
+      - name: Cek rekaman suara dan gambar
+        run: python3 alat/cek_suara.py . && python3 alat/cek_gambar.py .
       - name: Cek kode
         run: gradle :ayo:compileDebugKotlin --no-daemon --stacktrace
       - name: Siapkan kunci tanda tangan
