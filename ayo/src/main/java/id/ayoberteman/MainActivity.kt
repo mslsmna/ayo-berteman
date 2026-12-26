@@ -55,6 +55,7 @@ sealed interface Layar {
     class Latihan(val judul: String, val hari: Int, val babak: List<Babak>, val bebas: Boolean, val asal: Layar = Beranda) : Layar
     data object Album : Layar
     data object Pustaka : Layar
+    data object Pantai : Layar
     data object OrangTua : Layar
 }
 enum class Pagar { ISTIRAHAT, SELESAI }
@@ -89,8 +90,9 @@ fun Utama() {
 
     Box(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
         when (val l = layar) {
-            Layar.Beranda -> LayarBeranda(::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.OrangTua) })
-            is Layar.Latihan -> LayarLatihan(l, terjeda = pagar != null) { ke(l.asal) }
+            Layar.Beranda -> LayarBeranda(::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.OrangTua) })
+            is Layar.Latihan -> LayarLatihan(l, pagar != null, { judul, babak -> mulaiBebas(judul, babak) }) { ke(l.asal) }
+            Layar.Pantai -> LayarPantai("Selesai") { ke(Layar.Beranda) }
             Layar.Album -> LayarAlbum { ke(Layar.Beranda) }
             Layar.Pustaka -> LayarPustaka({ ke(Layar.Beranda) }) { c -> mulaiBebas(c.judul, listOf(Rencana.ceritaUtuh(c.id)), Layar.Pustaka) }
             Layar.OrangTua -> LayarOrangTua { ke(Layar.Beranda) }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,7 +67,7 @@ private const val UCAPKAN = "Sekarang coba ucapkan keras-keras."
 private const val BERANI = "Hebat, kamu berani!"
 
 @Composable
-fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, keluar: () -> Unit) {
+fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, lagi: (String, List<Babak>) -> Unit, keluar: () -> Unit) {
     val s = LokalSuara.current; val w = LokalWarna.current; val k = LokalKemajuan.current
     val bintang = { if (!l.bebas) k.tambahBintang() }
     var ke by remember(l) { mutableIntStateOf(0) }
@@ -94,9 +95,16 @@ fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, keluar: () -> Unit) {
                     is Babak.Susun -> Susun(b.kalimat, bintang, ::lanjut)
                     is Babak.Napas -> Napas(b.n, terjeda, ::lanjut)
                     Babak.Bareng -> Bareng(Isi.minggu[l.hari / 5].peran, bintang, ::lanjut)
+                    is Babak.Gerak -> MainGerak(b.gerakan, bintang, ::lanjut)
+                    is Babak.Balon -> MainBalon(b.rasa, bintang, ::lanjut)
+                    is Babak.Kartu -> MainKartu(b.pasang, bintang, ::lanjut)
+                    is Babak.Bayangan -> MainBayangan(b.orang, bintang, ::lanjut)
+                    is Babak.Giliran -> MainGiliran(b.teman, bintang, ::lanjut)
+                    is Babak.Bantu -> MainBantu(b.isi, bintang, ::lanjut)
+                    is Babak.Kejutan -> BukaKejutan(b.hari, ::lanjut)
                     Babak.Hadiah -> Hadiah(l.hari / 5, ::lanjut)
                     Babak.Menggambar -> Menggambar(::lanjut)
-                    is Babak.Tamat -> Tamat(l.hari, b.misi, keluar)
+                    is Babak.Tamat -> Tamat(l.hari, b.misi, l.babak, lagi, keluar)
                 }
             }
         }
@@ -105,13 +113,14 @@ fun LayarLatihan(l: Layar.Latihan, terjeda: Boolean, keluar: () -> Unit) {
 
 /* ---------- kerangka: dua halaman buku, atau satu halaman penuh ---------- */
 @Composable
-fun Buku(tempat: String?, tokoh: String, wajah: Boolean = false, ucapan: Pair<String, String>? = null, naik: Boolean = false, halaman: @Composable () -> Unit) {
+fun Buku(tempat: String?, tokoh: String, wajah: Boolean = false, ucapan: Pair<String, String>? = null, naik: Boolean = false, siluet: Boolean = false, tokohGerak: Modifier = Modifier, depan: (@Composable BoxScope.() -> Unit)? = null, halaman: @Composable () -> Unit) {
     val u = LokalUkuran.current; val w = LokalWarna.current
     val gambar: @Composable (Modifier) -> Unit = { m ->
         Box(m.clipToBounds().background(w.kuningLuas)) {
             if (tempat != null) Tempat(tempat, Modifier.fillMaxSize())
             val skala by animateFloatAsState(if (naik) 1.03f else 1f, label = "tokoh")
-            Lukisan(tokoh, Modifier.align(Alignment.BottomCenter).fillMaxHeight(if (wajah) .88f else if (u == Ukuran.HP && ucapan != null) .58f else .74f).scale(skala), letak = Alignment.BottomCenter)
+            Lukisan(tokoh, Modifier.align(Alignment.BottomCenter).fillMaxHeight(if (wajah) .88f else if (u == Ukuran.HP && ucapan != null) .58f else .74f).scale(skala).then(tokohGerak), letak = Alignment.BottomCenter, saring = if (siluet) ColorFilter.tint(Warna.Gelap) else null)
+            depan?.invoke(this)
             if (ucapan != null) Column(Modifier.padding(if (u == Ukuran.HP) 12.dp else 20.dp).fillMaxWidth().drawBehind {
                 val x = size.width * .5f; drawPath(Path().apply { moveTo(x - 16.dp.toPx(), size.height - 2f); lineTo(x + 16.dp.toPx(), size.height - 2f); lineTo(x, size.height + 22.dp.toPx()); close() }, Color.White)
             }.background(Color.White, RoundedCornerShape(22.dp)).padding(24.dp, if (u == Ukuran.HP) 8.dp else 12.dp, 24.dp, if (u == Ukuran.HP) 10.dp else 16.dp)) {
@@ -133,18 +142,18 @@ private fun gulirOtomatis(): ScrollState {
     return g
 }
 @Composable
-private fun Penuh(warna: Color, bingkai: Boolean = false, isi: @Composable () -> Unit) =
+fun Penuh(warna: Color, bingkai: Boolean = false, isi: @Composable () -> Unit) =
     Box(Modifier.fillMaxSize().background(warna).then(if (bingkai) Modifier.border(if (LokalUkuran.current == Ukuran.HP) 8.dp else 16.dp, Warna.Kayu) else Modifier), Alignment.Center) {
         Column(Modifier.widthIn(max = 960.dp).verticalScroll(gulirOtomatis()).windowInsetsPadding(WindowInsets.navigationBars).padding(28.dp, 24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) { isi() }
     }
 @Composable
-private fun Hasil(teks: String, tombol: String?, tinta: Color = LokalWarna.current.tinta, tekan: () -> Unit = {}) {
+fun Hasil(teks: String, tombol: String?, tinta: Color = LokalWarna.current.tinta, tekan: () -> Unit = {}) {
     if (LokalUkuran.current == Ukuran.HP) Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { Teks(teks, 22, warna = tinta); if (tombol != null) Tombol(tombol, tekan, Modifier.fillMaxWidth(), utama = true) }
     else Row(Modifier.fillMaxWidth().heightIn(min = 76.dp), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) { Teks(teks, 22, Modifier.weight(1f), warna = tinta); if (tombol != null) Tombol(tombol, tekan, utama = true) }
 }
 /** Ucapkan sekali waktu layarnya muncul. */
 @Composable
-private fun UcapSaatMuncul(kunci: Any?, vararg teks: String) { val s = LokalSuara.current; LaunchedEffect(kunci) { s.ucap(*teks) } }
+fun UcapSaatMuncul(kunci: Any?, vararg teks: String) { val s = LokalSuara.current; LaunchedEffect(kunci) { s.ucap(*teks) } }
 
 @Composable
 private fun DenganPembuka(tempat: String, judul: String, ket: String, tombol: String, suara: String, sesudah: @Composable () -> Unit) {
@@ -374,12 +383,15 @@ private fun Hadiah(minggu: Int, lanjut: () -> Unit) {
     }
 }
 @Composable
-private fun Tamat(hari: Int, misi: String, keluar: () -> Unit) {
+private fun Tamat(hari: Int, misi: String, tadi: List<Babak>, lagi: (String, List<Babak>) -> Unit, keluar: () -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val m = Isi.minggu[hari / 5]; val baru = remember { k.tandaiSelesai(hari) }; val judul = if (baru) "Latihan hari ini selesai!" else "Latihan selesai lagi!"
-    LaunchedEffect(Unit) { s.diam(); s.nada(Suara.MENANG); s.ucap(judul, "Misi di sekolah: $misi") }
+    val tawaran = remember { Rencana.cepat.shuffled().filter { (id, _) -> tadi.none { Rencana.mainCepat(id, hari)::class == it::class } }.take(2) }
+    LaunchedEffect(Unit) { s.diam(); s.nada(Suara.MENANG); s.ucap(judul, "Misi di sekolah: $misi", "Mau main satu lagi?") }
     Buku(m.tempat, Gambar.anak(m.teman), naik = true) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (h in 0..4) Ikon("star", 60.dp, if (k.selesai.containsKey(hari / 5 * 5 + h)) null else LokalWarna.current.garis) }
         Teks(judul, 40, tebal = true); Teks("Misi di sekolah:", 20); Teks(misi, 30, tebal = true)
         Tombol("Selesai", { s.nada(Suara.KETUK); keluar() }, utama = true)
+        Teks("Mau main satu lagi?", 22)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { tawaran.forEach { (id, nama) -> KartuMain(id, nama, Modifier.weight(1f).height(150.dp)) { s.nada(Suara.KETUK); lagi(nama, listOf(Rencana.mainCepat(id, hari))) } } }
     }
 }
