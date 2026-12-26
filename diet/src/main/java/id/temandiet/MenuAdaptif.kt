@@ -63,7 +63,7 @@ class MenuAdaptif(private val h: Hitung) {
         if (daftar != null) {
             if (tukar != null && tukar in daftar.indices) return daftar[tukar].makan.copy(label = m.label)
             val semula = daftar.find { it.makan.judul == m.judul } ?: return m; val habis = kurang(semula.butuh, t) ?: return m
-            return daftar.first { it !== semula && kurang(it.butuh, t) == null }.makan.copy(label = m.label, pengganti = habis)
+            val lain = daftar.firstOrNull { it !== semula && kurang(it.butuh, t) == null } ?: return m.copy(pengganti = habis); return lain.makan.copy(label = m.label, pengganti = habis)
         }
         val semula = m.resep?.let { p.lauk[it] } ?: return m
         val habis = kurang(semula.utama, t); val r = tukar?.let { p.lauk.getOrNull(it) } ?: if (habis == null) semula else jatah(t).ganti[t to i]
@@ -155,7 +155,7 @@ class MenuAdaptif(private val h: Hitung) {
     /** Plastik lauk, ditambah satu buat cadangan kalau ada sisa. */
     fun jumlahPlastik(isi: List<Plastik> = paket()) = isi.size + (if ("sisa" in p.teks && cadangan().isNotEmpty()) 1 else 0) + (if ("sayur" in p.teks) 1 else 0)
     /** Daging sapi sudah beku di kantongnya sendiri, jadi bumbunya diambil dari wadah bumbu beku. */
-    fun dagingBeku(resep: Int) = p.lauk[resep].let { it.kelompok == "sapi" && 'b' in it.tempat }
+    fun dagingBeku(resep: Int) = p.semuaResep[resep].let { it.kelompok == "sapi" && 'b' in it.tempat }
 }
 /** Satu masakan di dalam plastik. */
 class Ruang(val tanggal: LocalDate, val resep: Int, val kangkung: Boolean, val kali: Float = 1f) { val kunci get() = "pl_${tanggal}_$resep" }
