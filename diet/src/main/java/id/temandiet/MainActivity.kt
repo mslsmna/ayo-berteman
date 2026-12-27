@@ -108,8 +108,8 @@ private fun LayarKode(app: Aplikasi) { val w = LokalWarna.current; val v = Local
     fun buka() { if (sibuk || kode.isBlank()) return; sibuk = true; salah = false; lingkup.launch { val p = withContext(Dispatchers.Default) { Program.buka(app, kode) }; sibuk = false; if (p == null) { salah = true; v.getar(true) } else app.pakai(p) } }
     val naik = remember { Animatable(0f) }; LaunchedEffect(Unit) { naik.animateTo(1f, tween(1600, easing = FastOutSlowInEasing)) }
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize()) { listOf(w.b1, w.b2, w.b3, w.b4).forEachIndexed { i, warna -> drawPath(Path().apply { moveTo(0f, size.height); var x = 0f; val y = size.height * (1f - naik.value * (.36f - i * .085f)); while (x <= size.width + 8) { lineTo(x, y + sin(x / size.width * 5.5f + i * 1.9f + naik.value * 2) * 13.dp.toPx()); x += 8 }; lineTo(size.width, size.height); close() }, warna) } }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding()) { Isi { Judul("Teman Diet", Modifier.padding(top = 72.dp, bottom = 30.dp), 40)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().graphicsLayer { alpha = naik.value }) { Isi { Box(Modifier.padding(top = 72.dp).size(56.dp).clip(RoundedCornerShape(16.dp)).background(w.isi), Alignment.Center) { Icon(Ikon.Kotak, null, Modifier.size(28.dp), tint = w.diAtasIsi) }
+            Judul("Rantang", Modifier.padding(top = 20.dp), 40); Redup("Menu, belanja, dan latihan dalam satu tempat.", Modifier.padding(top = 6.dp, bottom = 30.dp), 16)
             Isian("Kode program", kode, { kode = it; salah = false }, Modifier.fillMaxWidth(), "ABCD-EFGH-JKMN-PQRS", KeyboardType.Password, selesai = ::buka, salah = salah)
             AnimatedVisibility(salah) { Teks("Kodenya nggak cocok. Cek lagi huruf dan angkanya.", Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, 15, warna = w.lampu) }
             Tombol(if (sibuk) "Membuka..." else "Buka program", Modifier.fillMaxWidth().padding(top = 14.dp), utama = true, aktif = !sibuk) { buka() }; Redup("Kodenya ada di chat Claude. Cukup sekali.", Modifier.padding(top = 14.dp)) } }
@@ -152,17 +152,17 @@ fun KepalaHalaman(judul: String, kembali: Boolean = false) { val arah = LokalAra
 fun TombolAtur() { val arah = LokalArah.current; Box(Modifier.offset(x = 12.dp).ketuk { arah.ke("data") }.size(48.dp), Alignment.Center) { Icon(Ikon.Atur, "Lainnya", Modifier.size(24.dp), tint = LokalWarna.current.redup) } }
 @Composable
 private fun ButirNav(t: Tab, ya: Boolean, modifier: Modifier, tekan: () -> Unit) { val w = LokalWarna.current; val warna by animateColorAsState(if (ya) w.tinta else w.redup, tween(200), label = "nav")
-    Column(modifier.ketuk(peran = Role.Tab, tekan = tekan).semantics { selected = ya }.height(68.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) { Icon(t.ikon, null, Modifier.size(24.dp), tint = warna); Teks(t.nama, ukuran = 12, tebal = ya, warna = warna, baris = 1) } }
+    Column(modifier.ketuk(peran = Role.Tab, tekan = tekan).semantics { selected = ya }.height(68.dp).padding(top = 10.dp), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) { Icon(t.ikon, null, Modifier.size(24.dp), tint = if (ya) w.isi else warna); Teks(t.nama, ukuran = 12, tebal = ya, warna = warna, baris = 1) } }
 @Composable
 private fun Bilah(tab: String, pilih: (String) -> Unit) { val w = LokalWarna.current; val ke = TAB.indexOfFirst { it.id == tab }; val x by animateFloatAsState(maxOf(ke, 0).toFloat(), spring(dampingRatio = .78f, stiffness = 380f), label = "penanda"); val ada by animateFloatAsState(if (ke >= 0) 1f else 0f, label = "ada")
-    Column(Modifier.background(w.latar)) { Garis(); Row(Modifier.fillMaxWidth().drawBehind { val l = size.width / TAB.size; val p = 22.dp.toPx(); drawRoundRect(w.tinta.copy(alpha = ada), Offset(l * (x + .5f) - p / 2, -1.dp.toPx()), Size(p, 2.5.dp.toPx()), CornerRadius(2.dp.toPx())) }.navigationBarsPadding()) { TAB.forEach { t -> ButirNav(t, t.id == tab, Modifier.weight(1f)) { pilih(t.id) } } } } }
+    Column(Modifier.background(w.kartu)) { Garis(); Row(Modifier.fillMaxWidth().drawBehind { val l = size.width / TAB.size; val p = 58.dp.toPx(); val t = 30.dp.toPx(); drawRoundRect(w.isiLembut.copy(alpha = ada), Offset(l * (x + .5f) - p / 2, 7.dp.toPx()), Size(p, t), CornerRadius(t / 2)) }.navigationBarsPadding()) { TAB.forEach { t -> ButirNav(t, t.id == tab, Modifier.weight(1f)) { pilih(t.id) } } } } }
 @Composable
 private fun Rel(tab: String, pilih: (String) -> Unit) { val w = LokalWarna.current; Row(Modifier.fillMaxHeight()) { Column(Modifier.width(96.dp).fillMaxHeight().statusBarsPadding().navigationBarsPadding(), Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) { TAB.forEach { t -> ButirNav(t, t.id == tab, Modifier.fillMaxWidth()) { pilih(t.id) } } }; Box(Modifier.width(1.dp).fillMaxHeight().background(w.garis)) } }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Lembar(hilang: () -> Unit, isi: @Composable ColumnScope.(() -> Unit) -> Unit) { val w = LokalWarna.current; val keadaan = rememberModalBottomSheetState(skipPartiallyExpanded = true); val lingkup = rememberCoroutineScope(); val tutup: () -> Unit = { lingkup.launch { keadaan.hide() }.invokeOnCompletion { hilang() } }
-    ModalBottomSheet(hilang, sheetState = keadaan, containerColor = w.b1, contentColor = w.tinta, shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = TEPI).padding(bottom = 26.dp)) { isi(tutup) } } }
+    ModalBottomSheet(hilang, sheetState = keadaan, containerColor = w.kartu, contentColor = w.tinta, shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = TEPI).padding(bottom = 26.dp)) { isi(tutup) } } }
 @Composable
 private fun IsiLembar(m: Milik, alamat: String, tutup: () -> Unit) { val x = alamat.split(':')
     when (x[0]) { "catat" -> LembarCatat(m, x[1], tutup); "tukar" -> LembarTukar(m, x[1].toInt(), tutup); "makan" -> m.hitung.adaptif.menu(LocalDate.parse(x[1])).makan.getOrNull(x[2].toInt())?.let { LembarMakan(m, it) }

@@ -135,7 +135,8 @@ fun Peraga(g: Peragaan, waktu: LongState, modifier: Modifier = Modifier, tempo: 
     Canvas(modifier.semantics { contentDescription = "Peraga ${g.nama}" }) {
         val s = waktu.longValue / 1e9f; val p = g.pada(s, tempo).first; val k = g.bingkai
         val lantai = size.height * (if (latar) .9f else .94f); val skala = minOf(size.width * .86f / k.width, (lantai - size.height * .06f) / k.height, size.height / (if (latar) 92f else 78f))
-        if (latar) { listOf(.34f to w.b1, .62f to w.b2).forEachIndexed { n, (y, warna) -> drawPath(Path().apply { moveTo(0f, size.height); var x = 0f; while (x <= size.width + 8) { lineTo(x, size.height * y + sin(x / size.width * 5f + n * 2.1f) * size.height * .018f); x += 8 }; lineTo(size.width, size.height); close() }, warna) }; drawRect(w.b3, Offset(0f, lantai), Size(size.width, size.height - lantai)) }
+        // Panggung polos: bidang tenang dan satu garis lantai, supaya perhatian tetap di gerakannya.
+        if (latar) { drawRect(w.b1); drawLine(w.b3, Offset(size.width * .08f, lantai), Offset(size.width * .92f, lantai), 2.dp.toPx(), StrokeCap.Round) }
         withTransform({ translate(size.width / 2 - k.center.x * skala, lantai - 125f * skala); scale(skala, skala, Offset.Zero) }) { adegan(g, p, w, if (g.tempo[0] < .5f) (s / (g.tempo.sum())) else 0f) }
     }
 }
