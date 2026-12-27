@@ -145,7 +145,6 @@ fun LayarHabis(orangTua: () -> Unit) = Box(Modifier.fillMaxSize().background(Lok
     Buku("lapangan", Gambar.anak("lia")) { Teks("Selesai untuk hari ini", 40, tebal = true); Teks("Sekarang waktunya main di luar atau ngobrol sama keluarga. Sampai besok!", 22); TahanOrangTua(orangTua, true, teks = "Orang tua: tahan 2 detik") } }
 
 /* ---------- menu orang tua ---------- */
-@Composable
 /** Tiap bagian menu orang tua di kartunya sendiri, supaya mudah dipindai. */
 @Composable
 private fun Panel(judul: String, isi: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (LokalWarna.current.halaman == Color(0xFFFFFBF5)) Color.White else LokalWarna.current.tipis, RoundedCornerShape(24.dp)).border(1.dp, LokalWarna.current.garis, RoundedCornerShape(24.dp)).padding(22.dp, 18.dp), Arrangement.spacedBy(12.dp)) { Teks(judul, 24, tebal = true); isi() }
