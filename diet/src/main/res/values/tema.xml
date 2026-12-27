@@ -1,5 +1,5 @@
 <resources>
-    <color name="papan">#F8C62B</color>
+    <color name="papan">#F6F4EF</color>
     <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/papan</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

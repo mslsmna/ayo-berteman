@@ -85,7 +85,11 @@ class Program(j: JSONObject) {
         Resep(r.getString("judul"), if (porsi.all { it.isDigit() }) "$porsi porsi" else porsi, r.ada("waktu"), r.getJSONArray("bahan").teks(), r.getJSONArray("langkah").teks(), r.ada("pasangan"), r.ada("simpan"), r.ada("catatan"), r.getJSONArray("mac").let { m -> List(m.length()) { m.getInt(it) } },
             r.getJSONArray("barang").larik { g -> g.larik { it.teks() } }, r.ada("kelompok"), if (r.has("utama")) r.getJSONArray("utama").larik { it.teks() } else emptyList(), r.ada("tempat"), r.ada("isi"), r.optInt("gram"))
     }
-    private fun gerakan(a: JSONArray) = a.larik { Gerakan(it.getString(0), it.getString(1), it.getString(2), it.getString(3), it.getString(4)) }
+    /** Pemiliknya nggak punya kursi atau meja buat latihan, jadi gerakan yang memakainya diganti versi lantai atau tembok. */
+    private fun tanpaKursi(n: String) = n.replace("Goblet squat ke kursi", "Goblet squat").replace("Reverse lunge pegangan kursi", "Reverse lunge pegangan tembok")
+        .replace("Push-up miring (tangan di meja)", "Push-up tembok").replace("Bulgarian split squat (kaki belakang di kursi)", "Split squat")
+        .replace(Regex("^Shoulder press duduk$"), "Shoulder press duduk di lantai").replace(Regex("\\s*\\((?:tangan|kaki)[^)]*(?:kursi|meja)\\)"), "").replace(Regex(" (?:ke|di) (?:kursi|meja)"), "")
+    private fun gerakan(a: JSONArray) = a.larik { Gerakan(tanpaKursi(it.getString(0)), it.getString(1), it.getString(2), it.getString(3), it.getString(4)) }
     private fun barang(a: JSONArray) = a.larik { x -> Barang(x.getString(0), x.getString(1), x.kalauAda(3), x.kalauAda(4), if (x.isNull(5)) null else x.getDouble(5), x.kalauAda(6).ifEmpty { "item" }, if (x.isNull(7)) x.getInt(2) else x.getInt(7)) }
 
     companion object {

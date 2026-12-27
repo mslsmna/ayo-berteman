@@ -51,7 +51,7 @@ class Laporan(ctx: Context, m: Milik) {
     private fun goresan(warna: Int, tebal: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = warna; style = Paint.Style.STROKE; strokeWidth = tebal; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private fun tulis(t: String, x: Float, yy: Float, q: TextPaint) = k.drawText(t, x, yy, q)
     private fun baru() { if (nomor > 0) tutup(); nomor++; hal = dok.startPage(PdfDocument.PageInfo.Builder(LEBAR.toInt(), TINGGI.toInt(), nomor).create()); k = hal.canvas; y = 50f }
-    private fun tutup() { val q = cat(8.5f, biasa, REDUP); tulis("Teman Diet, ${hariIni().tulis()}", TEPI, TINGGI - 28, q); tulis("$nomor", KANAN, TINGGI - 28, cat(8.5f, biasa, REDUP, Paint.Align.RIGHT)); dok.finishPage(hal) }
+    private fun tutup() { val q = cat(8.5f, biasa, REDUP); tulis("Rantang, ${hariIni().tulis()}", TEPI, TINGGI - 28, q); tulis("$nomor", KANAN, TINGGI - 28, cat(8.5f, biasa, REDUP, Paint.Align.RIGHT)); dok.finishPage(hal) }
     private fun ruang(t: Float) { if (y + t > TINGGI - 54) baru() }
     private fun paragraf(t: String, q: TextPaint, x: Float = TEPI, lebar: Float = KANAN - TEPI, sesudah: Float = 6f): Float { val l = StaticLayout.Builder.obtain(t, 0, t.length, q, lebar.toInt()).setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, 1.18f).build(); ruang(l.height.toFloat()); k.save(); k.translate(x, y); l.draw(k); k.restore(); y += l.height + sesudah; return l.height.toFloat() }
     private fun judul(t: String, ket: String = "", perlu: Float = 90f) { y += 22; ruang(perlu); tulis(t, TEPI, y + 12, cat(14.5f, tebal)); if (ket.isNotEmpty()) tulis(ket, KANAN, y + 12, cat(9.5f, miring, REDUP, Paint.Align.RIGHT)); y += 24 }

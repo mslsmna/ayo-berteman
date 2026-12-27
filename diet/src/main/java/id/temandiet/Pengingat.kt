@@ -48,7 +48,7 @@ object Pengingat {
     fun tampil(ctx: Context, x: Tugas) { if (!boleh(ctx)) return; val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(SALURAN, "Pengingat harian", NotificationManager.IMPORTANCE_DEFAULT))
         val judul = if (x.masak) "Masak ${x.judul.replaceFirstChar { it.lowercase() }}" else x.judul; val ket = if (x.masak) "${x.menit} menit. ${x.ket}" else x.ket
-        val b = Notification.Builder(ctx, SALURAN).setSmallIcon(R.drawable.ikon_satu).setContentTitle(judul).setContentText(ket).setStyle(Notification.BigTextStyle().bigText(ket)).setAutoCancel(true).setColor(0xFF2F6F88.toInt())
+        val b = Notification.Builder(ctx, SALURAN).setSmallIcon(R.drawable.ikon_satu).setContentTitle(judul).setContentText(ket).setStyle(Notification.BigTextStyle().bigText(ket)).setAutoCancel(true).setColor(0xFF2D6A4D.toInt())
             .setContentIntent(PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("buka", "hari"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         if (x.jenis == Jenis.MALAM || x.jenis == Jenis.LATIHAN) b.addAction(Notification.Action.Builder(null, "Sudah", niat(ctx, "sudah", 2, x.kunci)).build())
         nm.notify(NOMOR, b.build()) }

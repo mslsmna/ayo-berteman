@@ -46,7 +46,7 @@ class Peragaan(val id: String, val nama: String, val otot: List<String>, val kun
     /** Kotak yang memuat seluruh gerakan, supaya kameranya diam dan orangnya selalu utuh. */
     val bingkai: Rect by lazy { var k = Rect(1000f, 1000f, -1000f, 126f)
         kunci.forEach { p -> Sendi(p).titik.forEach { (x, y) -> k = Rect(min(k.left, x - 9), min(k.top, y - 9), maxOf(k.right, x + 9), 126f) } }
-        alat.forEach { a -> when (a.nama) { "kursi" -> k = Rect(min(k.left, a.x[0] - 17), min(k.top, a.x[1] - 40), maxOf(k.right, a.x[0] + 17), 126f); "sandaran" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 31), 126f); "meja" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 45), 126f) } }; k }
+        alat.forEach { a -> when (a.nama) { "kursi" -> k = Rect(min(k.left, a.x[0] - 17), min(k.top, a.x[1] - 40), maxOf(k.right, a.x[0] + 17), 126f); "sandaran" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 31), 126f); "meja" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 45), 126f); "tembok" -> k = Rect(min(k.left, a.x[0] - 12), k.top, maxOf(k.right, a.x[0] + 12), 126f) } }; k }
     /** Pose pada detik ke-s, nomor fasanya, dan sejauh mana fasa itu berjalan. */
     fun pada(s: Float, tempoKhusus: List<Float>? = null): Triple<Pose, Int, Float> {
         fun halus(u: Float) = u * u * (3 - 2 * u)
@@ -99,6 +99,8 @@ private fun DrawScope.kaki(s: Sendi, r: Ruas, telapak: Float, w: Color, otot: Co
 
 /** Orang dan alatnya dalam satuan rangka. Lantai ada di 125. */
 private fun DrawScope.adegan(g: Peragaan, p: Pose, w: Warna, putaran: Float) { val s = Sendi(p); val L = 125f; val o = g.otot; fun alat(n: String) = g.alat.filter { it.nama == n }
+    // Tembok: garis tegak dengan bidang tipis di sisi yang jauh dari orangnya.
+    alat("tembok").forEach { (x) -> val kiri = x < s.h.x; drawRect(w.b2, Offset(if (kiri) x - 10 else x, L - 118), Size(10f, 118f)); garis(w.b4, 3f, listOf(Offset(x, L), Offset(x, L - 118))) }
     alat("matras").forEach { drawRoundRect(w.b4, Offset(it.x[0], L - 2.2f), Size(it.x[1] - it.x[0], 2.6f), CornerRadius(1.3f)) }
     alat("kursi").forEach { (x, y, a) -> garis(w.b4, 3f, listOf(Offset(x - 15 * a, y - 38), Offset(x - 12 * a, y), Offset(x + 12 * a, y))); garis(w.b4, 3f, listOf(Offset(x - 12 * a, y), Offset(x - 14.5f * a, L))); garis(w.b4, 3f, listOf(Offset(x + 11 * a, y), Offset(x + 13 * a, L))) }
     alat("sandaran").forEach { (x, y) -> garis(w.b4, 3f, listOf(Offset(x - 1, y), Offset(x + 3, L - 22), Offset(x + 27, L - 22))); garis(w.b4, 3f, listOf(Offset(x + 3, L - 22), Offset(x + 1, L))); garis(w.b4, 3f, listOf(Offset(x + 26, L - 22), Offset(x + 28, L))) }
@@ -133,7 +135,8 @@ fun Peraga(g: Peragaan, waktu: LongState, modifier: Modifier = Modifier, tempo: 
     Canvas(modifier.semantics { contentDescription = "Peraga ${g.nama}" }) {
         val s = waktu.longValue / 1e9f; val p = g.pada(s, tempo).first; val k = g.bingkai
         val lantai = size.height * (if (latar) .9f else .94f); val skala = minOf(size.width * .86f / k.width, (lantai - size.height * .06f) / k.height, size.height / (if (latar) 92f else 78f))
-        if (latar) { listOf(.34f to w.b1, .62f to w.b2).forEachIndexed { n, (y, warna) -> drawPath(Path().apply { moveTo(0f, size.height); var x = 0f; while (x <= size.width + 8) { lineTo(x, size.height * y + sin(x / size.width * 5f + n * 2.1f) * size.height * .018f); x += 8 }; lineTo(size.width, size.height); close() }, warna) }; drawRect(w.b3, Offset(0f, lantai), Size(size.width, size.height - lantai)) }
+        // Panggung polos: bidang tenang dan satu garis lantai, supaya perhatian tetap di gerakannya.
+        if (latar) { drawRect(w.b1); drawLine(w.b3, Offset(size.width * .08f, lantai), Offset(size.width * .92f, lantai), 2f * density, StrokeCap.Round) }
         withTransform({ translate(size.width / 2 - k.center.x * skala, lantai - 125f * skala); scale(skala, skala, Offset.Zero) }) { adegan(g, p, w, if (g.tempo[0] < .5f) (s / (g.tempo.sum())) else 0f) }
     }
 }

@@ -1,5 +1,7 @@
 package id.temandiet
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -53,12 +55,15 @@ import id.bersama.Pembaruan
 
 @Composable
 fun LayarLainnya(m: Milik) { val c = m.catatan; val arah = LokalArah.current; val p = Pembaruan; val izin = p.bolehMemasang(LocalContext.current)
-    Isi { KepalaHalaman("Lainnya")
-        listOf(Triple(Ikon.Jam, "Jadwal harian", "jadwal"), Triple(Ikon.Tanda, "Aturan", "aturan"), Triple(Ikon.Tangga, "Fase", "fase"), Triple(Ikon.Acara, "Kalau ada acara", "acara"), Triple(Ikon.Orang, "Kebiasaan", "kebiasaan"), Triple(Ikon.Dapur, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } }
-        Garis(); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema, Modifier.padding(vertical = 20.dp)) { c.aturTema(it) }
-        Garis(); Baris(Ikon.Lonceng, "Pengingat", kanan = Pengingat.pilihan.size.let { if (it == 0) "mati" else "$it nyala" }) { arah.buka("pengingat") }
+    Isi { KepalaHalaman("Lainnya"); val h = m.hitung; val n = h.hariKe(hariIni()); val w = LokalWarna.current
+        Kartu(Modifier.padding(bottom = 22.dp)) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Box(Modifier.size(56.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2D6A4D)), Alignment.Center) { Image(painterResource(R.drawable.ikon_depan), null, Modifier.requiredSize(102.dp)) }
+            Column(Modifier.weight(1f)) { Judul("Rantang", ukuran = 20); Redup(if (n < 0) "Mulai ${h.mulai.dayOfMonth} ${h.mulai.bulan}" else "${h.fase.nama}, hari ke-${n + 1}", Modifier.padding(top = 2.dp), 14) } } }
+        Label("Program", Modifier.padding(start = 4.dp, bottom = 8.dp)); Kartu(dalam = 16.dp) {
+        listOf(Triple(Ikon.Jam, "Jadwal harian", "jadwal"), Triple(Ikon.Tanda, "Aturan", "aturan"), Triple(Ikon.Tangga, "Fase", "fase"), Triple(Ikon.Acara, "Kalau ada acara", "acara"), Triple(Ikon.Orang, "Kebiasaan", "kebiasaan"), Triple(Ikon.Dapur, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } } }
+        Label("Tampilan", Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema) { c.aturTema(it) }
+        Label("Aplikasi", Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)); Kartu(dalam = 16.dp) { Baris(Ikon.Lonceng, "Pengingat", kanan = Pengingat.pilihan.size.let { if (it == 0) "mati" else "$it nyala" }) { arah.buka("pengingat") }
         Garis(); Baris(Ikon.Segar, "Pembaruan aplikasi", kanan = if (!izin) "belum diizinkan" else when (p.keadaan) { Pembaruan.Keadaan.SIAP, Pembaruan.Keadaan.PERLU_IZIN, Pembaruan.Keadaan.PERLU_SETUJU -> "versi ${p.versiBaru} siap"; Pembaruan.Keadaan.MENGUNDUH -> "mengunduh"; else -> "versi ${BuildConfig.VERSION_NAME}" }, warna = if (izin) LokalWarna.current.tinta else LokalWarna.current.lampu) { arah.buka("pembaruan") }
-        Garis(); Baris(Ikon.Awan, "Cadangan", kanan = if (Awan.aktif) Awan.keadaan else "") { arah.buka("cadangan") }; Garis(); Baris(Ikon.Info, "Profil dan tentang") { arah.buka("profil") }; Celah(28.dp)
+        Garis(); Baris(Ikon.Awan, "Cadangan", kanan = if (Awan.aktif) Awan.keadaan else "") { arah.buka("cadangan") }; Garis(); Baris(Ikon.Info, "Profil dan tentang") { arah.buka("profil") } }; Celah(28.dp)
     } }
 @Composable
 fun HalamanJadwal(m: Milik) = Isi { val w = LokalWarna.current; val hariKunci = m.hitung.kunciJadwal(hariIni()); var k by rememberSaveable { mutableStateOf(hariKunci) }
@@ -89,9 +94,9 @@ fun HalamanProfil(m: Milik) = Isi { val c = m.catatan; val h = m.hitung; var yak
 fun HalamanCadangan(m: Milik) = Isi { val c = m.catatan; val ctx = LocalContext.current; var t by rememberSaveable { mutableStateOf("") }; var ket by rememberSaveable { mutableStateOf("") }; var siap by rememberSaveable { mutableStateOf("") }
     val buat = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u -> if (u != null) Awan.pilih(ctx, u, c.cadangan()) }
     val buka = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) Awan.baca(ctx, u).let { if (it == null) ket = "Berkasnya nggak bisa dibuka." else siap = it } }
-    fun pulih(s: String) { if (c.pulihkan(s)) { t = ""; m.penghitung.segarkan(); ket = "Catatan sudah dipulihkan." } else ket = "Isinya bukan cadangan Teman Diet yang utuh." }
+    fun pulih(s: String) { if (c.pulihkan(s)) { t = ""; m.penghitung.segarkan(); ket = "Catatan sudah dipulihkan." } else ket = "Isinya bukan cadangan Rantang yang utuh." }
     KepalaBagian("Otomatis ke cloud", if (Awan.aktif) Awan.keadaan else ""); Redup(if (Awan.aktif) "Tiap ada catatan baru, berkasnya ikut diperbarui." else "Pilih tempat menyimpan, misalnya Google Drive. Setelah itu tiap catatan tersimpan sendiri di sana.", Modifier.padding(top = 4.dp, bottom = 14.dp))
-    if (Awan.aktif) Tombol("Matikan", Modifier.fillMaxWidth()) { Awan.matikan(ctx) } else Tombol("Pilih tempat menyimpan", Modifier.fillMaxWidth(), utama = true) { buat.launch("Teman Diet.json") }
+    if (Awan.aktif) Tombol("Matikan", Modifier.fillMaxWidth()) { Awan.matikan(ctx) } else Tombol("Pilih tempat menyimpan", Modifier.fillMaxWidth(), utama = true) { buat.launch("Rantang.json") }
     KepalaBagian("Pulihkan", modifier = Modifier.padding(top = 32.dp, bottom = 12.dp)); Tombol("Buka berkas cadangan", Modifier.fillMaxWidth()) { ket = ""; buka.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
     AnimatedVisibility(siap.isNotEmpty()) { Column(Modifier.padding(top = 12.dp)) { Redup("Catatan di HP ini akan diganti dengan isi berkas itu."); Tombol("Ganti sekarang", Modifier.fillMaxWidth().padding(top = 10.dp), utama = true) { pulih(siap); siap = "" } } }
     KepalaBagian("Lewat teks", modifier = Modifier.padding(top = 32.dp, bottom = 12.dp)); Tombol("Salin cadangan", Modifier.fillMaxWidth(), ikon = Ikon.Salin) { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Cadangan Teman Diet", c.cadangan())); ket = "Sudah disalin." }
