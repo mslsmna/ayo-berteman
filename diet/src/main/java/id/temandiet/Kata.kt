@@ -41,7 +41,7 @@ fun pisahTakaran(t: String): Pair<String, String> {
     Regex("^\\+ (\\d+ \\w+) (.+)$").find(t)?.let { return it.groupValues[2] to it.groupValues[1] }
     val x = Regex("^([^\\d¼½¾±]{3,}?)\\s+([±\\d¼½¾][^(]*|sejumput|secukupnya)(\\(.*\\))?$").find(t.trim()) ?: return t to ""
     val (nama, takar, ket) = x.destructured
-    return if (ket.length > 8) "$nama ${ket}" to takar.trim() else nama to (takar + ket).trim()
+    return if (ket.length > 8 && !ket.startsWith("(±")) "$nama ${ket}" to takar.trim() else nama to (takar + ket).trim()
 }
 /** Nama bahan sependek mungkin untuk pengingat malam: "Ayam fillet dada beku" jadi "ayam". */
 fun namaPendek(bahan: String) = when (val k = kunciGambar(bahan)) { "sapi" -> "daging sapi"; "luar" -> kalimat(bahan).lowercase(); else -> k }
