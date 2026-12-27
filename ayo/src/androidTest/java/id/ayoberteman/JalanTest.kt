@@ -84,7 +84,7 @@ class JalanTest {
         potret("kotak"); repeat(3) { tunggu(By.desc("Kotak kejutan")).click(); SystemClock.sleep(500) }; SystemClock.sleep(900); potret("kotak-buka"); assertEquals(3, app.kemajuan.milik.size)
         val baru = Barang(app.kemajuan.kartuHewan[0]).nama; tekan("Masuk ke pulau"); SystemClock.sleep(900); potret("tamat")
         assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
-        tekan("Selesai"); SystemClock.sleep(5000); potret("beranda-besok"); assertTrue("$baru disapa di pulau", ada(baru)); assertTrue(ada("Main lagi?"))
+        tekan("Selesai"); assertTrue("$baru disapa di pulau", (0 until 50).any { SystemClock.sleep(200); ada(baru) }); potret("beranda-besok"); assertTrue(ada("Main lagi"))
     }
     @Test fun konser() { mainkan("Layar tancap", "Bikin lagu"); SystemClock.sleep(2500); potret("konser"); segar(); repeat(4) { i -> try { segar(); hp.findObjects(By.descContains(": ").pkg(app.packageName))[i].click() } catch (e: StaleObjectException) {}; SystemClock.sleep(300) }; SystemClock.sleep(1500); potret("konser-main"); tekan("Kejutan", false); SystemClock.sleep(900); assertTrue(cari(By.descContains(", main")) != null); tekan("Selesai", false) }
     /** Jaga warung sampai tutup: satu pesanan sengaja keliru, hitungannya dicoba satu per satu, lalu gantian memesan. */
@@ -197,6 +197,6 @@ class JalanTest {
         tekanKet("Rumah Kucing"); tunggu(By.text("Hias kamar")); SystemClock.sleep(1500); potret("rumah")
         repeat(3) { cari(By.descStartsWith("Kasih "))?.click(); SystemClock.sleep(3400) }; potret("rumah-makan")
         tekan("Hias kamar", false); tekanKet("Bola"); tekanKet("Payung pantai"); tekanKet("Layang-layang"); SystemClock.sleep(900); potret("rumah-hias")
-        tekanKet("Kembali"); tunggu(By.desc("Ganti kelas")); tekanKet("Semua mainan"); SystemClock.sleep(900); potret("semua-mainan")
+        tekanKet("Kembali"); tunggu(By.desc("Ganti kelas")); (cari(By.desc("Semua mainan")) ?: tunggu(By.textContains("Semua mainan"))).click(); SystemClock.sleep(900); potret("semua-mainan")
     }
 }
