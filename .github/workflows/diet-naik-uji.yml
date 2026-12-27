@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: baru }
       - uses: actions/checkout@v4
-        with: { ref: fd501a8, path: lama }
+        with: { ref: fd501a88e69f00bdb9574ad59dea91cee88d4031, path: lama }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
