@@ -27,7 +27,7 @@ class NaikTest {
     private val app get() = alat.targetContext.applicationContext as Aplikasi
     private val map get() = File(app.getExternalFilesDir(null), "naik").apply { mkdirs() }
     private fun buka() { Configurator.getInstance().waitForIdleTimeout = 0; jam = { WAKTU }; alat.targetContext.startActivity(Intent(alat.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); SystemClock.sleep(4000) }
-    private fun potret(nama: String) { SystemClock.sleep(800); hp.takeScreenshot(File(map, "$nama.png"), .6f, 90) }
+    private fun potret(nama: String) { SystemClock.sleep(800); hp.takeScreenshot(File(map, "$nama.png"), 1f, 90) }
     private fun cari(s: BySelector): UiObject2? { if (android.os.Build.VERSION.SDK_INT >= 34) alat.uiAutomation.clearCache(); return hp.findObject(s) }
     private fun tunggu(s: BySelector): UiObject2 { repeat(30) { cari(s)?.let { return it }; SystemClock.sleep(500) }; potret("GAGAL"); throw AssertionError("tidak ketemu: $s") }
     private fun isiKolom(label: String, t: String) { tunggu(By.desc(label)).click(); SystemClock.sleep(500); hp.executeShellCommand("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL".repeat(12)); hp.executeShellCommand("input text $t"); SystemClock.sleep(800) }

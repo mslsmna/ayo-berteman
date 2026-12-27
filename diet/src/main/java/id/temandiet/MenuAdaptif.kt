@@ -19,7 +19,7 @@ class MenuAdaptif(private val h: Hitung) {
     private val p = h.p; private val c = h.c
     private val belanjaMulai: LocalDate = LocalDate.parse(p.belanjaMulai)
     private var cap = ""; private val adaKini = HashMap<String, Boolean>(); private val menuKini = HashMap<LocalDate, HariMenu>(); private val jatahKini = HashMap<LocalDate, Jatah>()
-    /** Hasil hitungan dipakai ulang sampai catatan, hari, atau fasenya berubah. */
+    /** Hasil hitungan dipakai ulang sampai catatan, hari, atau fasenya berubah. Yang memakainya bergantian, supaya hitungan "seolah habis" tidak terbaca dari tempat lain. */
     private fun segarkan() { val k = "${c.versi} ${hariIni()}"; if (k != cap) { cap = k; adaKini.clear(); menuKini.clear(); jatahKini.clear(); stokKini.clear() } }
 
     /* ---- jadwal belanja ---- */
@@ -38,13 +38,13 @@ class MenuAdaptif(private val h: Hitung) {
     private fun hitungAda(b: String, t: LocalDate): Boolean {
         andai?.let { if (it.first == b) return it.second }
         if (b.startsWith("@")) return h.stokOnline.find { "@" + it.barang.id == b }?.let { it.sisa == null || it.sisa > 0 } ?: true
-        kalauAda.find { v -> v.jenis.barang.any { it.nama == b } }?.let { v -> return c.cekAda(v.kunci(b)) ?: (h.hariKe(t) < (p.stokAwal[b] ?: -1000)) }
+        kalauAda.find { v -> v.jenis.barang.any { it.nama == b } }?.let { v -> return c.cekAda(v.kunci(b)) ?: perkiraanAda(b, t) }
         val k = siklus(t); val v = (k downTo maxOf(0, k - 3)).flatMap { kunjungan(it) }.filter { dipakai(it) <= t && it.jenis.barang.any { x -> x.nama == b } }.maxByOrNull { it.tanggal!! } ?: return true
         // Yang belum waktunya atau daftarnya belum disentuh dianggap akan dibeli sesuai rencana.
         return v.tanggal!! > hariIni() || !disentuh(v) || c.cek(v.kunci(b))
     }
     /** Ada tidaknya barang pada tanggal t, menurut belanja yang isinya dimakan hari itu. */
-    fun ada(b: String, t: LocalDate = hariIni()): Boolean { segarkan(); return adaKini.getOrPut("$b $t") { hitungAda(b, t) } }
+    @Synchronized fun ada(b: String, t: LocalDate = hariIni()): Boolean { segarkan(); return adaKini.getOrPut("$b $t") { hitungAda(b, t) } }
     /** Barang pertama yang kurang, atau null kalau semua kelompok terpenuhi. */
     fun kurang(butuh: List<List<String>>, t: LocalDate = hariIni()): String? = butuh.firstOrNull { g -> g.none { ada(it, t) } }?.first()
     fun bisa(r: Resep, t: LocalDate = hariIni()) = kurang(r.utama.ifEmpty { r.butuh.flatten() }, t) == null
@@ -56,10 +56,17 @@ class MenuAdaptif(private val h: Hitung) {
     /** Barang yang dibeli kalau lagi ada. Ada tidaknya diatur langsung dari menu, centangnya tetap memakai kunci lama. */
     private val kunciStok: Map<String, String> = kalauAda.flatMap { v -> v.jenis.barang.map { it.nama to v.kunci(it.nama) } }.toMap()
     val stokRumah: List<String> = kunciStok.keys.toList()
-    fun aturStok(b: String, ada: Boolean) { val k = kunciStok[b] ?: return
+    /** Stok awal yang diperkirakan cukup sampai tanggal ini, selama belum ditandai sendiri. */
+    private fun perkiraanAda(b: String, t: LocalDate) = h.hariKe(t) < (p.stokAwal[b] ?: -1000)
+    /**
+     * Menandai habis atau ada lagi. Yang tadinya cuma perkiraan stok awal kembali jadi perkiraan kalau dibalik di hari yang sama,
+     * jadi salah ketuk tidak mengubah hari lain. Lewat hari itu, "ada lagi" berarti memang dibeli lagi.
+     */
+    @Synchronized fun aturStok(b: String, ada: Boolean, t: LocalDate = hariIni()) { val k = kunciStok[b] ?: return; val asal = "awal_${hariIni()}_$k"
         // Bekal siang ini sudah dimasak semalam, jadi masakannya dikunci dulu supaya tidak ikut berganti.
         val kemarin = hariIni().minusDays(1); val malam = rencana(kemarin).makan.lastIndex; if (!ada && h.hariKe(kemarin) >= 0 && c.tukar(kemarin, malam) == null) makan(kemarin, malam).resep?.let { c.aturTukar(kemarin, malam, it) }
-        c.aturCek(k, ada) }
+        if (!ada && c.cekAda(k) == null) c.aturCek(asal, true)
+        if (ada && c.cek(asal) && perkiraanAda(b, t)) c.centangSemua(listOf(k, asal), false) else c.aturCek(k, ada) }
     fun barangStok(b: String): Barang = kalauAda.firstNotNullOf { v -> v.jenis.barang.find { it.nama == b } }
     /** Alamat lembar harga dan cara simpannya. */
     fun alamatStok(b: String): String = kalauAda.first { v -> v.jenis.barang.any { it.nama == b } }.jenis.let { d -> "barang:${d.id}:${d.barang.indexOfFirst { it.nama == b }}" }
@@ -68,31 +75,31 @@ class MenuAdaptif(private val h: Hitung) {
 
     /** Menghitung seolah satu barang ada atau habis, tanpa mengubah catatan. Dipakai buat menulis penggantinya sebelum diketuk. */
     private var andai: Pair<String, Boolean>? = null
-    private fun <T> kalau(b: String, ada: Boolean, hitung: () -> T): T { segarkan(); val x = HashMap(adaKini); val y = HashMap(menuKini); val z = HashMap(jatahKini); fun kosongkan() { adaKini.clear(); menuKini.clear(); jatahKini.clear() }
+    @Synchronized private fun <T> kalau(b: String, ada: Boolean, hitung: () -> T): T { segarkan(); val x = HashMap(adaKini); val y = HashMap(menuKini); val z = HashMap(jatahKini); fun kosongkan() { adaKini.clear(); menuKini.clear(); jatahKini.clear() }
         kosongkan(); andai = b to ada; try { return hitung() } finally { andai = null; kosongkan(); adaKini.putAll(x); menuKini.putAll(y); jatahKini.putAll(z) } }
 
     /** Satu barang stok rumah: ada tidaknya, keterangan penggantinya, dan apakah menandainya habis mengganti sesuatu. */
-    class Stok(val nama: String, val ada: Boolean, val ket: String, val mengganti: Boolean)
+    class Stok(val nama: String, val ada: Boolean, val ket: String, val mengganti: Boolean, val tanggal: LocalDate)
     private val stokKini = HashMap<Pair<LocalDate, Int>, List<Stok>>()
     /** Barang stok yang dipakai satu makan, ditambah barang yang bikin menu rencananya diganti. */
-    fun stokMakan(t: LocalDate, i: Int): List<Stok> { segarkan(); return stokKini.getOrPut(t to i) { hitungStok(t, i) } }
+    @Synchronized fun stokMakan(t: LocalDate, i: Int): List<Stok> { segarkan(); return stokKini.getOrPut(t to i) { hitungStok(t, i) } }
     private fun hitungStok(t: LocalDate, i: Int): List<Stok> { if (t < hariIni() || c.makanTersimpan(t, i) != null) return emptyList()
         val m = rencana(t).makan[i]; val x = menu(t).makan[i]; val bekal = dariMalam(t, i); if (bekal && c.tukar(t, i) == null) return emptyList()
         val kini = if (bekal) emptySet() else butuhKini(m, x, t, i); val semula = if (bekal) butuhTukar(m, c.tukar(t, i)!!) else butuhSemula(m, t, i)
         // Menu yang sedang diganti bisa balik lewat barang yang tadi ditandai habis, atau lewat sayur dan karbo dari stok.
         val calon = if (x.pengganti.isEmpty()) emptySet() else stokRumah.filter { c.cekAda(kunciStok.getValue(it)) == false }.toSet() + p.sayur.map { it.barang } + p.pokok.map { it.barang }
         /** Menunya kalau barang ini ada lagi. Null kalau menunya tetap, atau berubah tapi bukan karena memakai barang ini. */
-        fun kalauAda(b: String): String? = kalau(b, true) { makan(t, i).takeIf { b in butuhKini(m, it, t, i) } }?.let { beda(x, it) }
+        fun menuBalik(b: String): String? = kalau(b, true) { makan(t, i).takeIf { b in butuhKini(m, it, t, i) } }?.let { beda(x, it) }
         return stokRumah.mapNotNull { b -> val ada = ada(b, t)
-            if (b in kini) { val g = p.cariResep(x)?.let { gantiBahan(p.semuaResep[it], b, t) }; val beda = if (ada) beda(x, kalau(b, false) { makan(t, i) }) else kalauAda(b)
-                if (ada) Stok(b, true, "Kalau habis, " + (beda ?: g ?: "masuk ke daftar belanja") + ".", beda != null || g != null)
-                else if (beda != null) Stok(b, false, "Lagi nggak ada. Kalau ada, $beda.", true) else if (g != null) Stok(b, false, "Lagi nggak ada, jadi $g.", true) else if (b in stokHabis) Stok(b, false, "Lagi nggak ada.", false) else null }
-            else if (!ada && (b in calon || semula.any { b in it })) { val beda = kalauAda(b); val lain = semula.filter { g -> b !in g && g.none { ada(it, t) } }
-                if (beda != null) Stok(b, false, "Lagi nggak ada. Kalau ada, $beda.", true) else if (semula.any { b in it } && lain.isNotEmpty() && lain.all { g -> g.any { it in stokRumah } }) Stok(b, false, "Lagi nggak ada. Menu rencananya butuh ini dan ${lain.map { g -> kalimat(g.first { it in stokRumah }).lowercase() }.gabung()}.", true) else null }
+            if (b in kini) { val g = p.cariResep(x)?.let { gantiBahan(p.semuaResep[it], b, t) }; val beda = if (ada) beda(x, kalau(b, false) { makan(t, i) }) else menuBalik(b)
+                if (ada) Stok(b, true, "Kalau habis, " + (beda ?: g ?: "masuk ke daftar belanja") + ".", beda != null || g != null, t)
+                else if (beda != null) Stok(b, false, "Lagi nggak ada. Kalau ada, $beda.", true, t) else if (g != null) Stok(b, false, "Lagi nggak ada, jadi $g.", true, t) else if (b in stokHabis) Stok(b, false, "Lagi nggak ada.", false, t) else null }
+            else if (!ada && (b in calon || semula.any { b in it })) { val beda = menuBalik(b); val lain = semula.filter { g -> b !in g && g.none { ada(it, t) } }
+                if (beda != null) Stok(b, false, "Lagi nggak ada. Kalau ada, $beda.", true, t) else if (semula.any { b in it } && lain.isNotEmpty() && lain.all { g -> g.any { it in stokRumah } }) Stok(b, false, "Lagi nggak ada. Menu aslinya butuh ini dan ${lain.map { g -> kalimat(g.first { it in stokRumah }).lowercase() }.gabung()}.", true, t) else null }
             else null } }
     /** Barang stok yang dipakai satu resep. Mengatur di sini sama dengan mengaturnya di menu. */
     fun stokResep(nomor: Int): List<Stok> { val r = p.semuaResep[nomor]; val t = hariIni(); return stokTiapResep[nomor].mapNotNull { b -> val ada = ada(b, t); val pokok = r.utama.any { it.none { x -> x != b && ada(x, t) } && b in it }; val g = gantiBahan(r, b, t)
-        if (!ada && !pokok && g == null && b !in stokHabis) null else Stok(b, ada, if (pokok) (if (ada) "Kalau habis, menunya diganti lauk lain." else "Lagi nggak ada, jadi belum bisa dimasak.") else if (ada) "Kalau habis, ${g ?: "masuk ke daftar belanja"}." else if (g != null) "Lagi nggak ada, jadi $g." else "Lagi nggak ada.", pokok || g != null) } }
+        if (!ada && !pokok && g == null && b !in stokHabis) null else Stok(b, ada, if (pokok) (if (ada) "Kalau habis, menunya diganti lauk lain." else "Lagi nggak ada, jadi belum bisa dimasak.") else if (ada) "Kalau habis, ${g ?: "masuk ke daftar belanja"}." else if (g != null) "Lagi nggak ada, jadi $g." else "Lagi nggak ada.", pokok || g != null, t) } }
     /** Barang stok di tiap resep, menurut nomor resepnya. Dihitung sekali, karena resepnya tidak berubah. */
     private val stokTiapResep: List<List<String>> by lazy { val dipakai = stokRumah.associateWith { p.dipakaiDi(it).toSet() }; p.semuaResep.mapIndexed { n, r -> val butuh = r.butuh.flatten().flatten().toSet(); stokRumah.filter { it in butuh || n in dipakai.getValue(it) } } }
 
@@ -128,7 +135,7 @@ class MenuAdaptif(private val h: Hitung) {
         return Makan(m.label, "${g.cara} $gram g", (g.kkal * f).roundToInt(), (g.protein * f).roundToInt(), (g.karbo * f).roundToInt(), (g.lemak * f).roundToInt(), DARI_STOK, m.jenis) }
 
     /* ---- menu ---- */
-    fun menu(t: LocalDate): HariMenu { segarkan(); return menuKini.getOrPut(t) { val dasar = rencana(t); HariMenu(dasar.makan.mapIndexed { i, _ -> makan(t, i) }) } }
+    @Synchronized fun menu(t: LocalDate): HariMenu { segarkan(); return menuKini.getOrPut(t) { val dasar = rencana(t); HariMenu(dasar.makan.mapIndexed { i, _ -> makan(t, i) }) } }
     private fun rencana(t: LocalDate): HariMenu { val n = h.hariKe(t); return h.mingguMenu(n)[maxOf(0, n) % 7] }
     private fun makan(t: LocalDate, i: Int): Makan { val m = rencana(t).makan[i]
         c.makanTersimpan(t, i)?.let { return it }
@@ -168,7 +175,7 @@ class MenuAdaptif(private val h: Hitung) {
     private fun dimasak(d: LocalDate, isi: HariMenu) = isi.makan.withIndex().filter { (_, x) -> x.jenis in listOf("siang", "malam") && x.resep != null && (!x.bekal || d == h.mulai) }
     /** Senin awal dua minggu yang memakai satu kali belanja. */
     private fun periode(t: LocalDate): LocalDate { val m = awalPaket(belanjaMulai); return m.plusDays(maxOf(0, selisih(m, t)).floorDiv(14) * 14L) }
-    private fun jatah(t: LocalDate): Jatah { segarkan(); val awal = periode(t); return jatahKini.getOrPut(awal) { hitungJatah(awal) } }
+    @Synchronized private fun jatah(t: LocalDate): Jatah { segarkan(); val awal = periode(t); return jatahKini.getOrPut(awal) { hitungJatah(awal) } }
     /**
      * Pengganti dipilih dari sisa yang benar-benar ada. Yang dibeli dikurangi dulu dengan masakan yang jadi, baru sisanya dibagikan
      * menurut urutan hari. Kalau tidak ada yang cukup, telur atau tahu, karena keduanya gampang dibeli lagi.

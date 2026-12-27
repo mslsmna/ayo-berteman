@@ -29,6 +29,8 @@ jobs:
           for d in lama baru; do cp baru/alat/naik/NaikTest.kt $d/diet/src/androidTest/java/id/temandiet/; done
           (cd lama && NOMOR_VERSI=14 gradle :diet:assembleDebug :diet:assembleDebugAndroidTest --no-daemon -q)
           (cd baru && NOMOR_VERSI=15 gradle :diet:assembleDebug :diet:assembleDebugAndroidTest --no-daemon -q)
+      - name: Coba susunan rilis (tanpa tanda tangan, tidak disimpan)
+        run: cd baru && NOMOR_VERSI=1 gradle :diet:assembleRelease --no-daemon -q && ls -la diet/build/outputs/apk/release
       - name: Nyalakan KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

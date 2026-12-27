@@ -211,7 +211,7 @@ fun LembarTukar(m: Milik, i: Int, tutup: () -> Unit) { val a = m.hitung.adaptif;
     pilihan.forEachIndexed { k, (nomor, x) -> if (k > 0) Garis(); Row(Modifier.fillMaxWidth().ketuk { v.getar(true); c.aturTukar(t, i, nomor); tutup() }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Hidangan(x.nama, 48.dp); Teks(x.nama, Modifier.weight(1f), tebal = true); Redup("${x.kkal}") } }
     val stok = remember { a.pilihanStok(t, i) }
     if (stok.isNotEmpty()) { KepalaBagian("Dari stok rumah", modifier = Modifier.padding(top = 26.dp)); Redup("Pilih kalau barangnya ada di rumah. Menunya langsung ikut.", Modifier.padding(top = 4.dp, bottom = 4.dp), 14)
-        stok.forEachIndexed { k, s -> val x = s.makan; if (k > 0) Garis(); Row(Modifier.fillMaxWidth().ketuk { v.getar(true); s.perlu.forEach { a.aturStok(it, true) }; c.aturTukar(t, i, s.nomor); tutup() }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        stok.forEachIndexed { k, s -> val x = s.makan; if (k > 0) Garis(); Row(Modifier.fillMaxWidth().ketuk { v.getar(true); s.perlu.forEach { a.aturStok(it, true, t) }; c.aturTukar(t, i, s.nomor); tutup() }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Hidangan(x.nama, 48.dp); Column(Modifier.weight(1f)) { Teks(x.nama, tebal = true); if (s.perlu.isNotEmpty()) Redup("Pakai " + s.perlu.map { kalimat(it).lowercase() }.gabung(), ukuran = 14) }; Redup("${x.kkal}") } } }
     if (c.tukar(t, i) != null) { Garis(); TombolTeks("Kembali ke rencana") { c.aturTukar(t, i, null); tutup() } }
 }
@@ -224,12 +224,12 @@ fun DaftarStok(m: Milik, daftar: List<MenuAdaptif.Stok>) { val arah = LokalArah.
     Column(Modifier.fillMaxWidth()) { daftar.forEachIndexed { k, s -> if (k > 0) Garis()
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f).ketuk("Harga dan cara simpan") { arah.lembar = m.hitung.adaptif.alamatStok(s.nama) }.padding(vertical = 10.dp)) { Teks(kalimat(s.nama), ukuran = 15, tebal = true); Teks(s.ket, Modifier.padding(top = 1.dp), 14, warna = if (s.ada) w.redup else w.lampu) }
-            TombolStok(m, s.nama, s.ada, s.mengganti) } } } }
+            TombolStok(m, s.nama, s.ada, s.mengganti, s.tanggal) } } } }
 /** Daftar stok di dalam kartu lain: diberi alas supaya terbaca sebagai satu kelompok. */
 @Composable
 fun AlasStok(m: Milik, daftar: List<MenuAdaptif.Stok>, modifier: Modifier = Modifier) { if (daftar.isNotEmpty()) Box(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LokalWarna.current.b1).padding(start = 14.dp, end = 8.dp)) { DaftarStok(m, daftar) } }
 /** Tulisannya menyebut yang terjadi kalau diketuk. Letaknya tetap, jadi salah ketuk bisa langsung dibalik. */
 @Composable
-fun TombolStok(m: Milik, nama: String, ada: Boolean, mengganti: Boolean) { val w = LokalWarna.current; val v = LocalView.current
-    Box(Modifier.heightIn(min = 48.dp).ketuk { v.getar(true); m.hitung.adaptif.aturStok(nama, !ada) }.semantics { contentDescription = if (!ada) "$nama sudah ada" else if (mengganti) "Ganti $nama" else "$nama habis" }, Alignment.Center) {
+fun TombolStok(m: Milik, nama: String, ada: Boolean, mengganti: Boolean, t: LocalDate = hariIni()) { val w = LokalWarna.current; val v = LocalView.current
+    Box(Modifier.heightIn(min = 48.dp).ketuk { v.getar(true); m.hitung.adaptif.aturStok(nama, !ada, t) }.semantics { contentDescription = if (!ada) "$nama sudah ada" else if (mengganti) "Ganti $nama" else "$nama habis" }, Alignment.Center) {
         Box(Modifier.clip(RoundedCornerShape(50)).background(if (ada) w.kartu else w.isiLembut).border(1.dp, if (ada) w.b3 else w.isiLembut, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp)) { Teks(if (!ada) "Sudah ada" else if (mengganti) "Ganti" else "Habis", ukuran = 14, tebal = true, warna = if (ada) w.tinta else w.isi, baris = 1) } } }
