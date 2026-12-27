@@ -21,7 +21,9 @@ data class HariMenu(val makan: List<Makan>) { val kkal get() = makan.sumOf { it.
 /** `butuh` sejajar dengan `bahan`: tiap bahan butuh beberapa kelompok barang, dan satu barang per kelompok sudah cukup. */
 class Resep(val judul: String, val porsi: String, val waktu: String, val bahan: List<String>, val langkah: List<String>, val pasangan: String, val simpan: String, val catatan: String, val gizi: List<Int>, val butuh: List<List<List<String>>>, val kelompok: String, val utama: List<List<String>>,
     /** Letak tiap bahan: p sudah di plastik, b wadah bumbu beku, v plastik sayur beku, s diambil saat masak. */
-    val tempat: String, val isi: String, val gram: Int = 0)
+    val tempat: String, val isi: String, val gram: Int = 0,
+    /** Cara menyiapkan tiap bahan ("iris tipis", "sangrai dulu"), sejajar dengan `bahan`. Kosong kalau nggak ada. */
+    val cara: List<String> = emptyList())
 class Freezer(val muat: Int, val lain: List<Triple<String, Int, String>>)
 class Pokok(val nama: String, val barang: String, val mentah: Int)
 class Sayur(val nama: String, val barang: String)
@@ -82,8 +84,8 @@ class Program(j: JSONObject) {
     }
     private fun resep(j: JSONObject, k: String) = j.getJSONObject("resep").getJSONArray(k).obj { r ->
         val porsi = r.getString("porsi")
-        Resep(r.getString("judul"), if (porsi.all { it.isDigit() }) "$porsi porsi" else porsi, r.ada("waktu"), r.getJSONArray("bahan").teks(), r.getJSONArray("langkah").teks(), r.ada("pasangan"), r.ada("simpan"), r.ada("catatan"), r.getJSONArray("mac").let { m -> List(m.length()) { m.getInt(it) } },
-            r.getJSONArray("barang").larik { g -> g.larik { it.teks() } }, r.ada("kelompok"), if (r.has("utama")) r.getJSONArray("utama").larik { it.teks() } else emptyList(), r.ada("tempat"), r.ada("isi"), r.optInt("gram"))
+        Rinci.terapkan(Resep(r.getString("judul"), if (porsi.all { it.isDigit() }) "$porsi porsi" else porsi, r.ada("waktu"), r.getJSONArray("bahan").teks(), r.getJSONArray("langkah").teks(), r.ada("pasangan"), r.ada("simpan"), r.ada("catatan"), r.getJSONArray("mac").let { m -> List(m.length()) { m.getInt(it) } },
+            r.getJSONArray("barang").larik { g -> g.larik { it.teks() } }, r.ada("kelompok"), if (r.has("utama")) r.getJSONArray("utama").larik { it.teks() } else emptyList(), r.ada("tempat"), r.ada("isi"), r.optInt("gram")))
     }
     /** Pemiliknya nggak punya kursi atau meja buat latihan, jadi gerakan yang memakainya diganti versi lantai atau tembok. */
     private fun tanpaKursi(n: String) = n.replace("Goblet squat ke kursi", "Goblet squat").replace("Reverse lunge pegangan kursi", "Reverse lunge pegangan tembok")
@@ -105,16 +107,16 @@ class Program(j: JSONObject) {
         private fun baca(ctx: Context): ByteArray { val bawaan = ctx.assets.open(BERKAS).use { it.readBytes() }; val baru = unduhan(ctx).takeIf { it.exists() }?.readBytes(); return if (baru != null && versi(baru) > versi(bawaan)) baru else bawaan }
 
         /** Program yang sudah pernah dibuka di HP ini, atau null kalau kodenya belum pernah dimasukkan. */
-        fun dariSimpanan(ctx: Context): Program? { val k = kunciTersimpan(ctx) ?: return null; return try { bongkar(baca(ctx), k) } catch (e: Exception) { unduhan(ctx).delete(); try { bongkar(baca(ctx), k) } catch (e: Exception) { null } } }
+        fun dariSimpanan(ctx: Context): Program? { Rinci.muat(ctx); val k = kunciTersimpan(ctx) ?: return null; return try { bongkar(baca(ctx), k) } catch (e: Exception) { unduhan(ctx).delete(); try { bongkar(baca(ctx), k) } catch (e: Exception) { null } } }
         fun buka(ctx: Context, kode: String): Program? {
-            val data = baca(ctx); val k = turunkan(kode, data)
+            Rinci.muat(ctx); val data = baca(ctx); val k = turunkan(kode, data)
             val p = try { bongkar(data, k) } catch (e: Exception) { return null }
             simpanan(ctx).edit().putString("kunci", k.joinToString("") { "%02x".format(it) }).apply()
             return p
         }
         /** Mengambil program terbaru dari internet. Resep dan daftar belanja bisa berubah tanpa memasang ulang aplikasi. */
         fun unduh(ctx: Context, alamat: String): Program? = try {
-            val k = kunciTersimpan(ctx); val data = (URL(alamat).openConnection() as HttpURLConnection).run { connectTimeout = 15_000; readTimeout = 30_000; if (responseCode == 200) inputStream.use { it.readBytes() } else ByteArray(0) }
+            Rinci.muat(ctx); val k = kunciTersimpan(ctx); val data = (URL(alamat).openConnection() as HttpURLConnection).run { connectTimeout = 15_000; readTimeout = 30_000; if (responseCode == 200) inputStream.use { it.readBytes() } else ByteArray(0) }
             if (k == null || versi(data) <= versi(baca(ctx))) null else bongkar(data, k).also { val t = File(ctx.cacheDir, "program.baru"); t.writeBytes(data); t.copyTo(unduhan(ctx), overwrite = true); t.delete() }
         } catch (e: Exception) { null }
 
