@@ -70,7 +70,7 @@ class Warna(gelap: Boolean) {
     val kuningLuas = if (gelap) Color(0xFF5C4508) else Color(0xFFFFD257)
     val meja = if (gelap) Color(0xFF4A3420) else Color(0xFFD2A26A)
     companion object {
-        val Merah = Color(0xFFE2473C); val MerahTepi = Color(0xFFA92E25); val Kuning = Color(0xFFFFC93C); val KuningTepi = Color(0xFFD59A10)
+        val Merah = Color(0xFFD53A2F); val MerahTepi = Color(0xFFA92E25); val Kuning = Color(0xFFFFC93C); val KuningTepi = Color(0xFFD59A10)
         val Gelap = Color(0xFF17323B); val Kayu = Color(0xFF9C6B43); val DaunTua = Color(0xFF23733D)
     }
 }

@@ -272,7 +272,7 @@ private fun KartuHari(modifier: Modifier, mulai: () -> Unit, tegak: Boolean = fa
         Row(Modifier.fillMaxSize().padding(14.dp, 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Box(Modifier.size(if (tegak) 72.dp else 92.dp).clip(CircleShape).background(Color.White.copy(alpha = .25f))) { Lukisan(Gambar.anak(m.teman), Modifier.fillMaxSize().padding(top = 8.dp), skala = ContentScale.Crop, letak = Alignment.TopCenter) }
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Teks(if (tamat) "8 minggu selesai" else if (buka) Rencana.label(n) else "Hari baru besok", if (tegak) 14 else 16, warna = tinta.copy(alpha = .85f))
+                Teks(if (tamat) "8 minggu selesai" else if (buka) Rencana.label(n) else "Hari baru besok", if (tegak) 14 else 16, warna = tinta)
                 Teks(if (tamat) "Lihat peta" else if (buka) "Main" else "Main lagi", if (tegak) 28 else 32, tebal = true, warna = tinta)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (h in 0..4) Box(Modifier.size(12.dp).background(if (k.selesai.containsKey(mi * 5 + h)) tinta else tinta.copy(alpha = .3f), CircleShape)) }
             }
