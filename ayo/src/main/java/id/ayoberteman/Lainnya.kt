@@ -203,7 +203,7 @@ fun LayarOrangTua(kembali: () -> Unit) {
         if (LokalUkuran.current == Ukuran.HP) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp, 8.dp)) { kiri(); kanan() }
         else Row(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp, 16.dp)) { Teks("Kemajuan anak", 28, Modifier.padding(bottom = 14.dp), tebal = true); kiri() }
-            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp, 16.dp)) { Teks("Pengaturan", 28, Modifier.padding(bottom = 14.dp), tebal = true); kanan() }
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp, 16.dp)) { Teks("Atur aplikasi", 28, Modifier.padding(bottom = 14.dp), tebal = true); kanan() }
         } }
 }
 @Composable
