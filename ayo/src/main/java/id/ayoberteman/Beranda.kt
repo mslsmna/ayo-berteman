@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -50,10 +51,10 @@ fun Bintang(modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(
 /** Baris judul di atas layar selain beranda. */
 @Composable
 fun Bilah(judul: String, kembali: () -> Unit, kanan: @Composable RowScope.() -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().background(LokalWarna.current.halaman).windowInsetsPadding(WindowInsets.statusBars).height(76.dp).padding(horizontal = if (LokalUkuran.current == Ukuran.HP) 12.dp else 20.dp),
+    Row(Modifier.fillMaxWidth().background(LokalWarna.current.halaman).windowInsetsPadding(WindowInsets.statusBars).height(80.dp).drawBehind { drawLine(Color(0x14000000), Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), 2f) }.padding(horizontal = if (LokalUkuran.current == Ukuran.HP) 12.dp else 24.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Timbul(kembali, Modifier.size(56.dp, 61.dp), sudut = 14.dp, ket = "Kembali") { Ikon("back", 28.dp) }
-        Teks(judul, 24, Modifier.weight(1f), tebal = true); kanan()
+        Timbul(kembali, Modifier.size(56.dp, 60.dp), sudut = 28.dp, ket = "Kembali") { Ikon("back", 28.dp) }
+        Teks(judul, 26, Modifier.weight(1f), tebal = true); kanan()
     }
 
 /** Peta delapan minggu, dibuka dari dermaga. */
@@ -66,7 +67,7 @@ fun LayarPeta(kembali: () -> Unit, mulaiHari: (Int) -> Unit) { val k = LokalKema
 
 /** Kartu bergambar untuk memilih permainan. */
 @Composable
-fun KartuMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = Timbul(tekan, modifier, sudut = 18.dp) {
+fun KartuMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = Timbul(tekan, modifier, Color.White, LokalWarna.current.tepi, 24.dp) {
     Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth().padding(6.dp)); Box(Modifier.height(58.dp), Alignment.Center) { Teks(nama, if (nama.length > 14) 18 else 20, tebal = true, rata = TextAlign.Center) } }
 }
 /** Delapan pulau berkelok, dihubungkan rute perahu. */

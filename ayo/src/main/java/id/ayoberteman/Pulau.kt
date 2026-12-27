@@ -51,6 +51,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
@@ -126,7 +130,9 @@ fun LayarBeranda(jejak: JejakPulau, mulaiHari: (Int) -> Unit, mulaiBebas: (Strin
     LaunchedEffect(sapa) { if (sapa != null) { delay(9000); sapa = null } }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(RUMPUT).windowInsetsPadding(WindowInsets.navigationBars).background(LANGIT).clipToBounds()) {
-        val tinggi = when (u) { Ukuran.LEBAR -> maxHeight; Ukuran.TEGAK -> min(maxHeight, maxWidth * 1.15f); Ukuran.HP -> min(maxHeight * .68f, maxWidth * 1.5f) }
+        // Di tablet, mainan ada di rak bawah, jadi pulaunya berhenti di atas rak.
+        val rak = if (u == Ukuran.HP) 0.dp else 172.dp
+        val tinggi = when (u) { Ukuran.LEBAR -> maxHeight - rak; Ukuran.TEGAK -> min(maxHeight - rak, maxWidth * 1.15f); Ukuran.HP -> min(maxHeight * .68f, maxWidth * 1.5f) }
         val sat = tinggi / 1000f; val kepadatan = LocalDensity.current; val layar = maxWidth
         val tuju = with(kepadatan) { ((1790f * sat.value).dp - layar * .5f).roundToPx() }
         // Pertama dibuka, pulaunya diperlihatkan dulu, lalu berhenti di sekolah.
@@ -134,7 +140,7 @@ fun LayarBeranda(jejak: JejakPulau, mulaiHari: (Int) -> Unit, mulaiBebas: (Strin
         // Hewan yang baru didapat langsung didatangi, supaya kelihatan dia sekarang tinggal di pulau.
         LaunchedEffect(gulir.maxValue) { if (gulir.maxValue !in 1 until Int.MAX_VALUE) return@LaunchedEffect; val punya = k.kartuHewan.toSet(); val baru = jejak.dilihat?.let { (punya - it).firstOrNull() }; jejak.dilihat = punya; val r = baru?.let { RUMAH[it.drop(2)] } ?: return@LaunchedEffect
             delay(500); gulir.animateScrollTo(with(kepadatan) { ((r.x * sat.value).dp - layar * .5f).roundToPx() }.coerceIn(0, gulir.maxValue), tween(1500, easing = FastOutSlowInEasing)); s.nada(Suara.BENAR); sapa = Isi.hewan(baru.drop(2)) }
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(tinggi)) {
+        Box(Modifier.align(Alignment.BottomStart).padding(bottom = rak).fillMaxWidth().height(tinggi)) {
             Jauh(tinggi, layar, gulir, waktu)
             Box(Modifier.fillMaxSize().horizontalScroll(gulir)) { Box(Modifier.size((LEBAR_PULAU * sat.value).dp, tinggi)) {
                 Tanah(); val m = Isi.minggu[minOf(n / 5, Isi.minggu.lastIndex)]; val salam = "Halo! Aku ${Isi.teman[m.teman]}. Yuk, main!"
@@ -151,8 +157,9 @@ fun LayarBeranda(jejak: JejakPulau, mulaiHari: (Int) -> Unit, mulaiBebas: (Strin
         fun cariTamu() { s.nada(Suara.KETUK); s.ucap(ADA_TAMU); lingkup.launch { gulir.animateScrollTo(with(kepadatan) { ((TEMPAT_TAMU[k.tamuNomor % TEMPAT_TAMU.size] * sat.value).dp - layar * .5f).roundToPx() }.coerceIn(0, gulir.maxValue), tween(1500, easing = FastOutSlowInEasing)) } }
         Kepala(album, kelas, orangTua)
         if (tamu != null && u != Ukuran.HP && sapa == null) PilTamu(tamu, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 88.dp, end = 24.dp), ::cariTamu)
-        KartuHariIni(Modifier.align(if (u == Ukuran.HP) Alignment.TopCenter else Alignment.TopStart), tamu, ::cariTamu, ::main, ::hariIni) { s.nada(Suara.KETUK); semua = true }
-        TombolRumah(Modifier.align(if (u == Ukuran.HP) Alignment.BottomEnd else Alignment.BottomStart).padding(if (u == Ukuran.HP) 16.dp else 24.dp)) { s.nada(Suara.KETUK); rumah() }
+        if (u == Ukuran.HP) { KartuHariIni(Modifier.align(Alignment.TopCenter), tamu, ::cariTamu, ::main, ::hariIni, { s.nada(Suara.KETUK); rumah() }) { s.nada(Suara.KETUK); semua = true }
+ }
+        else Rak(rak, ::hariIni, { s.nada(Suara.KETUK); main(it) }, { s.nada(Suara.KETUK); semua = true }) { s.nada(Suara.KETUK); rumah() }
         if (u != Ukuran.HP) { Geser(gulir, false, layar); Geser(gulir, true, layar) }
         AnimatedVisibility(sapa != null, Modifier.align(if (u == Ukuran.LEBAR) Alignment.TopEnd else Alignment.BottomCenter), enter = scaleIn(spring(dampingRatio = .6f, stiffness = 300f), .7f) + fadeIn(), exit = scaleOut(targetScale = .8f) + fadeOut()) { var akhir by remember { mutableStateOf(sapa) }; if (sapa != null) akhir = sapa; akhir?.let { x -> SapaHewan(x, x.id in k.kartuHewan.map { it.drop(2) }) { sapa = null; s.diam() } } }
     }
@@ -213,16 +220,65 @@ private fun HewanPulau(h: Hewan, r: Rumah, ada: Boolean, sat: Dp, waktu: FloatSt
 
 /* ---------- yang menempel di layar ---------- */
 @Composable
-private fun BoxScope.Kepala(album: () -> Unit, kelas: () -> Unit, orangTua: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val hp = LokalUkuran.current == Ukuran.HP; val tepi = Color(0xFF8FB3BD)
-    Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(76.dp).padding(horizontal = if (hp) 14.dp else 24.dp), Arrangement.spacedBy(if (hp) 8.dp else 12.dp), Alignment.CenterVertically) {
-        if (!hp) { Lukisan("logo", Modifier.width(56.dp)); Teks("Ayo Berteman", 27, tebal = true, warna = Warna.Gelap) }; Spacer(Modifier.weight(1f))
-        Row(Modifier.background(Color.White, RoundedCornerShape(14.dp)).height(56.dp).padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Ikon("star", 30.dp, null); Teks("${k.bintang}", 26, tebal = true, warna = Warna.Gelap) }
-        Timbul({ s.nada(Suara.KETUK); kelas() }, Modifier.height(61.dp), Color.White, tepi, 14.dp, ket = "Ganti kelas") { Teks("Kelas ${k.kelasPakai}", 20, Modifier.padding(horizontal = if (hp) 10.dp else 14.dp), tebal = true, warna = Warna.Gelap) }
-        Timbul({ s.nada(Suara.KETUK); album() }, Modifier.height(61.dp), Color.White, tepi, 14.dp, ket = "Album kartu dan stiker") { Row(Modifier.padding(horizontal = if (hp) 10.dp else 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("hewan_harimau", Modifier.size(40.dp)); if (!hp) Teks("${k.kartuHewan.size} dari ${Isi.hewan.size}", 20, tebal = true, warna = Warna.Gelap) } }
+private fun BoxScope.Kepala(album: () -> Unit, kelas: () -> Unit, orangTua: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val hp = LokalUkuran.current == Ukuran.HP
+    Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(84.dp).padding(horizontal = if (hp) 14.dp else 24.dp), Arrangement.spacedBy(if (hp) 8.dp else 12.dp), Alignment.CenterVertically) {
+        if (!hp) Row(Modifier.height(56.dp).background(Color.White.copy(alpha = .9f), RoundedCornerShape(28.dp)).padding(start = 10.dp, end = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("logo", Modifier.width(48.dp)); Teks("Ayo Berteman", 24, tebal = true, warna = Warna.Gelap) }
+        Spacer(Modifier.weight(1f))
+        // Bintang, kelas, dan album disatukan dalam satu kapsul supaya bagian atas tidak ramai.
+        Row(Modifier.height(60.dp).shadow(6.dp, RoundedCornerShape(30.dp)).background(Color.White, RoundedCornerShape(30.dp)).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = if (hp) 8.dp else 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Ikon("star", 30.dp, null); Teks("${k.bintang}", 24, tebal = true, warna = Warna.Gelap) }
+            Pemisah()
+            Box(Modifier.fillMaxHeight().clickable(role = Role.Button) { s.nada(Suara.KETUK); kelas() }.semantics { contentDescription = "Ganti kelas" }.padding(horizontal = if (hp) 10.dp else 16.dp), Alignment.Center) { Teks("Kelas ${k.kelasPakai}", 20, tebal = true, warna = Warna.Gelap) }
+            Pemisah()
+            Row(Modifier.fillMaxHeight().clickable(role = Role.Button) { s.nada(Suara.KETUK); album() }.semantics { contentDescription = "Album kartu dan stiker" }.padding(horizontal = if (hp) 10.dp else 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("hewan_harimau", Modifier.size(36.dp)); if (!hp) Teks("${k.kartuHewan.size}/${Isi.hewan.size}", 20, tebal = true, warna = Warna.Gelap) }
+        }
         TahanOrangTua(orangTua, !hp, putih = true)
     } }
 @Composable
-private fun KartuHariIni(modifier: Modifier, tamu: Tamu?, cariTamu: () -> Unit, main: (String) -> Unit, mulai: () -> Unit, semua: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val u = LokalUkuran.current; val hp = u == Ukuran.HP; val n = k.hariBerikut; val tamat = n >= Isi.jumlahHari; val buka = k.terbuka(n); val mi = minOf(n / 5, Isi.minggu.lastIndex); val salam = if (k.nama.isBlank()) "Halo!" else "Halo, ${k.nama.trim()}!"
+private fun Pemisah() = Box(Modifier.width(1.dp).height(30.dp).background(Color(0x1F000000)))
+
+/** Rak mainan di bawah pulau (tablet): latihan hari ini, rumah hewan, mainan kesukaan, dan semua mainan. */
+@Composable
+private fun BoxScope.Rak(tinggi: Dp, mulai: () -> Unit, main: (String) -> Unit, semua: () -> Unit, rumah: () -> Unit) { val w = LokalWarna.current
+    val sudut = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(tinggi).shadow(18.dp, sudut).background(w.halaman, sudut).padding(start = 24.dp, top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        KartuHari(Modifier.width(330.dp).fillMaxHeight(), mulai)
+        Row(Modifier.weight(1f).fillMaxHeight().horizontalScroll(rememberScrollState()).padding(end = 24.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            UbinRumah(Modifier.width(128.dp).fillMaxHeight(), rumah)
+            FAVORIT.forEach { (id, nama) -> UbinMain(id, nama, Modifier.width(128.dp).fillMaxHeight()) { main(id) } }
+            UbinSemua(Modifier.width(128.dp).fillMaxHeight(), semua)
+        }
+    } }
+/** Kartu besar latihan hari ini, dengan wajah teman minggu ini dan lima titik hari. */
+@Composable
+private fun KartuHari(modifier: Modifier, mulai: () -> Unit) { val k = LokalKemajuan.current; val n = k.hariBerikut; val tamat = n >= Isi.jumlahHari; val buka = k.terbuka(n); val mi = minOf(n / 5, Isi.minggu.lastIndex); val m = Isi.minggu[mi]
+    val warna = if (buka) Warna.Merah else Warna.Kuning; val tinta = if (buka) Color.White else Warna.Gelap
+    Timbul(mulai, modifier, warna, if (buka) Warna.MerahTepi else Warna.KuningTepi, 28.dp) {
+        Row(Modifier.fillMaxSize().padding(14.dp, 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(92.dp).clip(CircleShape).background(Color.White.copy(alpha = .25f))) { Lukisan(Gambar.anak(m.teman), Modifier.fillMaxSize().padding(top = 8.dp), skala = ContentScale.Crop, letak = Alignment.TopCenter) }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Teks(if (tamat) "8 minggu selesai" else if (buka) Rencana.label(n) else "Hari baru besok", 16, warna = tinta.copy(alpha = .85f))
+                Teks(if (tamat) "Lihat peta" else if (buka) "Main" else "Main lagi", 32, tebal = true, warna = tinta)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (h in 0..4) Box(Modifier.size(12.dp).background(if (k.selesai.containsKey(mi * 5 + h)) tinta else tinta.copy(alpha = .3f), CircleShape)) }
+            }
+        }
+    } }
+@Composable
+private fun UbinRumah(modifier: Modifier, tekan: () -> Unit) { val k = LokalKemajuan.current; val ctx = LocalContext.current; val r = remember { Piara.dari(ctx) }; val h = Isi.hewan.firstOrNull { it.id == k.hewanPilih } ?: Isi.hewan.first(); val lapar = r.lapar(k.tanggal)
+    Box(modifier) {
+        UbinGambar("hewan_${h.id}", "Rumahku", Modifier.fillMaxSize(), "Rumah ${h.nama}", Color(0xFFFFF1CC), Color(0xFFE2C27A), tekan)
+        if (lapar) Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp).size(40.dp).background(Warna.Merah, CircleShape).border(3.dp, Color.White, CircleShape), Alignment.Center) { Lukisan("makan_${k.makanan.firstOrNull() ?: "kerupuk"}", Modifier.size(26.dp)) }
+    } }
+@Composable
+private fun UbinSemua(modifier: Modifier, tekan: () -> Unit) { val w = LokalWarna.current
+    Timbul(tekan, modifier, w.tipis, w.tepi, 24.dp, ket = "Semua mainan") {
+        Column(Modifier.fillMaxSize().padding(10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { listOf(listOf("tebak", "balon"), listOf("kartu", "video")).forEach { b -> Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { b.forEach { Lukisan("main_$it", Modifier.weight(1f).fillMaxHeight()) } } } }
+            Teks("Semua mainan", 16, tebal = true, warna = w.tinta, rata = TextAlign.Center)
+        }
+    } }
+@Composable
+private fun KartuHariIni(modifier: Modifier, tamu: Tamu?, cariTamu: () -> Unit, main: (String) -> Unit, mulai: () -> Unit, rumah: () -> Unit, semua: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val u = LokalUkuran.current; val hp = u == Ukuran.HP; val n = k.hariBerikut; val tamat = n >= Isi.jumlahHari; val buka = k.terbuka(n); val mi = minOf(n / 5, Isi.minggu.lastIndex); val salam = if (k.nama.isBlank()) "Halo!" else "Halo, ${k.nama.trim()}!"
     Column(modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = if (hp) 16.dp else 24.dp, end = 16.dp, top = 84.dp).then(if (hp) Modifier.fillMaxWidth() else Modifier.width(390.dp)).background(Color.White, RoundedCornerShape(26.dp)).padding(24.dp, 18.dp), Arrangement.spacedBy(10.dp)) {
         when {
             tamat -> { Teks("$salam Kamu sudah menyelesaikan 8 minggu!", 28, tebal = true, warna = Warna.Gelap); Tombol("Lihat peta", { s.nada(Suara.KETUK); mulai() }, utama = true) }
@@ -230,9 +286,8 @@ private fun KartuHariIni(modifier: Modifier, tamu: Tamu?, cariTamu: () -> Unit, 
             else -> { Teks("Main lagi?", 34, tebal = true, warna = Warna.Gelap); Teks("${k.tempatMisi}: ${k.misiKini}", 20, warna = Warna.Gelap) }
         }
         // Mainan kesukaannya langsung kelihatan sebagai gambar besar, sisanya di "Semua mainan".
-        val unggul = if (hp) FAVORIT.take(3) else FAVORIT
-        unggul.chunked(3).forEach { baris -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { baris.forEach { (id, nama) -> UbinMain(id, nama, Modifier.weight(1f).height(if (hp) 96.dp else 112.dp)) { s.nada(Suara.KETUK); main(id) } } } }
-        Tombol("Semua mainan (${NAMA_MAIN.size})", semua, Modifier.fillMaxWidth(), ukuran = 20, tinggi = 56.dp)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { UbinRumah(Modifier.weight(1f).height(104.dp), rumah); FAVORIT.take(2).forEach { (id, nama) -> UbinMain(id, nama, Modifier.weight(1f).height(104.dp)) { s.nada(Suara.KETUK); main(id) } } }
+        Tombol("Semua mainan", semua, Modifier.fillMaxWidth(), ukuran = 20, tinggi = 56.dp)
         if (tamu != null && hp) PilTamu(tamu, Modifier.fillMaxWidth(), cariTamu)
     } }
 /** Teman yang datang hari ini. Tempat berdirinya berpindah, jadi pulaunya perlu dijelajahi. */
@@ -290,8 +345,10 @@ private fun PilihMain(x: Lokasi, tutup: () -> Unit, pilih: (String) -> Unit) = D
 /** Enam mainan yang paling dekat dengan kesukaannya: hewan, makanan, menggambar, dan lagu. */
 private val FAVORIT = listOf("mukbang" to "Mukbang", "lari" to "Lari", "jualan" to "Warung", "gambar" to "Gambar", "konser" to "Lagu", "berdua" to "Berdua")
 @Composable
-private fun UbinMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = Timbul(tekan, modifier, Color(0xFFE6F1F3), Color(0xFFB9D0D5), 18.dp, ket = "Main ${NAMA_MAIN[id] ?: nama}") {
-    Column(Modifier.fillMaxSize().padding(6.dp), Arrangement.Center, Alignment.CenterHorizontally) { Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth()); Teks(nama, 18, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center) } }
+private fun UbinMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = UbinGambar("main_$id", nama, modifier, "Main ${NAMA_MAIN[id] ?: nama}", Color.White, LokalWarna.current.tepi, tekan)
+@Composable
+private fun UbinGambar(gambar: String, nama: String, modifier: Modifier, ket: String, warna: Color, tepi: Color, tekan: () -> Unit) = Timbul(tekan, modifier, warna, tepi, 24.dp, ket = ket) {
+    Column(Modifier.fillMaxSize().padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) { Lukisan(gambar, Modifier.weight(1f).fillMaxWidth().padding(4.dp)); Teks(nama, 18, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center) } }
 /** Semua permainan sebagai gambar besar, dikelompokkan menurut tempatnya di pulau. */
 @Composable
 private fun SemuaMain(tutup: () -> Unit, pilih: (String) -> Unit) = Dialog(tutup, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { val hp = LokalUkuran.current == Ukuran.HP; val kolom = if (hp) 2 else 4; val w = LokalWarna.current

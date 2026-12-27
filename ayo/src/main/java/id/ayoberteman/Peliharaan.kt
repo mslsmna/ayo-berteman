@@ -83,7 +83,8 @@ class Piara private constructor(ctx: Context) {
     fun suapi(hari: String): Int { if (tanggal != hari) { tanggal = hari; suap = 0 }; suap = minOf(PENUH, suap + 1); simpan(); return suap }
     fun taruh(tempat: Int, id: String) { lepas(id); hias[tempat] = id; simpan() }
     fun lepas(id: String) { hias.filterValues { it == id }.keys.toList().forEach { hias.remove(it) }; simpan() }
-    fun kosong(): Int? = (0 until TEMPAT).firstOrNull { it !in hias }
+    /** Lantai diisi dulu, lalu rak, baru dinding. */
+    fun kosong(): Int? = listOf(4, 5, 2, 3, 0, 1).firstOrNull { it !in hias }
     fun beli(id: String) { if (id !in dibeli) { dibeli += id; simpan() } }
     private fun simpan() = p.edit().putString("tanggal", tanggal).putInt("suap", suap).putString("hias", hias.entries.joinToString(",") { "${it.key}:${it.value}" }).putString("dibeli", dibeli.joinToString(",")).apply()
     companion object {

@@ -55,12 +55,12 @@ import androidx.compose.ui.unit.sp
 
 /** Aturan tampilan: yang bisa ditekan selalu timbul (tepi bawah tebal), yang tidak bisa ditekan selalu rata. */
 class Warna(gelap: Boolean) {
-    val halaman = if (gelap) Color(0xFF122830) else Color.White
-    val tipis = if (gelap) Color(0xFF1D3A44) else Color(0xFFE6F1F3)
-    val tepi = if (gelap) Color(0xFF0A1A20) else Color(0xFFB9D0D5)
-    val garis = if (gelap) Color(0xFF2C4A54) else Color(0xFFD2E0E3)
-    val tinta = if (gelap) Color(0xFFEEF6F6) else Color(0xFF17323B)
-    val tinta2 = if (gelap) Color(0xFFA9C0C6) else Color(0xFF46616A)
+    val halaman = if (gelap) Color(0xFF122830) else Color(0xFFFFFBF5)
+    val tipis = if (gelap) Color(0xFF1D3A44) else Color(0xFFF3ECE1)
+    val tepi = if (gelap) Color(0xFF0A1A20) else Color(0xFFD8C9B2)
+    val garis = if (gelap) Color(0xFF2C4A54) else Color(0xFFE9E0D2)
+    val tinta = if (gelap) Color(0xFFEEF6F6) else Color(0xFF1E2B33)
+    val tinta2 = if (gelap) Color(0xFFA9C0C6) else Color(0xFF5A666E)
     val daun = if (gelap) Color(0xFF7FD094) else Color(0xFF23733D)
     val daunTipis = if (gelap) Color(0xFF1C4430) else Color(0xFFDCF1E0)
     val laut = if (gelap) Color(0xFF0C3745) else Color(0xFF1F7F95)
@@ -70,7 +70,7 @@ class Warna(gelap: Boolean) {
     val kuningLuas = if (gelap) Color(0xFF5C4508) else Color(0xFFFFD257)
     val meja = if (gelap) Color(0xFF4A3420) else Color(0xFFD2A26A)
     companion object {
-        val Merah = Color(0xFFCF2E36); val MerahTepi = Color(0xFF961C23); val Kuning = Color(0xFFFFC93C); val KuningTepi = Color(0xFFD59A10)
+        val Merah = Color(0xFFE2473C); val MerahTepi = Color(0xFFA92E25); val Kuning = Color(0xFFFFC93C); val KuningTepi = Color(0xFFD59A10)
         val Gelap = Color(0xFF17323B); val Kayu = Color(0xFF9C6B43); val DaunTua = Color(0xFF23733D)
     }
 }
@@ -115,15 +115,15 @@ fun Ikon(nama: String, ukuran: Dp, warna: Color? = LokalWarna.current.tinta, mod
 @Composable
 fun Timbul(
     tekan: () -> Unit, modifier: Modifier = Modifier, warna: Color = LokalWarna.current.tipis, tepi: Color = LokalWarna.current.tepi,
-    sudut: Dp = 16.dp, aktif: Boolean = true, rata: Boolean = false, ket: String? = null, letak: Alignment = Alignment.Center, isi: @Composable BoxScope.() -> Unit,
+    sudut: Dp = 20.dp, aktif: Boolean = true, rata: Boolean = false, ket: String? = null, letak: Alignment = Alignment.Center, isi: @Composable BoxScope.() -> Unit,
 ) {
     val sumber = remember { MutableInteractionSource() }
     val turun by sumber.collectIsPressedAsState()
     val timbul = aktif && !rata
     Box(
         modifier.drawBehind {
-                if (timbul) { val t = 5.dp.toPx(); drawRoundRect(tepi, Offset(0f, t), Size(size.width, size.height - t), CornerRadius(sudut.toPx())) }
-            }.padding(bottom = 5.dp),
+                if (timbul) { val t = 4.dp.toPx(); drawRoundRect(tepi, Offset(0f, t), Size(size.width, size.height - t), CornerRadius(sudut.toPx())) }
+            }.padding(bottom = 4.dp),
         propagateMinConstraints = true,
     ) {
         Box(
@@ -140,7 +140,7 @@ fun Tombol(
     warna: Color? = null, tepi: Color? = null, tinta: Color? = null, ukuran: Int = 22, tinggi: Dp = 64.dp,
 ) {
     val w = LokalWarna.current; val t = tinta ?: if (utama) Color.White else w.tinta
-    Timbul(tekan, modifier.sizeIn(minHeight = tinggi + 5.dp), warna ?: if (utama) Warna.Merah else w.tipis, tepi ?: if (utama) Warna.MerahTepi else w.tepi, aktif = aktif) {
+    Timbul(tekan, modifier.sizeIn(minHeight = tinggi + 4.dp), warna ?: if (utama) Warna.Merah else w.tipis, tepi ?: if (utama) Warna.MerahTepi else w.tepi, minOf(tinggi / 2, 36.dp), aktif = aktif) {
         Row(Modifier.padding(horizontal = 28.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (ikon != null) Ikon(ikon, (ukuran + 8).dp, if (ikon == "star") null else t)
             Teks(teks, ukuran, tebal = true, warna = if (aktif) t else t.copy(alpha = .6f), rata = TextAlign.Center)
@@ -150,7 +150,7 @@ fun Tombol(
 @Composable
 fun TombolSuara(ket: String, modifier: Modifier = Modifier, ukuran: Dp = 56.dp, berdenyut: Boolean = true, putar: () -> Unit) {
     val s = LokalSuara.current
-    Timbul(putar, modifier.size(ukuran, ukuran + 5.dp), Warna.Kuning, Warna.KuningTepi, 14.dp, ket = ket) {
+    Timbul(putar, modifier.size(ukuran, ukuran + 4.dp), Warna.Kuning, Warna.KuningTepi, ukuran / 2, ket = ket) {
         val k = if (berdenyut && s.bicara) {
             val g = rememberInfiniteTransition(label = "bicara"); val x by g.animateFloat(1f, 1.18f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "bicara"); x
         } else 1f

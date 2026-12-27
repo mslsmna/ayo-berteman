@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
@@ -102,11 +103,11 @@ fun MainMukbang(gambarDulu: Boolean, terjeda: Boolean, lanjut: () -> Unit) { val
 fun PilihHewan(judul: String, sakti: Boolean?, tombol: String, awal: String = LokalKemajuan.current.hewanPilih, warna: Color = Warna.Merah, ucapan: String = "Pilih hewanmu!", bawah: @Composable () -> Unit = {}, pilih: (String) -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val b = LokalBunyi.current; val hp = LokalUkuran.current == Ukuran.HP; val punya = k.pemain; var kini by remember { mutableStateOf(awal.takeIf { it in punya } ?: punya[0]) }; val gulir = rememberScrollState()
     UcapSaatMuncul(judul, ucapan); val sisi = if (hp) 150.dp else 196.dp
-    Column(Modifier.fillMaxSize().background(Color(0xFFBFE3EC)).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = if (hp) 12.dp else 18.dp), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFCFEAF1), Color(0xFFFFF3DC)))).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = if (hp) 12.dp else 18.dp), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) {
         Teks(judul, 36, Modifier.padding(horizontal = 20.dp), tebal = true, warna = Warna.Gelap, rata = TextAlign.Center)
         Row(Modifier.fillMaxWidth().horizontalScroll(gulir).padding(horizontal = if (hp) 16.dp else 40.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             punya.forEach { id -> val ya = id == kini; val h = Isi.hewan(id); val lompat = remember { Animatable(0f) }; LaunchedEffect(ya) { if (ya) { lompat.animateTo(1f, tween(140)); lompat.animateTo(0f, spring(dampingRatio = .35f, stiffness = 300f)) } }
-                Column(Modifier.width(sisi).background(if (ya) Color(0xFFFFF1CC) else Color.White.copy(alpha = .5f), RoundedCornerShape(26.dp)).then(if (ya) Modifier.border(6.dp, warna, RoundedCornerShape(26.dp)) else Modifier).clickable(onClickLabel = "Pilih") { kini = id; b.main("plop"); if (sakti == true) s.ucap(saktinya(id).ucapan) }.semantics { contentDescription = "Pilih ${h.nama}" }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.width(sisi).shadow(if (ya) 10.dp else 0.dp, RoundedCornerShape(28.dp)).background(if (ya) Color(0xFFFFF1CC) else Color.White.copy(alpha = .7f), RoundedCornerShape(28.dp)).then(if (ya) Modifier.border(5.dp, warna, RoundedCornerShape(28.dp)) else Modifier).clickable(onClickLabel = "Pilih") { kini = id; b.main("plop"); if (sakti == true) s.ucap(saktinya(id).ucapan) }.semantics { contentDescription = "Pilih ${h.nama}" }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Lukisan("hewan_$id", Modifier.size(sisi * .78f).graphicsLayer { translationY = -lompat.value * 26.dp.toPx(); transformOrigin = TransformOrigin(.5f, 1f); scaleY = 1 + lompat.value * .07f }); Teks(h.nama, 20, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center); if (sakti == true) Teks(saktinya(id).nama, 16, warna = Color(0xFF46616A), rata = TextAlign.Center) } }
             (Isi.hewan.map { it.id } - punya.toSet()).take(3).forEach { id -> Column(Modifier.width(sisi * .8f).alpha(.7f).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) { Lukisan("hewan_$id", Modifier.size(sisi * .6f), saring = ColorFilter.tint(Color(0xFF8FB3BD))); Teks("?", 24, tebal = true, warna = Color(0xFF46616A)) } }
         }

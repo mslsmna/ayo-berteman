@@ -196,7 +196,7 @@ class JalanTest {
         alat.runOnMainSync { repeat(40) { app.kemajuan.tambahBintang() } }
         tekanKet("Rumah Kucing"); tunggu(By.text("Hias kamar")); SystemClock.sleep(1500); potret("rumah")
         repeat(3) { cari(By.descStartsWith("Kasih "))?.click(); SystemClock.sleep(3400) }; potret("rumah-makan")
-        tekan("Hias kamar", false); tekanKet("Bola"); tekanKet("Payung pantai"); tekanKet("Kerang"); SystemClock.sleep(900); potret("rumah-hias")
-        tekanKet("Kembali"); tunggu(By.desc("Ganti kelas")); tekan("Semua mainan (23)", false); SystemClock.sleep(900); potret("semua-mainan")
+        tekan("Hias kamar", false); tekanKet("Bola"); tekanKet("Payung pantai"); tekanKet("Layang-layang"); SystemClock.sleep(900); potret("rumah-hias")
+        tekanKet("Kembali"); tunggu(By.desc("Ganti kelas")); tekanKet("Semua mainan"); SystemClock.sleep(900); potret("semua-mainan")
     }
 }

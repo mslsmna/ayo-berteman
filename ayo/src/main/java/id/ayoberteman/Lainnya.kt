@@ -146,7 +146,9 @@ fun LayarHabis(orangTua: () -> Unit) = Box(Modifier.fillMaxSize().background(Lok
 
 /* ---------- menu orang tua ---------- */
 @Composable
-private fun Panel(judul: String, isi: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 24.dp), Arrangement.spacedBy(12.dp)) { Box(Modifier.fillMaxWidth().height(2.dp).background(LokalWarna.current.garis)); Teks(judul, 25, Modifier.padding(top = 10.dp), tebal = true); isi() }
+/** Tiap bagian menu orang tua di kartunya sendiri, supaya mudah dipindai. */
+@Composable
+private fun Panel(judul: String, isi: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).background(if (LokalWarna.current.halaman == Color(0xFFFFFBF5)) Color.White else LokalWarna.current.tipis, RoundedCornerShape(24.dp)).border(1.dp, LokalWarna.current.garis, RoundedCornerShape(24.dp)).padding(22.dp, 18.dp), Arrangement.spacedBy(12.dp)) { Teks(judul, 24, tebal = true); isi() }
 @Composable
 private fun Baris(teks: String, isi: @Composable () -> Unit) = if (LokalUkuran.current == Ukuran.HP) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Teks(teks, 18); isi() } else Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Teks(teks, 18, Modifier.weight(1f)); isi() }
 @Composable
