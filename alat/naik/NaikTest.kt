@@ -35,7 +35,7 @@ class NaikTest {
 
     @Test fun isi() {
         buka(); potret("lama-1-kode")
-        if (app.milik == null) { isiKolom("Kode program", "uji-coba"); tunggu(By.text("Buka program")).click(); SystemClock.sleep(3000) }
+        if (app.milik == null) { isiKolom("Kode program", "uji-coba"); hp.pressBack(); SystemClock.sleep(500); tunggu(By.text("Buka program")).click(); repeat(60) { if (app.milik == null) SystemClock.sleep(500) } }
         assertNotNull("program terbuka", app.milik); potret("lama-2-hari")
         val c = app.milik!!.catatan; val h = app.milik!!.hitung
         // Centang makan lewat tombol di layar, kalau ada; kalau tidak, lewat catatan.
