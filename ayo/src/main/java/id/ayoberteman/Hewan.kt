@@ -281,7 +281,11 @@ private fun Adegan(x: Klip, t: () -> Float) = BoxWithConstraints(Modifier.fillMa
 /** Koleksi kartu. Yang belum didapat hanya terlihat bayangannya. */
 @Composable
 fun KoleksiHewan() { val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val u = LokalUkuran.current; val punya = k.kartuHewan.map { it.drop(2) }; var buka by remember { mutableStateOf<Hewan?>(null) }; val kolom = when (u) { Ukuran.LEBAR -> 8; Ukuran.TEGAK -> 5; Ukuran.HP -> 3 }
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Teks("Kartu hewan", 28, tebal = true); Teks("${punya.size} dari ${Isi.hewan.size}", 20, warna = w.tinta2) }
+    // Kepala album: berapa hewan sudah ketemu, dengan batang kemajuan supaya terasa seperti koleksi.
+    Column(Modifier.fillMaxWidth().background(Color(0xFFFFF1CC), RoundedCornerShape(24.dp)).padding(20.dp, 16.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Teks("Kartu hewan", 28, tebal = true, warna = Warna.Gelap); Teks("${punya.size} dari ${Isi.hewan.size}", 20, tebal = true, warna = Warna.Gelap) }
+        Box(Modifier.fillMaxWidth().height(14.dp).background(Color.White, RoundedCornerShape(7.dp))) { if (punya.isNotEmpty()) Box(Modifier.fillMaxWidth(punya.size / Isi.hewan.size.toFloat()).fillMaxHeight().background(Warna.Kuning, RoundedCornerShape(7.dp))) }
+    }
     Isi.hewan.sortedBy { it.id !in punya }.chunked(kolom).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { b.forEach { h -> val ada = h.id in punya
         Timbul({ s.nada(Suara.KETUK); buka = h; s.ucap(h.fakta) }, Modifier.weight(1f), if (ada) latar(h.tempat) else w.tipis, if (ada) Color.Black.copy(alpha = .22f) else w.tepi, 18.dp, aktif = ada, ket = if (ada) h.nama else "Belum didapat") { Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) { GambarHewan(h.id, Modifier.fillMaxWidth().aspectRatio(1f), if (ada) null else ColorFilter.tint(w.garis)); Teks(if (ada) h.nama.substringBefore(" sumatra") else "?", 17, tebal = true, warna = if (ada) Warna.Gelap else w.tinta2, rata = TextAlign.Center) } } }
         repeat(kolom - b.size) { Spacer(Modifier.weight(1f)) } } }

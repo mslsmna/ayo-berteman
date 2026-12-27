@@ -225,7 +225,7 @@ private fun HewanPulau(h: Hewan, r: Rumah, ada: Boolean, sat: Dp, waktu: FloatSt
 @Composable
 private fun BoxScope.Kepala(album: () -> Unit, kelas: () -> Unit, orangTua: () -> Unit) { val k = LokalKemajuan.current; val s = LokalSuara.current; val hp = LokalUkuran.current == Ukuran.HP
     Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(84.dp).padding(horizontal = if (hp) 14.dp else 24.dp), Arrangement.spacedBy(if (hp) 8.dp else 12.dp), Alignment.CenterVertically) {
-        if (!hp) Row(Modifier.height(56.dp).background(Color.White.copy(alpha = .9f), RoundedCornerShape(28.dp)).padding(start = 10.dp, end = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("logo", Modifier.width(48.dp)); Teks("Ayo Berteman", 24, tebal = true, warna = Warna.Gelap) }
+        if (LokalUkuran.current == Ukuran.TEGAK) Row(Modifier.height(56.dp).background(Color.White.copy(alpha = .9f), RoundedCornerShape(28.dp)).padding(start = 10.dp, end = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("logo", Modifier.width(48.dp)); Teks("Ayo Berteman", 24, tebal = true, warna = Warna.Gelap) }
         Spacer(Modifier.weight(1f))
         // Bintang, kelas, dan album disatukan dalam satu kapsul supaya bagian atas tidak ramai.
         Row(Modifier.height(60.dp).shadow(6.dp, RoundedCornerShape(30.dp)).background(Color.White, RoundedCornerShape(30.dp)).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -256,11 +256,12 @@ private val PANEL = 264.dp
 /** Panel mainan di kiri (tablet mendatar): latihan hari ini di atas, lalu rumah hewan dan mainan dua kolom. */
 @Composable
 private fun BoxScope.PanelMain(mulai: () -> Unit, main: (String) -> Unit, semua: () -> Unit, rumah: () -> Unit) { val w = LokalWarna.current
-    Column(Modifier.align(Alignment.CenterStart).width(PANEL).fillMaxHeight().shadow(18.dp, RectangleShape).background(w.halaman).windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 16.dp, top = 84.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.align(Alignment.CenterStart).width(PANEL).fillMaxHeight().shadow(18.dp, RectangleShape).background(w.halaman).windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(84.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("logo", Modifier.width(48.dp)); Teks("Ayo Berteman", 24, tebal = true, warna = w.tinta) }
         KartuHari(Modifier.fillMaxWidth().height(128.dp), mulai, tegak = true)
         val ubin: List<@Composable (Modifier) -> Unit> = listOf<@Composable (Modifier) -> Unit>({ UbinRumah(it, rumah) }) + FAVORIT.map { (id, nama) -> @Composable { m: Modifier -> UbinMain(id, nama, m) { main(id) } } } + listOf<@Composable (Modifier) -> Unit>({ UbinSemua(it, semua) })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-            ubin.chunked(2).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { b.forEach { it(Modifier.weight(1f).height(96.dp)) } } }
+            ubin.chunked(2).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { b.forEach { it(Modifier.weight(1f).height(116.dp)) } } }
         }
     } }
 /** Kartu besar latihan hari ini, dengan wajah teman minggu ini dan lima titik hari. */

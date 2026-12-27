@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -103,6 +104,7 @@ fun MainMukbang(gambarDulu: Boolean, terjeda: Boolean, lanjut: () -> Unit) { val
 fun PilihHewan(judul: String, sakti: Boolean?, tombol: String, awal: String = LokalKemajuan.current.hewanPilih, warna: Color = Warna.Merah, ucapan: String = "Pilih hewanmu!", bawah: @Composable () -> Unit = {}, pilih: (String) -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val b = LokalBunyi.current; val hp = LokalUkuran.current == Ukuran.HP; val punya = k.pemain; var kini by remember { mutableStateOf(awal.takeIf { it in punya } ?: punya[0]) }; val gulir = rememberScrollState()
     UcapSaatMuncul(judul, ucapan); val sisi = if (hp) 150.dp else 196.dp
+    if (!hp) { PanggungHewan(judul, sakti, tombol, punya, kini, warna, bawah, { id -> kini = id; b.main("plop"); if (sakti == true) s.ucap(saktinya(id).ucapan) }) { b.main("plop"); pilih(kini) }; return }
     Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFCFEAF1), Color(0xFFFFF3DC)))).windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = if (hp) 12.dp else 18.dp), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) {
         Teks(judul, 36, Modifier.padding(horizontal = 20.dp), tebal = true, warna = Warna.Gelap, rata = TextAlign.Center)
         Row(Modifier.fillMaxWidth().horizontalScroll(gulir).padding(horizontal = if (hp) 16.dp else 40.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
@@ -115,6 +117,34 @@ fun PilihHewan(judul: String, sakti: Boolean?, tombol: String, awal: String = Lo
         Tombol(tombol, { b.main("plop"); pilih(kini) }, Modifier.width(if (hp) 260.dp else 340.dp), utama = true, warna = warna, tepi = if (warna == Warna.Merah) null else Color(0xFF2C5F92), ikon = "play", ukuran = 28, tinggi = 74.dp)
     }
 }
+/** Tablet: hewan terpilih berdiri besar di panggung kiri, pilihan hewan di kanan, tombolnya di bawah pilihan. */
+@Composable
+private fun PanggungHewan(judul: String, sakti: Boolean?, tombol: String, punya: List<String>, kini: String, warna: Color, bawah: @Composable () -> Unit, ganti: (String) -> Unit, mulai: () -> Unit) { val w = LokalWarna.current; val h = Isi.hewan(kini)
+    val lompat = remember { Animatable(0f) }; LaunchedEffect(kini) { lompat.snapTo(0f); lompat.animateTo(1f, tween(140)); lompat.animateTo(0f, spring(dampingRatio = .35f, stiffness = 300f)) }
+    Row(Modifier.fillMaxSize().background(w.halaman).windowInsetsPadding(WindowInsets.navigationBars)) {
+        Box(Modifier.weight(1f).fillMaxHeight().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFCFEAF1), Color(0xFFFFF3DC)))), Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(340.dp, 320.dp), Alignment.BottomCenter) {
+                    Canvas(Modifier.size(300.dp, 56.dp)) { drawOval(Color(0x22000000)) }
+                    Lukisan("hewan_$kini", Modifier.padding(bottom = 22.dp).size(280.dp).graphicsLayer { translationY = -lompat.value * 34.dp.toPx(); transformOrigin = TransformOrigin(.5f, 1f); scaleY = 1 + lompat.value * .07f }, ket = h.nama)
+                }
+                Teks(h.nama, 40, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center)
+                if (sakti == true) Teks(saktinya(kini).nama, 20, warna = Color(0xFF46616A), rata = TextAlign.Center)
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(40.dp, 28.dp), Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
+            Teks(judul, 32, tebal = true, warna = w.tinta)
+            val semua = punya + (Isi.hewan.map { it.id } - punya.toSet()).take(3)
+            semua.chunked(4).forEach { baris -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                baris.forEach { id -> val ada = id in punya; val ya = id == kini; val nama = Isi.hewan(id).nama
+                    Box(Modifier.weight(1f).aspectRatio(1f).background(if (ya) Color(0xFFFFF1CC) else if (ada) Color.White else w.tipis, RoundedCornerShape(24.dp)).border(if (ya) 4.dp else 1.dp, if (ya) warna else w.garis, RoundedCornerShape(24.dp)).then(if (ada) Modifier.clickable(onClickLabel = "Pilih") { ganti(id) }.semantics { contentDescription = "Pilih $nama" } else Modifier).padding(10.dp), Alignment.Center) {
+                        if (ada) Lukisan("hewan_$id", Modifier.fillMaxSize()) else Lukisan("hewan_$id", Modifier.fillMaxSize(.8f).alpha(.6f), saring = ColorFilter.tint(Color(0xFFC9BBA4)))
+                    } }
+                repeat(4 - baris.size) { Spacer(Modifier.weight(1f)) } } }
+            TabunganHewan(); bawah()
+            Tombol(tombol, mulai, Modifier.fillMaxWidth(), utama = true, warna = warna, tepi = if (warna == Warna.Merah) null else Color(0xFF2C5F92), ikon = "play", ukuran = 28, tinggi = 74.dp)
+        }
+    } }
 /** Berapa bintang lagi sampai hewan berikutnya terbuka. */
 @Composable
 fun TabunganHewan(modifier: Modifier = Modifier) { val k = LokalKemajuan.current; if (k.kartuHewan.size >= Isi.hewan.size) return; val isi = (k.tabungan / k.hargaHewan.toFloat()).coerceIn(0f, 1f)

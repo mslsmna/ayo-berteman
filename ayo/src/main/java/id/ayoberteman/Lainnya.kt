@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -162,17 +163,18 @@ fun LayarOrangTua(kembali: () -> Unit) {
     val k = LokalKemajuan.current; val s = LokalSuara.current; val w = LokalWarna.current; val ctx = LocalContext.current; val n = k.hariBerikut; val m = Isi.minggu[minOf(n / 5, Isi.minggu.size - 1)]
     var cadangan by remember { mutableStateOf("") }; var ketCadangan by remember { mutableStateOf("") }; var yakinPulih by remember { mutableStateOf(false) }; var yakinHapus by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) { Bilah("Untuk orang tua", kembali)
-        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.TopCenter) { Column(Modifier.widthIn(max = 760.dp).fillMaxHeight().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp, 8.dp)) {
-            Row(Modifier.padding(bottom = 22.dp), Arrangement.spacedBy(if (LokalUkuran.current == Ukuran.HP) 20.dp else 56.dp)) {
-                listOf("${k.selesai.size}/${Isi.jumlahHari}" to "hari selesai", "${k.misi.values.count { it.startsWith("tried") }}/${k.misi.size}" to "misi dicoba", "${k.bintang}" to "bintang").forEach { (a, b) -> Column { Teks(a, 42, tebal = true); Teks(b, 18, warna = w.tinta2) } } }
+        val kiri: @Composable ColumnScope.() -> Unit = {
+            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+                listOf(Triple("${k.selesai.size}/${Isi.jumlahHari}", "hari selesai", Color(0xFFFFE9C2)), Triple("${k.misi.values.count { it.startsWith("tried") }}/${k.misi.size}", "misi dicoba", Color(0xFFDDF0E2)), Triple("${k.bintang}", "bintang", Color(0xFFFFF4C9))).forEach { (a, b, c) -> Column(Modifier.weight(1f).background(c, RoundedCornerShape(24.dp)).padding(18.dp, 14.dp)) { Teks(a, 36, tebal = true, warna = Warna.Gelap); Teks(b, 16, warna = Color(0xFF5A666E)) } } }
             Panel("Minggu ini: ${m.skill}") { Teks(m.saran, 18) }
             Panel("Tangga misi") { listOf("Di rumah", "Di sekolah, belum perlu ngobrol", "Satu kalimat ke satu anak", "Main bareng satu anak").forEachIndexed { i, t -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Box(Modifier.size(34.dp).background(if (i <= k.anak) Warna.Kuning else w.garis, CircleShape), Alignment.Center) { Teks("${i + 1}", 18, tebal = true, warna = Warna.Gelap) }; Teks(t, 19, tebal = i == k.anak, warna = if (i <= k.anak) w.tinta else w.tinta2) } }
                 Teks("Misi sekarang: ${k.misiKini}", 18); Teks("Dia naik sesudah tiga misi dicoba, dan turun lagi kalau dua kali terasa susah. Nggak perlu ditagih. Yang paling membantu: minta wali kelas mendudukkan dia dengan satu anak yang ramah, lalu sesekali undang anak itu menggambar atau jajan bareng di rumah. Kalau ada yang mengejek atau menjauhi dia, itu urusan guru dan orang tua, bukan dia yang disuruh lebih berani.", 18, warna = w.tinta2) }
-            Panel("Pembaruan aplikasi") { PanelPembaruan() }
-            Panel("Cara pakai yang paling membantu") { Teks("Main hariannya sekitar 7 menit: permainan dulu, satu cerita pendek, lalu permainan lagi. Sesudah itu dia bebas main sampai batas waktu yang kamu atur di bawah. Waktu hewannya bertanya, biarkan dia menjawab dengan caranya sendiri, menunjuk gambar juga sudah cukup. Kalau dia mengucapkan kalimatnya, jawab seperti obrolan biasa, nggak perlu dipuji berlebihan.", 18); Teks("Aplikasi ini cuma alat bantu. Kalau dia sudah lama susah ngobrol, termasuk dengan keluarga, tanyakan ke dokter anak atau psikolog anak.", 18, warna = w.tinta2) }
             Panel("Kemajuan per minggu") { Isi.minggu.forEachIndexed { i, x -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Teks("Minggu ${i + 1}: ${x.skill}", 18, Modifier.weight(1f)); Row(Modifier.width(130.dp), Arrangement.spacedBy(5.dp)) { for (h in 0..4) Box(Modifier.weight(1f).height(14.dp).background(if (k.selesai.containsKey(i * 5 + h)) Warna.Kuning else w.garis, RoundedCornerShape(3.dp))) } } } }
             Panel("Cerita misi sekolah") { if (k.misi.isEmpty()) Teks("Belum ada. Setelah hari pertama, aplikasi akan menanyakan misinya keesokan hari.", 18, warna = w.tinta2)
                 k.misi.toSortedMap(compareByDescending { it }).entries.take(6).forEach { (h, v) -> Column { Teks(Rencana.label(h), 18, tebal = true); Teks("${v.substringAfter('|', Rencana.misi(h))} (${when (v.substringBefore('|')) { "tried" -> "sudah dicoba"; "later" -> "belum sempat"; else -> "masih susah" }})", 18) } } }
+            Panel("Cara pakai yang paling membantu") { Teks("Main hariannya sekitar 7 menit: permainan dulu, satu cerita pendek, lalu permainan lagi. Sesudah itu dia bebas main sampai batas waktu yang kamu atur di bawah. Waktu hewannya bertanya, biarkan dia menjawab dengan caranya sendiri, menunjuk gambar juga sudah cukup. Kalau dia mengucapkan kalimatnya, jawab seperti obrolan biasa, nggak perlu dipuji berlebihan.", 18); Teks("Aplikasi ini cuma alat bantu. Kalau dia sudah lama susah ngobrol, termasuk dengan keluarga, tanyakan ke dokter anak atau psikolog anak.", 18, warna = w.tinta2) }
+        }
+        val kanan: @Composable ColumnScope.() -> Unit = {
             Panel("Kelas") { Teks("Cerita, soal berhitung, dan kemajuannya terpisah tiap kelas. Kalau terlalu gampang atau terlalu susah, ganti saja.", 18, warna = w.tinta2); Pilihan3(listOf(1 to "Kelas 1", 2 to "Kelas 2", 3 to "Kelas 3"), k.kelasPakai, k::pilihKelas) }
             Panel("Pengaturan") {
                 OutlinedTextField(k.nama, { k.aturNama(it) }, Modifier.fillMaxWidth(), textStyle = TextStyle(fontFamily = Andika, fontSize = 20.sp, color = w.tinta), label = { Teks("Nama panggilan anak (boleh dikosongkan)", 16, warna = w.tinta2) }, singleLine = true)
@@ -188,6 +190,7 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 Baris("Hari ini sudah main ${k.detik / 60} menit" + if (k.batas > 0) " dari ${k.batas + k.bonus}" else "") { if (k.batas > 0) Kecil("Tambah 15 menit hari ini") { k.tambahWaktu() } } }
             Panel("Hewan yang mendengar") { PanelDengar() }
             Panel("Rekam suara keluarga") { PanelRekam() }
+            Panel("Pembaruan aplikasi") { PanelPembaruan() }
             Panel("Cadangan") { Teks("Kemajuan cuma ada di perangkat ini. Teks cadangannya sama dengan versi web, jadi bisa dipindahkan ke sini atau ke sana.", 18, warna = w.tinta2)
                 OutlinedTextField(cadangan, { cadangan = it; yakinPulih = false }, Modifier.fillMaxWidth(), textStyle = TextStyle(fontFamily = Andika, fontSize = 16.sp, color = w.tinta), label = { Teks("Teks cadangan", 16, warna = w.tinta2) }, minLines = 3, maxLines = 5)
                 Kecil("Salin cadangan") { cadangan = k.cadangan(); (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Cadangan Ayo Berteman", cadangan)); ketCadangan = "Sudah disalin. Tempel di catatan atau kirim ke diri sendiri." }
@@ -195,7 +198,13 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 if (ketCadangan.isNotEmpty()) Teks(ketCadangan, 18) }
             Panel("Data") { Teks("Aplikasi ini tidak mengirim data ke mana pun. Internet hanya dipakai untuk mencari versi baru. Kemajuan, nama panggilan, dan rekaman cuma tersimpan di perangkat ini. Waktu hewan mendengar, mikrofon hanya mengukur keras suara anak. Suaranya tidak direkam dan tidak disimpan.", 18, warna = w.tinta2); Teks("Suara dibuat komputer dengan Supertonic 3 dari Supertone, lisensi OpenRAIL-M. Huruf Andika dari SIL International, lisensi OFL.", 18, warna = w.tinta2)
                 Kecil(if (yakinHapus) "Ketuk sekali lagi untuk mengulang dari hari pertama" else "Ulang kelas ${k.kelasPakai} dari awal") { if (!yakinHapus) yakinHapus = true else { yakinHapus = false; k.ulangKelas() } } }
-        } } }
+        }
+        // Di tablet, ringkasan anak di kiri dan pengaturan di kanan, supaya tidak perlu menggulir satu kolom panjang.
+        if (LokalUkuran.current == Ukuran.HP) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp, 8.dp)) { kiri(); kanan() }
+        else Row(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp, 16.dp)) { Teks("Kemajuan anak", 28, Modifier.padding(bottom = 14.dp), tebal = true); kiri() }
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp, 16.dp)) { Teks("Pengaturan", 28, Modifier.padding(bottom = 14.dp), tebal = true); kanan() }
+        } }
 }
 @Composable
 private fun PanelPembaruan() {
