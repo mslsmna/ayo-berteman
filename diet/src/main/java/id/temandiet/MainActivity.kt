@@ -102,8 +102,8 @@ class Arah(tab: String = "hari", sub: String = "menu", lembar: String = "", tump
     fun buka(halaman: String) { lembar = ""; tumpuk += halaman }
     fun kembali() { if (tumpuk.isNotEmpty()) tumpuk.removeAt(tumpuk.lastIndex) else tab = "hari" }
     fun bukaMakan(m: Milik, i: Int) { val t = maxOf(hariIni(), m.hitung.mulai); lembar = "makan:$t:$i" }
-    /** Angka 2 menandai susunan alamat. Posisi dari versi lama diabaikan, supaya tidak dibaca dengan arti yang salah. */
-    companion object { val Simpanan = listSaver<Arah, String>({ listOf("2", it.tab, it.sub, it.lembar) + it.tumpuk }) { if (it.size < 4 || it[0] != "2") Arah() else Arah(it[1], it[2], it[3], it.drop(4)) } }
+    /** Angka 2 menandai susunan alamat. Posisi dari versi lama diabaikan, supaya tidak dibaca dengan arti yang salah. Halaman stok rumah yang lama sudah pindah ke menu. */
+    companion object { val Simpanan = listSaver<Arah, String>({ listOf("2", it.tab, it.sub, it.lembar) + it.tumpuk }) { if (it.size < 4 || it[0] != "2") Arah() else Arah(it[1], it[2], it[3], it.drop(4).filter { x -> x != "belanja:kapan" }) } }
 }
 val LokalArah = staticCompositionLocalOf<Arah> { error("Arah belum dipasang") }
 
@@ -145,7 +145,7 @@ private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSav
     } }
 @Composable
 private fun Halaman(m: Milik, alamat: String) { val p = m.program; val isi = alamat.substringAfter(':', ""); val jenis = alamat.substringBefore(':')
-    Isi { KepalaHalaman(when (jenis) { "belanja" -> if (isi == "kapan") "Stok rumah" else LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "pengingat" -> "Pengingat"; "profil" -> "Profil"; else -> "" }, true) }
+    Isi { KepalaHalaman(when (jenis) { "belanja" -> LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "pengingat" -> "Pengingat"; "profil" -> "Profil"; else -> "" }, true) }
     when (jenis) { "resep" -> HalamanResep(m, isi.toInt()); "gerak" -> HalamanGerakan(m, isi); "belanja" -> HalamanBelanja(m, isi); "pulang" -> HalamanPulang(m, isi); "malam" -> HalamanMalam(m); "plastik" -> HalamanPlastik(m); "aman" -> HalamanAman(m); "latihan" -> HalamanLatihan(m); "riwayat" -> HalamanRiwayat(m); "jadwal" -> HalamanJadwal(m)
         "aturan" -> HalamanAturan(m); "fase" -> HalamanFase(m); "acara" -> HalamanAcara(m); "kebiasaan" -> HalamanKebiasaan(m); "rasa" -> HalamanTeks(p.enak + p.oat); "pembaruan" -> HalamanPembaruan(); "cadangan" -> HalamanCadangan(m); "pengingat" -> HalamanPengingat(); else -> HalamanProfil(m) }
     Celah(32.dp) }

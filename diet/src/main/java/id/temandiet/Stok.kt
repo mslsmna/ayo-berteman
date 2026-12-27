@@ -15,7 +15,3 @@ fun Program.dipakaiDi(nama: String): List<Int> { val k = kunciBarang(nama); if (
     val dariBahan = semua.indices.filter { i -> semua[i].bahan.any { b -> k.any { polosBahan(b).startsWith(it) } } }
     if (dariBahan.isNotEmpty()) return dariBahan
     return semua.indices.filter { i -> semua[i].langkah.any { l -> k.any { Regex("(^|[^a-z])${Regex.escape(it)}([^a-z]|$)").containsMatchIn(l.lowercase()) } } } }
-
-/** "Dipakai di Es kopi protein dan Es teh susu kedelai". Lebih dari dua resep diringkas. */
-fun Program.ringkasDipakai(nomor: List<Int>): String { val n = nomor.map { kalimat(semuaResep[it].judul) }.distinct()
-    return "Dipakai di " + if (n.size <= 2) n.joinToString(" dan ") else "${n[0]}, ${n[1]}, dan ${n.size - 2} resep lain" }

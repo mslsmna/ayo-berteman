@@ -4,8 +4,8 @@ name: Uji naik versi Rantang 1.14 ke stok resep (sementara)
 # Versi lama diisi data, lalu versi baru dipasang menimpa tanpa uninstall, lalu datanya dicek.
 on:
   push:
-    branches: [stok-resep]
-    paths: [".github/workflows/diet-naik-uji.yml", "alat/naik/**"]
+    branches: [stok-resep-lanjut-u7jzl0]
+    paths: [".github/workflows/diet-naik-uji.yml", "alat/naik/**", "diet/src/main/**"]
   workflow_dispatch:
 
 permissions:
