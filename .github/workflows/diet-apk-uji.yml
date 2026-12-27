@@ -7,7 +7,7 @@ on:
     branches: [diet-tanpa-kursi]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   bangun:
@@ -33,7 +33,10 @@ jobs:
           printf %s "${KUNCI#*.}" | base64 -d > "$RUNNER_TEMP/kunci.jks"
       - name: Bangun APK
         run: gradle :diet:assembleRelease --no-daemon --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: teman-diet-uji
-          path: diet/build/outputs/apk/release/diet-release.apk
+      # APK ditaruh di cabang sendiri (bukan rilis), supaya bisa diambil lewat git.
+      - name: Simpan APK
+        run: |
+          mkdir -p keluar && cp diet/build/outputs/apk/release/diet-release.apk keluar/teman-diet-uji.apk
+          cd keluar && git init -q -b apk && git add -A
+          git -c user.name=uji -c user.email=uji@users.noreply.github.com commit -qm "APK uji Teman Diet"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "apk:uji-diet-apk"
