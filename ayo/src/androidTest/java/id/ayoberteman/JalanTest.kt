@@ -76,7 +76,7 @@ class JalanTest {
     }
     private fun lari(nama: String) { Robot.nyala = true; potret("$nama-pilih"); tekan("Lari!", false); SystemClock.sleep(7000); potret("$nama-jalan"); SystemClock.sleep(6000); potret("$nama-jalan2"); tunggu(By.text("Lolos dari buaya!"), 200_000); SystemClock.sleep(900); potret("$nama-lolos"); Robot.nyala = false }
     @Test fun jelajah() {
-        potret("beranda"); val putar = app.suara.diputar; tekan("Main", false); for (i in 0 until 40) { if (app.suara.diputar > putar) break; SystemClock.sleep(150) }; assertTrue("suara pembuka terdengar", app.suara.diputar > putar); mukbang("mukbang"); tekan("Lanjut", false); potret("cerita")
+        alat.runOnMainSync { Cuaca.jam = { 10 } }; SystemClock.sleep(1200); potret("beranda"); alat.runOnMainSync { Cuaca.jam = { 21 } }; SystemClock.sleep(1200); potret("beranda-malam"); alat.runOnMainSync { Cuaca.jam = { 10 } }; SystemClock.sleep(600); val putar = app.suara.diputar; tekan("Main", false); for (i in 0 until 40) { if (app.suara.diputar > putar) break; SystemClock.sleep(150) }; assertTrue("suara pembuka terdengar", app.suara.diputar > putar); mukbang("mukbang"); tekan("Lanjut", false); potret("cerita")
         val c = Isi.cerita.getValue(Isi.minggu[0].cerita[0])
         tekan(c.adegan[0].pilihan.first { !it.ramah }.teks); potret("cerita-salah")
         c.adegan.forEachIndexed { i, a -> tekan(a.benar.teks); if (i == 0) potret("cerita-benar"); tekan("Aku udah bilang!"); lanjut() }
