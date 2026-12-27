@@ -100,13 +100,14 @@ resep("Bumbu Kuning Dasar", [
     "Bumbu matang kalau airnya habis, warnanya kuning tua, minyaknya muncul di pinggir, dan bau langunya hilang.",
     "Masukkan 1½ sdt garam dan 1 sdt gula, aduk 1 menit, matikan api.",
     "Cicipi seujung sendok. Rasanya harus gurih, hangat, dan agak asin, karena nanti diencerkan jadi kuah. Kalau pahit kunyitnya kuat, masak 3 menit lagi. Kalau hambar, tambah ½ sdt garam.",
-    "Ambil serai, daun salam, dan cengkehnya. Dinginkan, isi cetakan es batu per 30 g (2 sdm munjung). 1 kotak untuk 1 resep kuah.",
+    "Ambil serai, daun salam, dan cengkehnya. Dinginkan, isi cetakan es batu per 30 g (2 sdm munjung). Resep kuah dan woku memakai 2 kotak, jadi 1 adonan cukup untuk 5 kali masak.",
 ], waktu="35 menit", mac=[34, 1, 4, 1], buang=["Daun kunyit", "Kemangi"])
 
 # ---------------- Lauk ----------------
 resep("Ayam Rica Oven", [
     B("Ayam fillet dada beku", "300 g", "cairkan semalam di kulkas bawah", "Ayam"),
-    B(c="biarkan lembek 10 menit kalau masih beku", a="Sambal Rica"),
+    B("Sambal Rica Dasar", "3 kotak (±60 g)", "biarkan lembek 10 menit kalau masih beku", "Sambal Rica"),
+    B("Bawang putih", "2 siung (±10 g)", "parut"),
     B("Air jeruk nipis", "1 sdm (±1 buah)", a=JN),
     B("Lemon cui", "1 buah", "peras", "Lemon cui"),
     B("Garam", "½ sdt (±3 g)"),
@@ -119,13 +120,13 @@ resep("Ayam Rica Oven", [
 ], [
     "Keringkan ayam pakai tisu sampai benar-benar kering, biar bumbunya menempel dan permukaannya bisa kecokelatan.",
     "Iris ayam melintang setebal 2 cm, jadi ±10 potong.",
-    "Di mangkuk, campur 2 kotak sambal rica, 1 sdm air jeruk nipis, perasan lemon cui, ½ sdt garam, 1 sdt minyak, serai memar, dan daun jeruk sobek. Aduk ayam sampai rata. Diamkan 15 menit, atau sampai 2 jam di kulkas.",
+    "Di mangkuk, campur 3 kotak sambal rica, bawang putih parut, 1 sdm air jeruk nipis, perasan lemon cui, ½ sdt garam, 1 sdt minyak, serai memar, dan daun jeruk sobek. Aduk ayam sampai rata. Diamkan 15 menit, atau sampai 2 jam di kulkas.",
     "Panaskan oven 200°C selama 10 menit. Alasi loyang dengan kertas roti, taruh daun salam, lalu tata ayam satu lapis dan beri jarak. Ratakan sisa bumbu di mangkuk ke atas ayam.",
     "Panggang di rak tengah 15 menit. Balik ayam, lalu panggang 5 sampai 7 menit lagi di rak paling atas sampai pinggirnya kecokelatan dan bumbunya agak kering.",
     "Ayam matang kalau bagian tengah potongan paling tebal sudah putih, nggak merah muda, dan airnya bening. Diamkan 5 menit di loyang supaya airnya nggak keluar waktu dipotong.",
     "Cicipi satu potong. Rasanya harus pedas, gurih, dan segar asam. Kalau hambar, tabur garam seujung sendok teh dan peras lemon cui lagi. Kalau terlalu pedas, makan dengan timun.",
     "Aduk kemangi dan daun bawang ke ayam selagi panas. Bagi 2: satu buat makan malam, satu ke kotak bekal.",
-], waktu="45 menit")
+], waktu="45 menit", mac=[215, 34, 2, 6])
 
 resep("Ayam Suwir Sambal Tomat", [
     B("Ayam fillet dada beku", "300 g", "cairkan semalam di kulkas bawah", "Ayam"),
@@ -151,12 +152,12 @@ resep("Ayam Suwir Sambal Tomat", [
 
 resep("Sapi Cincang Balado Jamur", [
     B("Daging sapi cincang", "300 g", "cairkan semalam di kulkas bawah", "Daging sapi"),
-    B(c="biarkan lembek 10 menit kalau masih beku", a="Sambal Rica"),
+    B("Sambal Rica Dasar", "3 kotak (±60 g)", "biarkan lembek 10 menit kalau masih beku", "Sambal Rica"),
     B("Bawang bombay", "½ buah (±60 g)", "iris tipis", "Bawang bombay"),
     B("Jamur kaleng, tiriskan", "80 g", "iris tebal", "Jamur"),
     B("Kol", "100 g", "iris kasar", "Kol"),
     B("Saus tiram", "1 sdt (±6 g)", a="Saus tiram"),
-    B("Garam", "¼ sdt"),
+    B("Garam", "½ sdt (±3 g)"),
     B("Air jeruk nipis", "1 sdt"),
     B("Daun bawang", "1 batang", "iris"),
 ], [
@@ -164,11 +165,11 @@ resep("Sapi Cincang Balado Jamur", [
     "Masukkan daging, tekan rata pakai spatula, biarkan 3 menit tanpa diaduk sampai bagian bawahnya cokelat. Baru aduk dan hancurkan, masak 3 menit lagi. Bagian cokelat ini sumber gurihnya.",
     "Miringkan wajan, buang minyak yang keluar dari daging, sisakan ±1 sdt buat menumis.",
     "Kecilkan api ke sedang. Masukkan bombay iris, tumis 2 menit sampai layu dan bening.",
-    "Masukkan 2 kotak sambal rica dan 1 sdt saus tiram. Aduk 2 sampai 3 menit sampai sambalnya wangi dan menempel di daging. Kalau mulai lengket, tambah 2 sdm air.",
+    "Masukkan 3 kotak sambal rica, ½ sdt garam, dan 1 sdt saus tiram. Aduk 2 sampai 3 menit sampai sambalnya wangi dan menempel di daging. Kalau mulai lengket, tambah 2 sdm air.",
     "Masukkan jamur dan kol, aduk 3 menit. Kol matang tapi masih agak renyah.",
-    "Cicipi. Rasanya harus pedas, gurih, dan sedikit manis dari bombay. Kalau hambar, tambah ¼ sdt garam. Kalau terlalu asin, tambah 1 sdt air jeruk nipis dan 2 sdm air.",
+    "Cicipi. Rasanya harus pedas, gurih, dan sedikit manis dari bombay. Kalau hambar, tambah garam sejumput. Kalau terlalu asin, tambah 1 sdt air jeruk nipis dan 2 sdm air.",
     "Matikan api, tabur daun bawang. Bagi 2 porsi: makan malam dan bekal besok.",
-], waktu="25 menit")
+], waktu="25 menit", mac=[376, 28, 5, 26])
 
 resep("Bola Daging Sapi Tahu Oven", [
     B("Daging sapi cincang", "300 g", "cairkan semalam di kulkas bawah", "Daging sapi"),
@@ -224,7 +225,7 @@ resep("Cakalang Kuah Asam Pedas Maluku", [
     B("Cakalang", "400 g", "potong 4 sampai 6", "Cakalang"),
     B("Air jeruk nipis", "2 sdm (±2 buah)", "1 sdm buat lumuran, 1 sdm di akhir", JN),
     B("Garam", "1 sdt (±6 g)", "¼ sdt buat lumuran, ¾ sdt di kuah"),
-    B(c="langsung dari beku", a="Bumbu Kuning"),
+    B("Bumbu Kuning Dasar", "2 kotak (±60 g)", "langsung dari beku", "Bumbu Kuning"),
     B("Bawang merah", "4 siung (±30 g)", "iris", BM),
     B("Bawang putih", "2 siung (±10 g)", "geprek", BP),
     B("Tomat", "1 buah (±100 g)", "potong 6", "Tomat"),
@@ -239,19 +240,19 @@ resep("Cakalang Kuah Asam Pedas Maluku", [
     B("Kaldu jamur bubuk", "¼ sdt", a="Kaldu jamur"),
 ], [
     "Lumuri cakalang dengan 1 sdm air jeruk nipis dan ¼ sdt garam, diamkan 10 menit, lalu bilas. Ini menghilangkan amis.",
-    "Didihkan 700 ml air di panci. Masukkan 1 kotak bumbu kuning, bawang merah, bawang putih, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit di api sedang sampai kuahnya wangi.",
+    "Didihkan 500 ml air di panci. Masukkan 2 kotak bumbu kuning, bawang merah, bawang putih, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit di api sedang sampai kuahnya wangi.",
     "Masukkan ikan. Jangan diaduk dulu biar ikannya nggak hancur. Masak 8 menit dengan kuah bergolak pelan. Buang busa yang muncul.",
     "Masukkan air asam jawa, ¾ sdt garam, ¼ sdt kaldu jamur, tomat, cabai rawit utuh, dan cabai merah iris. Masak 2 menit.",
     "Ikan matang kalau dagingnya sudah pucat sampai tengah dan gampang lepas dari tulang. Matikan api, masukkan kemangi dan 1 sdm air jeruk nipis.",
     "Cicipi kuahnya. Rasanya harus asam segar, pedas, gurih, dan cukup asin. Kalau hambar, tambah ¼ sdt garam. Kalau kurang asam, peras jeruk nipis lagi. Mau lebih pedas, pecahkan 2 cabai rawit di kuah.",
     "Buat bekal, kuah dan ikan di wadah terpisah dari kentang.",
-], waktu="30 menit", mac=[275, 52, 9, 3])
+], waktu="30 menit", mac=[292, 52, 10, 4])
 
 resep("Ikan Karang Kuah Kuning", [
     B("Ikan karang atau ikan dasar", "250 g", "bersihkan, potong 2 sampai 3", "Ikan karang"),
     B("Air jeruk nipis", "1 sdm (±1 buah)", "setengah buat lumuran, setengah di akhir", JN),
     B("Garam", "½ sdt (±3 g)"),
-    B(c="langsung dari beku", a="Bumbu Kuning"),
+    B("Bumbu Kuning Dasar", "2 kotak (±60 g)", "langsung dari beku", "Bumbu Kuning"),
     B("Kemiri", "2 butir", "sangrai, ulek halus", "Kemiri"),
     B("Tomat", "½ buah (±50 g)", "potong 4", "Tomat"),
     B("Serai", "1 batang", "memarkan", SR),
@@ -263,12 +264,12 @@ resep("Ikan Karang Kuah Kuning", [
 ], [
     "Lumuri ikan dengan setengah air jeruk nipis dan sejumput garam, diamkan 10 menit, lalu bilas.",
     "Sangrai kemiri di wajan kering 3 menit sampai kecokelatan. Ulek halus, larutkan dengan 2 sdm air. Kemiri bikin kuahnya sedikit kental dan gurih.",
-    "Didihkan 400 ml air. Masukkan 1 kotak bumbu kuning, kemiri, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit sampai kuahnya wangi dan kuning rata.",
+    "Didihkan 300 ml air. Masukkan 2 kotak bumbu kuning, kemiri, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit sampai kuahnya wangi dan kuning rata.",
     "Masukkan ikan, masak api sedang 6 sampai 7 menit tanpa diaduk. Siram-siram kuah ke atas ikan pakai sendok.",
     "Masukkan tomat dan sisa garam (±¼ sdt), masak 1 menit. Ikan matang kalau dagingnya putih sampai tengah dan gampang lepas dari tulang.",
     "Matikan api. Masukkan kemangi, sisa air jeruk nipis, daun bawang, dan seledri.",
     "Cicipi. Kuahnya harus gurih, hangat kunyit, dan segar asam. Kalau hambar, tambah garam sejumput. Kalau terasa pahit, tambah perasan jeruk nipis dan sejumput gula.",
-], waktu="25 menit", mac=[270, 51, 4, 5], buang=["Daun kunyit"])
+], waktu="25 menit", mac=[304, 52, 8, 6], buang=["Daun kunyit"])
 
 resep("Udang Tumis Cabai Jeruk Nipis", [
     B("Udang beku", "200 g", "kupas kalau masih berkulit", "Udang"),
@@ -360,7 +361,7 @@ resep("Tuna Pepes Kemangi Kukus", [
     B("Tuna", "400 g", "potong 2 bagian", "Tuna"),
     B("Air jeruk nipis", "1 sdm (±1 buah)", a=JN),
     B("Garam", "½ sdt (±3 g)"),
-    B(c="cairkan dulu 10 menit", a="Bumbu Kuning"),
+    B("Bumbu Kuning Dasar", "2 kotak (±60 g)", "cairkan dulu 10 menit", "Bumbu Kuning"),
     B("Bawang merah", "3 siung (±25 g)", "iris", BM),
     B("Bawang putih", "1 siung (±5 g)", "iris tipis", BP),
     B("Tomat", "1 buah kecil (±80 g)", "potong dadu", "Tomat"),
@@ -373,12 +374,12 @@ resep("Tuna Pepes Kemangi Kukus", [
     B("Daun pisang", "2 lembar", "kalau nggak ada, pakai mangkuk tahan panas bertutup", "Daun pisang"),
 ], [
     "Lumuri tuna dengan 1 sdm air jeruk nipis dan ¼ sdt garam, diamkan 10 menit biar segar dan nggak amis.",
-    "Di mangkuk, aduk bumbu kuning, bawang merah, bawang putih, tomat, cabai rawit utuh, ¼ sdt garam, daun salam, serai, daun jeruk, dan segenggam kemangi.",
+    "Di mangkuk, aduk 2 kotak bumbu kuning, bawang merah, bawang putih, tomat, cabai rawit utuh, ¼ sdt garam, daun salam, serai, daun jeruk, dan segenggam kemangi.",
     "Cicipi campuran bumbunya sebelum dibungkus. Rasanya harus sedikit lebih asin dan asam dari yang kamu mau, karena ikannya belum berbumbu. Kalau kurang, tambah garam sejumput.",
     "Tata tuna di daun pisang atau mangkuk, tutup rapat dengan bumbu. Lipat daun dan semat lidi, atau tutup mangkuknya.",
     "Kukus 15 menit dari air yang sudah mendidih. Tuna matang kalau dagingnya pucat sampai tengah.",
     "Buka, tambah kemangi segar dan perasan lemon cui. Kalau pakai daun pisang, panggang bungkusnya di wajan kering 2 menit biar wangi daunnya keluar.",
-], waktu="40 menit", mac=[254, 49, 6, 3])
+], waktu="40 menit", mac=[271, 49, 8, 4])
 
 resep("Cakalang Bakar Colo-colo", [
     B("Cakalang", "400 g", "kerat miring 3 kali tiap sisi", "Cakalang"),
@@ -406,23 +407,23 @@ resep("Cakalang Bakar Colo-colo", [
 
 resep("Sapi Cincang Rica Daun Jeruk", [
     B("Daging sapi cincang", "300 g", "cairkan semalam di kulkas bawah", "Daging sapi"),
-    B(c="biarkan lembek 10 menit kalau masih beku", a="Sambal Rica"),
+    B("Sambal Rica Dasar", "3 kotak (±60 g)", "biarkan lembek 10 menit kalau masih beku", "Sambal Rica"),
     B("Daun jeruk", "4 lembar", "sobek", DJ),
     B("Serai", "1 batang", "memarkan", SR),
     B("Kemangi", "1 genggam", "petik daunnya", KM),
     B("Jamur kaleng, tiriskan", "80 g", "iris", "Jamur"),
     B("Kol", "100 g", "iris", "Kol"),
     B("Kaldu jamur bubuk", "¼ sdt", a="Kaldu jamur"),
-    B("Garam", "¼ sdt"),
+    B("Garam", "½ sdt (±3 g)"),
     B("Air jeruk nipis", "1 sdt"),
 ], [
     "Panaskan wajan tanpa minyak sampai sangat panas. Ratakan daging cincang, biarkan 3 menit tanpa diaduk sampai bawahnya kecokelatan dan garing, baru diaduk. Kerak ini sumber rasa gurihnya.",
     "Buang minyak yang keluar dari daging, sisakan ±1 sdt.",
-    "Masukkan 2 kotak sambal rica, daun jeruk sobek, serai memar, dan ¼ sdt kaldu jamur. Tumis 2 menit sampai wangi.",
+    "Masukkan 3 kotak sambal rica, ½ sdt garam, daun jeruk sobek, serai memar, dan ¼ sdt kaldu jamur. Tumis 2 menit sampai wangi.",
     "Masukkan jamur dan kol, masak 3 menit. Kol masih renyah.",
-    "Cicipi. Rasanya harus pedas, gurih, dan wangi daun jeruk. Kalau hambar, tambah ¼ sdt garam.",
+    "Cicipi. Rasanya harus pedas, gurih, dan wangi daun jeruk. Kalau hambar, tambah garam sejumput.",
     "Matikan api, masukkan kemangi dan 1 sdt air jeruk nipis.",
-], waktu="20 menit")
+], waktu="20 menit", mac=[378, 28, 6, 26])
 
 resep("Ikan Karang Bakar Dabu-dabu Roa", [
     B("Ikan karang atau ikan dasar", "250 g", "bersihkan, kerat tiap sisi", "Ikan karang"),
@@ -459,12 +460,12 @@ resep("Udang Kuah Asam Kemangi", [
     B("Daun salam", "2 lembar", a="Daun salam"),
     B("Asam jawa", "1 sdt", "larutkan di 2 sdm air", "Asam jawa"),
     B("Air jeruk nipis", "1 sdm (±1 buah)", a=JN),
-    B("Garam", "½ sdt (±3 g)"),
+    B("Garam", "¾ sdt (±4 g)"),
     B("Kaldu jamur bubuk", "sejumput", "kalau udangnya sudah dikupas"),
 ], [
-    "Kaldu: rebus kulit dan kepala udang di 500 ml air 10 menit, lalu saring. Kalau udangnya sudah dikupas dari sananya, pakai 400 ml air dan sejumput kaldu jamur.",
+    "Kaldu: rebus kulit dan kepala udang di 500 ml air 10 menit sampai tinggal ±400 ml, lalu saring. Kalau udangnya sudah dikupas dari sananya, pakai 400 ml air dan sejumput kaldu jamur.",
     "Didihkan kaldu dengan bawang merah, bawang putih, serai, daun jeruk, daun salam, dan tomat. Rebus 3 menit.",
-    "Masukkan air asam jawa dan ½ sdt garam.",
+    "Masukkan air asam jawa dan ¾ sdt garam.",
     "Masukkan udang, masak 2 menit saja, sampai berubah oranye. Lebih lama bikin alot.",
     "Matikan api, tambah kemangi, cabai rawit, dan 1 sdm air jeruk nipis.",
     "Cicipi. Kuahnya harus asam segar, pedas, dan gurih udang. Kalau hambar, tambah garam sejumput. Kalau terlalu asam, tambah 3 sdm air panas.",
@@ -472,7 +473,7 @@ resep("Udang Kuah Asam Kemangi", [
 
 resep("Udang Bakar Rica Lemon Cui", [
     B("Udang beku", "200 g", "kupas kalau masih berkulit, keringkan", "Udang"),
-    B(c="biarkan lembek 10 menit kalau masih beku", a="Sambal Rica"),
+    B("Sambal Rica Dasar", "2 kotak (±40 g)", "biarkan lembek 10 menit kalau masih beku", "Sambal Rica"),
     B("Lemon cui", "1 buah", "peras, setengah buat marinasi", "Lemon cui"),
     B("Air jeruk nipis", "1 sdm (±1 buah)", a=JN),
     B("Garam", "¼ sdt"),
@@ -482,13 +483,13 @@ resep("Udang Bakar Rica Lemon Cui", [
     B("Cabai rawit", "10 buah (±20 g)", "iris", CR),
     B("Daun bawang", "1 batang", "iris", "Daun bawang"),
 ], [
-    "Keringkan udang pakai tisu. Lumuri dengan 1 kotak sambal rica, setengah perasan lemon cui, ¼ sdt garam, dan ½ sdt minyak. Diamkan 10 menit.",
+    "Keringkan udang pakai tisu. Lumuri dengan 2 kotak sambal rica, setengah perasan lemon cui, ¼ sdt garam, dan ½ sdt minyak. Diamkan 10 menit.",
     "Panaskan wajan anti lengket sampai sangat panas. Tata udang satu lapis.",
     "Bakar 1 sampai 1½ menit tiap sisi sampai ada bagian yang gosong tipis. Udang matang kalau sudah oranye dan melengkung seperti huruf C. Angkat.",
     "Kecilkan api. Masukkan ½ sdt minyak, tumis bawang putih, bawang merah, dan cabai rawit 30 detik sampai harum. Kembalikan udang, aduk cepat.",
     "Matikan api, peras sisa lemon cui dan 1 sdm air jeruk nipis, tabur daun bawang.",
     "Cicipi. Rasanya harus pedas, berasap, dan asam segar. Kalau hambar, tabur garam sejumput.",
-], waktu="20 menit")
+], waktu="20 menit", mac=[253, 41, 7, 7])
 
 resep("Udang Saus Tiram Bombay", [
     B("Udang beku", "200 g", "kupas kalau masih berkulit, keringkan", "Udang"),
@@ -509,7 +510,7 @@ resep("Udang Saus Tiram Bombay", [
 
 resep("Sapi Cincang Woku Kemangi", [
     B("Daging sapi cincang", "300 g", "cairkan semalam di kulkas bawah", "Daging sapi"),
-    B(c="cairkan dulu 10 menit", a="Bumbu Kuning"),
+    B("Bumbu Kuning Dasar", "2 kotak (±60 g)", "cairkan dulu 10 menit", "Bumbu Kuning"),
     B("Serai", "2 batang", "memarkan", SR),
     B("Daun jeruk", "5 lembar", "sobek", DJ),
     B("Kemangi", "2 genggam", "petik daunnya", KM),
@@ -522,12 +523,12 @@ resep("Sapi Cincang Woku Kemangi", [
     B("Air jeruk nipis", "1 sdt"),
 ], [
     "Sangrai daging cincang di wajan panas tanpa minyak. Ratakan, biarkan 3 menit sampai bawahnya kecokelatan, baru diaduk. Buang minyak yang keluar.",
-    "Masukkan 1 kotak bumbu kuning, serai memar, dan daun jeruk sobek. Tumis 2 menit sampai wangi. Serai dan daun jeruknya dibuat lebih banyak sebagai pengganti daun kunyit.",
+    "Masukkan 2 kotak bumbu kuning, serai memar, dan daun jeruk sobek. Tumis 2 menit sampai wangi. Serai dan daun jeruknya dibuat lebih banyak sebagai pengganti daun kunyit.",
     "Tambah tomat, 50 ml air, ½ sdt garam, dan ¼ sdt kaldu jamur. Masak 3 menit.",
     "Masukkan jamur dan kol, masak 3 menit.",
     "Cicipi. Rasanya harus gurih, pedas, dan wangi daun. Kalau hambar, tambah garam sejumput. Kalau terasa berat, tambah 1 sdt air jeruk nipis.",
     "Matikan api, masukkan kemangi dan daun bawang. Aduk sampai layu.",
-], waktu="25 menit", mac=[385, 29, 6, 27], buang=["Daun kunyit"])
+], waktu="25 menit", mac=[402, 30, 8, 28], buang=["Daun kunyit"])
 
 # ---------------- Minuman dan sarapan ----------------
 resep("Es Kopi Protein", [

@@ -298,7 +298,7 @@
    "Bumbu matang kalau airnya habis, warnanya kuning tua, minyaknya muncul di pinggir, dan bau langunya hilang.",
    "Masukkan 1½ sdt garam dan 1 sdt gula, aduk 1 menit, matikan api.",
    "Cicipi seujung sendok. Rasanya harus gurih, hangat, dan agak asin, karena nanti diencerkan jadi kuah. Kalau pahit kunyitnya kuat, masak 3 menit lagi. Kalau hambar, tambah ½ sdt garam.",
-   "Ambil serai, daun salam, dan cengkehnya. Dinginkan, isi cetakan es batu per 30 g (2 sdm munjung). 1 kotak untuk 1 resep kuah."
+   "Ambil serai, daun salam, dan cengkehnya. Dinginkan, isi cetakan es batu per 30 g (2 sdm munjung). Resep kuah dan woku memakai 2 kotak, jadi 1 adonan cukup untuk 5 kali masak."
   ],
   "waktu": "35 menit",
   "mac": [
@@ -323,10 +323,15 @@
     ]
    },
    {
+    "t": "Sambal Rica Dasar 3 kotak (±60 g)",
     "c": "biarkan lembek 10 menit kalau masih beku",
     "a": [
      "Sambal Rica"
     ]
+   },
+   {
+    "t": "Bawang putih 2 siung (±10 g)",
+    "c": "parut"
    },
    {
     "t": "Air jeruk nipis 1 sdm (±1 buah)",
@@ -389,14 +394,20 @@
   "langkah": [
    "Keringkan ayam pakai tisu sampai benar-benar kering, biar bumbunya menempel dan permukaannya bisa kecokelatan.",
    "Iris ayam melintang setebal 2 cm, jadi ±10 potong.",
-   "Di mangkuk, campur 2 kotak sambal rica, 1 sdm air jeruk nipis, perasan lemon cui, ½ sdt garam, 1 sdt minyak, serai memar, dan daun jeruk sobek. Aduk ayam sampai rata. Diamkan 15 menit, atau sampai 2 jam di kulkas.",
+   "Di mangkuk, campur 3 kotak sambal rica, bawang putih parut, 1 sdm air jeruk nipis, perasan lemon cui, ½ sdt garam, 1 sdt minyak, serai memar, dan daun jeruk sobek. Aduk ayam sampai rata. Diamkan 15 menit, atau sampai 2 jam di kulkas.",
    "Panaskan oven 200°C selama 10 menit. Alasi loyang dengan kertas roti, taruh daun salam, lalu tata ayam satu lapis dan beri jarak. Ratakan sisa bumbu di mangkuk ke atas ayam.",
    "Panggang di rak tengah 15 menit. Balik ayam, lalu panggang 5 sampai 7 menit lagi di rak paling atas sampai pinggirnya kecokelatan dan bumbunya agak kering.",
    "Ayam matang kalau bagian tengah potongan paling tebal sudah putih, nggak merah muda, dan airnya bening. Diamkan 5 menit di loyang supaya airnya nggak keluar waktu dipotong.",
    "Cicipi satu potong. Rasanya harus pedas, gurih, dan segar asam. Kalau hambar, tabur garam seujung sendok teh dan peras lemon cui lagi. Kalau terlalu pedas, makan dengan timun.",
    "Aduk kemangi dan daun bawang ke ayam selagi panas. Bagi 2: satu buat makan malam, satu ke kotak bekal."
   ],
-  "waktu": "45 menit"
+  "waktu": "45 menit",
+  "mac": [
+   215,
+   34,
+   2,
+   6
+  ]
  },
  {
   "judul": "Ayam Suwir Sambal Tomat",
@@ -487,6 +498,7 @@
     ]
    },
    {
+    "t": "Sambal Rica Dasar 3 kotak (±60 g)",
     "c": "biarkan lembek 10 menit kalau masih beku",
     "a": [
      "Sambal Rica"
@@ -520,7 +532,7 @@
     ]
    },
    {
-    "t": "Garam ¼ sdt"
+    "t": "Garam ½ sdt (±3 g)"
    },
    {
     "t": "Air jeruk nipis 1 sdt"
@@ -535,12 +547,18 @@
    "Masukkan daging, tekan rata pakai spatula, biarkan 3 menit tanpa diaduk sampai bagian bawahnya cokelat. Baru aduk dan hancurkan, masak 3 menit lagi. Bagian cokelat ini sumber gurihnya.",
    "Miringkan wajan, buang minyak yang keluar dari daging, sisakan ±1 sdt buat menumis.",
    "Kecilkan api ke sedang. Masukkan bombay iris, tumis 2 menit sampai layu dan bening.",
-   "Masukkan 2 kotak sambal rica dan 1 sdt saus tiram. Aduk 2 sampai 3 menit sampai sambalnya wangi dan menempel di daging. Kalau mulai lengket, tambah 2 sdm air.",
+   "Masukkan 3 kotak sambal rica, ½ sdt garam, dan 1 sdt saus tiram. Aduk 2 sampai 3 menit sampai sambalnya wangi dan menempel di daging. Kalau mulai lengket, tambah 2 sdm air.",
    "Masukkan jamur dan kol, aduk 3 menit. Kol matang tapi masih agak renyah.",
-   "Cicipi. Rasanya harus pedas, gurih, dan sedikit manis dari bombay. Kalau hambar, tambah ¼ sdt garam. Kalau terlalu asin, tambah 1 sdt air jeruk nipis dan 2 sdm air.",
+   "Cicipi. Rasanya harus pedas, gurih, dan sedikit manis dari bombay. Kalau hambar, tambah garam sejumput. Kalau terlalu asin, tambah 1 sdt air jeruk nipis dan 2 sdm air.",
    "Matikan api, tabur daun bawang. Bagi 2 porsi: makan malam dan bekal besok."
   ],
-  "waktu": "25 menit"
+  "waktu": "25 menit",
+  "mac": [
+   376,
+   28,
+   5,
+   26
+  ]
  },
  {
   "judul": "Bola Daging Sapi Tahu Oven",
@@ -767,6 +785,7 @@
     "c": "¼ sdt buat lumuran, ¾ sdt di kuah"
    },
    {
+    "t": "Bumbu Kuning Dasar 2 kotak (±60 g)",
     "c": "langsung dari beku",
     "a": [
      "Bumbu Kuning"
@@ -862,7 +881,7 @@
   ],
   "langkah": [
    "Lumuri cakalang dengan 1 sdm air jeruk nipis dan ¼ sdt garam, diamkan 10 menit, lalu bilas. Ini menghilangkan amis.",
-   "Didihkan 700 ml air di panci. Masukkan 1 kotak bumbu kuning, bawang merah, bawang putih, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit di api sedang sampai kuahnya wangi.",
+   "Didihkan 500 ml air di panci. Masukkan 2 kotak bumbu kuning, bawang merah, bawang putih, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit di api sedang sampai kuahnya wangi.",
    "Masukkan ikan. Jangan diaduk dulu biar ikannya nggak hancur. Masak 8 menit dengan kuah bergolak pelan. Buang busa yang muncul.",
    "Masukkan air asam jawa, ¾ sdt garam, ¼ sdt kaldu jamur, tomat, cabai rawit utuh, dan cabai merah iris. Masak 2 menit.",
    "Ikan matang kalau dagingnya sudah pucat sampai tengah dan gampang lepas dari tulang. Matikan api, masukkan kemangi dan 1 sdm air jeruk nipis.",
@@ -871,10 +890,10 @@
   ],
   "waktu": "30 menit",
   "mac": [
-   275,
+   292,
    52,
-   9,
-   3
+   10,
+   4
   ]
  },
  {
@@ -899,6 +918,7 @@
     "t": "Garam ½ sdt (±3 g)"
    },
    {
+    "t": "Bumbu Kuning Dasar 2 kotak (±60 g)",
     "c": "langsung dari beku",
     "a": [
      "Bumbu Kuning"
@@ -964,7 +984,7 @@
   "langkah": [
    "Lumuri ikan dengan setengah air jeruk nipis dan sejumput garam, diamkan 10 menit, lalu bilas.",
    "Sangrai kemiri di wajan kering 3 menit sampai kecokelatan. Ulek halus, larutkan dengan 2 sdm air. Kemiri bikin kuahnya sedikit kental dan gurih.",
-   "Didihkan 400 ml air. Masukkan 1 kotak bumbu kuning, kemiri, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit sampai kuahnya wangi dan kuning rata.",
+   "Didihkan 300 ml air. Masukkan 2 kotak bumbu kuning, kemiri, serai, daun jeruk, daun salam, dan cengkeh. Rebus 5 menit sampai kuahnya wangi dan kuning rata.",
    "Masukkan ikan, masak api sedang 6 sampai 7 menit tanpa diaduk. Siram-siram kuah ke atas ikan pakai sendok.",
    "Masukkan tomat dan sisa garam (±¼ sdt), masak 1 menit. Ikan matang kalau dagingnya putih sampai tengah dan gampang lepas dari tulang.",
    "Matikan api. Masukkan kemangi, sisa air jeruk nipis, daun bawang, dan seledri.",
@@ -972,10 +992,10 @@
   ],
   "waktu": "25 menit",
   "mac": [
-   270,
-   51,
-   4,
-   5
+   304,
+   52,
+   8,
+   6
   ],
   "buang": [
    "Daun kunyit"
@@ -1335,6 +1355,7 @@
     "t": "Garam ½ sdt (±3 g)"
    },
    {
+    "t": "Bumbu Kuning Dasar 2 kotak (±60 g)",
     "c": "cairkan dulu 10 menit",
     "a": [
      "Bumbu Kuning"
@@ -1417,7 +1438,7 @@
   ],
   "langkah": [
    "Lumuri tuna dengan 1 sdm air jeruk nipis dan ¼ sdt garam, diamkan 10 menit biar segar dan nggak amis.",
-   "Di mangkuk, aduk bumbu kuning, bawang merah, bawang putih, tomat, cabai rawit utuh, ¼ sdt garam, daun salam, serai, daun jeruk, dan segenggam kemangi.",
+   "Di mangkuk, aduk 2 kotak bumbu kuning, bawang merah, bawang putih, tomat, cabai rawit utuh, ¼ sdt garam, daun salam, serai, daun jeruk, dan segenggam kemangi.",
    "Cicipi campuran bumbunya sebelum dibungkus. Rasanya harus sedikit lebih asin dan asam dari yang kamu mau, karena ikannya belum berbumbu. Kalau kurang, tambah garam sejumput.",
    "Tata tuna di daun pisang atau mangkuk, tutup rapat dengan bumbu. Lipat daun dan semat lidi, atau tutup mangkuknya.",
    "Kukus 15 menit dari air yang sudah mendidih. Tuna matang kalau dagingnya pucat sampai tengah.",
@@ -1425,10 +1446,10 @@
   ],
   "waktu": "40 menit",
   "mac": [
-   254,
+   271,
    49,
-   6,
-   3
+   8,
+   4
   ]
  },
  {
@@ -1536,6 +1557,7 @@
     ]
    },
    {
+    "t": "Sambal Rica Dasar 3 kotak (±60 g)",
     "c": "biarkan lembek 10 menit kalau masih beku",
     "a": [
      "Sambal Rica"
@@ -1586,7 +1608,7 @@
     ]
    },
    {
-    "t": "Garam ¼ sdt"
+    "t": "Garam ½ sdt (±3 g)"
    },
    {
     "t": "Air jeruk nipis 1 sdt"
@@ -1595,12 +1617,18 @@
   "langkah": [
    "Panaskan wajan tanpa minyak sampai sangat panas. Ratakan daging cincang, biarkan 3 menit tanpa diaduk sampai bawahnya kecokelatan dan garing, baru diaduk. Kerak ini sumber rasa gurihnya.",
    "Buang minyak yang keluar dari daging, sisakan ±1 sdt.",
-   "Masukkan 2 kotak sambal rica, daun jeruk sobek, serai memar, dan ¼ sdt kaldu jamur. Tumis 2 menit sampai wangi.",
+   "Masukkan 3 kotak sambal rica, ½ sdt garam, daun jeruk sobek, serai memar, dan ¼ sdt kaldu jamur. Tumis 2 menit sampai wangi.",
    "Masukkan jamur dan kol, masak 3 menit. Kol masih renyah.",
-   "Cicipi. Rasanya harus pedas, gurih, dan wangi daun jeruk. Kalau hambar, tambah ¼ sdt garam.",
+   "Cicipi. Rasanya harus pedas, gurih, dan wangi daun jeruk. Kalau hambar, tambah garam sejumput.",
    "Matikan api, masukkan kemangi dan 1 sdt air jeruk nipis."
   ],
-  "waktu": "20 menit"
+  "waktu": "20 menit",
+  "mac": [
+   378,
+   28,
+   6,
+   26
+  ]
  },
  {
   "judul": "Ikan Karang Bakar Dabu-dabu Roa",
@@ -1779,7 +1807,7 @@
     ]
    },
    {
-    "t": "Garam ½ sdt (±3 g)"
+    "t": "Garam ¾ sdt (±4 g)"
    },
    {
     "t": "Kaldu jamur bubuk sejumput",
@@ -1787,9 +1815,9 @@
    }
   ],
   "langkah": [
-   "Kaldu: rebus kulit dan kepala udang di 500 ml air 10 menit, lalu saring. Kalau udangnya sudah dikupas dari sananya, pakai 400 ml air dan sejumput kaldu jamur.",
+   "Kaldu: rebus kulit dan kepala udang di 500 ml air 10 menit sampai tinggal ±400 ml, lalu saring. Kalau udangnya sudah dikupas dari sananya, pakai 400 ml air dan sejumput kaldu jamur.",
    "Didihkan kaldu dengan bawang merah, bawang putih, serai, daun jeruk, daun salam, dan tomat. Rebus 3 menit.",
-   "Masukkan air asam jawa dan ½ sdt garam.",
+   "Masukkan air asam jawa dan ¾ sdt garam.",
    "Masukkan udang, masak 2 menit saja, sampai berubah oranye. Lebih lama bikin alot.",
    "Matikan api, tambah kemangi, cabai rawit, dan 1 sdm air jeruk nipis.",
    "Cicipi. Kuahnya harus asam segar, pedas, dan gurih udang. Kalau hambar, tambah garam sejumput. Kalau terlalu asam, tambah 3 sdm air panas."
@@ -1807,6 +1835,7 @@
     ]
    },
    {
+    "t": "Sambal Rica Dasar 2 kotak (±40 g)",
     "c": "biarkan lembek 10 menit kalau masih beku",
     "a": [
      "Sambal Rica"
@@ -1868,14 +1897,20 @@
    }
   ],
   "langkah": [
-   "Keringkan udang pakai tisu. Lumuri dengan 1 kotak sambal rica, setengah perasan lemon cui, ¼ sdt garam, dan ½ sdt minyak. Diamkan 10 menit.",
+   "Keringkan udang pakai tisu. Lumuri dengan 2 kotak sambal rica, setengah perasan lemon cui, ¼ sdt garam, dan ½ sdt minyak. Diamkan 10 menit.",
    "Panaskan wajan anti lengket sampai sangat panas. Tata udang satu lapis.",
    "Bakar 1 sampai 1½ menit tiap sisi sampai ada bagian yang gosong tipis. Udang matang kalau sudah oranye dan melengkung seperti huruf C. Angkat.",
    "Kecilkan api. Masukkan ½ sdt minyak, tumis bawang putih, bawang merah, dan cabai rawit 30 detik sampai harum. Kembalikan udang, aduk cepat.",
    "Matikan api, peras sisa lemon cui dan 1 sdm air jeruk nipis, tabur daun bawang.",
    "Cicipi. Rasanya harus pedas, berasap, dan asam segar. Kalau hambar, tabur garam sejumput."
   ],
-  "waktu": "20 menit"
+  "waktu": "20 menit",
+  "mac": [
+   253,
+   41,
+   7,
+   7
+  ]
  },
  {
   "judul": "Udang Saus Tiram Bombay",
@@ -1953,6 +1988,7 @@
     ]
    },
    {
+    "t": "Bumbu Kuning Dasar 2 kotak (±60 g)",
     "c": "cairkan dulu 10 menit",
     "a": [
      "Bumbu Kuning"
@@ -2022,7 +2058,7 @@
   ],
   "langkah": [
    "Sangrai daging cincang di wajan panas tanpa minyak. Ratakan, biarkan 3 menit sampai bawahnya kecokelatan, baru diaduk. Buang minyak yang keluar.",
-   "Masukkan 1 kotak bumbu kuning, serai memar, dan daun jeruk sobek. Tumis 2 menit sampai wangi. Serai dan daun jeruknya dibuat lebih banyak sebagai pengganti daun kunyit.",
+   "Masukkan 2 kotak bumbu kuning, serai memar, dan daun jeruk sobek. Tumis 2 menit sampai wangi. Serai dan daun jeruknya dibuat lebih banyak sebagai pengganti daun kunyit.",
    "Tambah tomat, 50 ml air, ½ sdt garam, dan ¼ sdt kaldu jamur. Masak 3 menit.",
    "Masukkan jamur dan kol, masak 3 menit.",
    "Cicipi. Rasanya harus gurih, pedas, dan wangi daun. Kalau hambar, tambah garam sejumput. Kalau terasa berat, tambah 1 sdt air jeruk nipis.",
@@ -2030,10 +2066,10 @@
   ],
   "waktu": "25 menit",
   "mac": [
-   385,
-   29,
-   6,
-   27
+   402,
+   30,
+   8,
+   28
   ],
   "buang": [
    "Daun kunyit"
