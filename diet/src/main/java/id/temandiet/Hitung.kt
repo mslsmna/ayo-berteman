@@ -131,8 +131,8 @@ class Hitung(val p: Program, val c: Catatan) {
         }
         fun interval(menit: Int) { val n = maxOf(1, (menit * 60.0 / (cepat + santai)).roundToInt()); for (i in 0 until n) { l += Langkah("Stepper cepat ${i + 1}/$n", "Tempo cepat, badan tegak.", cepat); l += Langkah("Stepper santai", "Napas teratur.", santai, true) } }
         fun skipping() {
-            if (m < 3) l += Langkah("Lompat kecil tanpa tali", "Atau jalan di tempat. Lutut atau tulang kering sakit: ganti stepper.", 180)
-            else for (i in 0 until 6) { l += Langkah("Skipping ${i + 1}/6", "Pakai sepatu, di atas matras. Lutut sakit: ganti stepper.", 30); jeda(if (i < 5) "skipping lagi" else "pendinginan", 30) }
+            if (m < 3) l += Langkah("Lompat kecil tanpa tali", "Atau jalan di tempat. Kalau lutut atau tulang kering sakit, ganti stepper.", 180)
+            else for (i in 0 until 6) { l += Langkah("Skipping ${i + 1}/6", "Pakai sepatu dan lompat di atas matras. Kalau lutut sakit, ganti stepper.", 30); jeda(if (i < 5) "skipping lagi" else "pendinginan", 30) }
         }
         fun stepperSantai(menit: Int) { l += Langkah("Stepper santai", "Tempo masih bisa sambil ngobrol.", menit * 60) }
         when (hariIni().dayOfWeek!!) {

@@ -71,7 +71,7 @@ private fun Simpul(isi: Float, kini: Boolean) { val w = LokalWarna.current; val 
 @Composable
 fun HalamanBelanja(m: Milik, alamat: String) = Isi { val c = m.catatan; val h = m.hitung; val a = h.adaptif; val w = LokalWarna.current; val arah = LokalArah.current; val v = LocalView.current
     val isi = if (alamat == "kapan") a.kalauAda else a.jadwal.filter { it.tanggal.toString() == alamat }
-    Redup(if (alamat == "kapan") "Centang yang sedang ada. Menunya ikut menyesuaikan." else "Begitu ada yang dicentang di satu bagian, sisanya di bagian itu dianggap nggak ada dan menunya menyesuaikan.", Modifier.padding(bottom = 6.dp))
+    Redup(if (alamat == "kapan") "Centang yang sedang ada. Menunya ikut menyesuaikan." else "Begitu ada satu yang kamu centang, yang belum dicentang di bagian ini dianggap nggak dapat, dan menunya ikut menyesuaikan.", Modifier.padding(bottom = 6.dp))
     val berubah = a.berubah; AnimatedVisibility(berubah > 0) { Baris(Ikon.Tukar, "$berubah menu menyesuaikan", warna = w.lampu) { arah.ke("dapur"); arah.sub = "menu" } }
     isi.forEach { k -> if (alamat != "kapan") { val penuh = k.jenis.barang.all { c.cek(k.kunci(it.nama)) }
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Judul(k.jenis.nama, ukuran = 20); Redup(rupiah(h.biaya(k.jenis)), ukuran = 14, miring = true) }; TombolTeks(if (penuh) "Hapus centang" else "Centang semua", warna = w.tinta) { v.getar(true); c.centangSemua(k.jenis.barang.map { k.kunci(it.nama) }, !penuh) } }
