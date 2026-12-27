@@ -77,16 +77,25 @@ private fun Simpul(isi: Float, kini: Boolean) { val w = LokalWarna.current; val 
 
 @Composable
 fun HalamanBelanja(m: Milik, alamat: String) = Isi { val c = m.catatan; val h = m.hitung; val a = h.adaptif; val w = LokalWarna.current; val arah = LokalArah.current; val v = LocalView.current
-    val isi = if (alamat == "kapan") a.kalauAda else a.jadwal.filter { it.tanggal.toString() == alamat }
-    Redup(if (alamat == "kapan") "Centang yang sedang ada. Menunya ikut menyesuaikan." else "Begitu ada satu yang kamu centang, yang belum dicentang di bagian ini dianggap nggak dapat, dan menunya ikut menyesuaikan.", Modifier.padding(bottom = 6.dp))
+    val stok = alamat == "kapan"; val isi = if (stok) a.kalauAda else a.jadwal.filter { it.tanggal.toString() == alamat }
+    Redup(if (stok) "Centang berarti barangnya ada di rumah, jadi nggak perlu dibeli. Hapus centangnya kalau habis, menunya ikut menyesuaikan." else "Begitu ada satu yang kamu centang, yang belum dicentang di bagian ini dianggap nggak dapat, dan menunya ikut menyesuaikan.", Modifier.padding(bottom = 6.dp))
     val berubah = a.berubah; AnimatedVisibility(berubah > 0) { Baris(Ikon.Tukar, "$berubah menu menyesuaikan", warna = w.lampu) { arah.ke("dapur"); arah.sub = "menu" } }
-    isi.forEach { k -> if (alamat != "kapan") { val penuh = k.jenis.barang.all { c.cek(k.kunci(it.nama)) }
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Judul(k.jenis.nama, ukuran = 20); Redup(rupiah(h.biaya(k.jenis)), ukuran = 14, miring = true) }; TombolTeks(if (penuh) "Hapus centang" else "Centang semua", warna = w.tinta) { v.getar(true); c.centangSemua(k.jenis.barang.map { k.kunci(it.nama) }, !penuh) } }
-            if (!a.disentuh(k)) Redup("Belum dicentang, jadi masih dianggap lengkap.", Modifier.padding(top = 2.dp), 14) }
-        k.jenis.barang.forEachIndexed { i, b -> if (i > 0) Garis(); val ya = if (alamat == "kapan") a.ada(b.nama) else c.cek(k.kunci(b.nama))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).ketuk(peran = androidx.compose.ui.semantics.Role.Checkbox) { v.getar(!ya); c.aturCek(k.kunci(b.nama), !ya) }.semantics(mergeDescendants = true) { toggleableState = if (ya) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }.heightIn(min = 62.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Centangan(ya); Column { Teks(b.nama, warna = if (ya) w.redup else w.tinta); Redup(b.jumlah, ukuran = 14, miring = true) } }
-                Row(Modifier.ketuk("Buka") { arah.lembar = "barang:${k.jenis.id}:$i" }.heightIn(min = 62.dp).padding(start = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Teks(ribuan(h.biaya(b)), ukuran = 15, warna = if (ya) w.redup else w.tinta); Icon(Ikon.Kanan, "Harga dan cara simpan ${b.nama}", Modifier.size(17.dp), tint = w.redup) } } } }
+    @Composable fun BarisBarang(k: Kunjungan, i: Int, garis: Boolean, pakai: String) { val b = k.jenis.barang[i]; val ya = if (stok) a.ada(b.nama) else c.cek(k.kunci(b.nama)); if (garis) Garis()
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).ketuk(peran = androidx.compose.ui.semantics.Role.Checkbox) { v.getar(!ya); c.aturCek(k.kunci(b.nama), !ya) }.semantics(mergeDescendants = true) { toggleableState = if (ya) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off }.heightIn(min = 62.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Centangan(ya)
+                Column { Teks(b.nama, warna = if (ya) w.redup else w.tinta); Redup(b.jumlah, ukuran = 14, miring = true); if (pakai.isNotEmpty()) Teks(pakai, Modifier.padding(top = 2.dp), 14, warna = w.isi) } }
+            Row(Modifier.ketuk("Buka") { arah.lembar = "barang:${k.jenis.id}:$i" }.heightIn(min = 62.dp).padding(start = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Teks(ribuan(h.biaya(b)), ukuran = 15, warna = if (ya) w.redup else w.tinta); Icon(Ikon.Kanan, "Harga dan cara simpan ${b.nama}", Modifier.size(17.dp), tint = w.redup) } } }
+    if (stok) { val pakai = remember(m.program) { isi.associate { k -> k.jenis.id to k.jenis.barang.map { m.program.dipakaiDi(it.nama) } } }
+        isi.forEach { k -> val daftar = pakai.getValue(k.jenis.id); val dipakai = k.jenis.barang.indices.filter { daftar[it].isNotEmpty() }; val lain = k.jenis.barang.indices - dipakai.toSet()
+            if (isi.size > 1) KepalaBagian(k.jenis.nama, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp))
+            dipakai.forEachIndexed { n, i -> BarisBarang(k, i, n > 0, m.program.ringkasDipakai(daftar[i])) }
+            if (lain.isNotEmpty()) { KepalaBagian("Belum dipakai di resep", modifier = Modifier.padding(top = 24.dp, bottom = 2.dp)); Redup("Camilan pilihan atau perlengkapan. Centangnya boleh dibiarkan.", Modifier.padding(bottom = 4.dp), 14)
+                lain.forEachIndexed { n, i -> BarisBarang(k, i, n > 0, "") } } }
+        return@Isi }
+    isi.forEach { k -> val penuh = k.jenis.barang.all { c.cek(k.kunci(it.nama)) }
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Judul(k.jenis.nama, ukuran = 20); Redup(rupiah(h.biaya(k.jenis)), ukuran = 14, miring = true) }; TombolTeks(if (penuh) "Hapus centang" else "Centang semua", warna = w.tinta) { v.getar(true); c.centangSemua(k.jenis.barang.map { k.kunci(it.nama) }, !penuh) } }
+        if (!a.disentuh(k)) Redup("Belum dicentang, jadi masih dianggap lengkap.", Modifier.padding(top = 2.dp), 14)
+        k.jenis.barang.indices.forEach { i -> BarisBarang(k, i, i > 0, "") } }
     if (isi.any { it.jenis.sesudah != null }) Tombol("Sesampai di rumah", Modifier.fillMaxWidth().padding(top = 24.dp), utama = true) { arah.buka("pulang:$alamat") }
 }
 @Composable
@@ -97,6 +106,8 @@ fun LembarBarang(m: Milik, b: Barang) { val c = m.catatan; val h = m.hitung
     Row(Modifier.padding(bottom = 18.dp)) { Judul(b.nama, Modifier.weight(1f).alignByBaseline()); Angka(rupiah(h.biaya(b)), Modifier.alignByBaseline(), 24) }
     IsianSimpan("Harga per ${b.satuan} (Rp)", ribuan(h.harga(b)), KeyboardType.Number, Modifier.fillMaxWidth()) { c.aturHarga(b.nama, it) }
     listOf("Cara bagi" to b.bagi, "Simpan" to b.simpan).filter { it.second.isNotEmpty() }.forEach { (a, t) -> Redup(a, Modifier.padding(top = 18.dp), 14); Teks(t) }
+    val arah = LokalArah.current; val resep = remember(b.nama) { m.program.dipakaiDi(b.nama) }
+    if (resep.isNotEmpty()) { Redup("Dipakai di", Modifier.padding(top = 18.dp, bottom = 2.dp), 14); resep.forEachIndexed { n, i -> val r = m.program.semuaResep[i]; if (n > 0) Garis(); Baris(Ikon.makanan(r.judul), kalimat(r.judul)) { arah.buka("resep:$i") } } }
 }
 @Composable
 fun LembarOnline(m: Milik, o: StokOnline) { val b = o.barang; val c = m.catatan; val h = m.hitung

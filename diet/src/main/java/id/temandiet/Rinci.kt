@@ -39,8 +39,24 @@ object Rinci {
         r.bahan.forEachIndexed { i, x -> if (i !in dipakai && buang.none { x.lowercase().startsWith(it) }) tambah(x, "", i, pilah = false) }
         val langkah = o.optJSONArray("langkah")?.teks()?.takeIf { it.isNotEmpty() } ?: r.langkah
         val gizi = o.optJSONArray("mac")?.let { m -> List(m.length()) { m.getInt(it) } }?.takeIf { it.size == 4 } ?: r.gizi
-        return Resep(r.judul, r.porsi, o.optString("waktu").ifEmpty { r.waktu }, bahan, langkah, r.pasangan, r.simpan, r.catatan, gizi, butuh, r.kelompok, r.utama, letak.toString(), r.isi, r.gram, cara)
+        val baru = Resep(r.judul, r.porsi, o.optString("waktu").ifEmpty { r.waktu }, bahan, langkah, r.pasangan, r.simpan, r.catatan, gizi, butuh, r.kelompok, r.utama, letak.toString(), r.isi, r.gram, cara)
+        return Resep(r.judul, r.porsi, baru.waktu, bahan, langkah, r.pasangan, r.simpan, r.catatan, gizi, butuh, r.kelompok, r.utama, baru.tempat, sesuaikan(r.isi, baru), r.gram, cara)
     }
+
+    private val GRAM_KOTAK = mapOf("sambal rica" to 20, "sambal tomat" to 25, "bumbu kuning" to 30)
+    /** Jumlah kotak sambal dan bumbu beku di resep: {"sambal rica" ke 3}. */
+    private fun kotak(r: Resep): Map<String, Int> = r.bahan.mapNotNull { b -> val x = b.lowercase(); val polos = x.removePrefix("+ ").replace(Regex("^\\d+ kotak "), "")
+        val jenis = GRAM_KOTAK.keys.firstOrNull { polos.startsWith(it) } ?: return@mapNotNull null; Regex("(\\d+) kotak").find(x)?.groupValues?.get(1)?.toInt()?.let { jenis to it } }.toMap()
+
+    /** Tulisan lama di bagian terkunci (isi plastik, wadah bumbu) disamakan dengan jumlah kotak di resep yang dirinci. */
+    fun sesuaikan(t: String, r: Resep): String { val k = kotak(r); if (k.isEmpty() || t.isEmpty()) return t
+        var s = Regex("(\\d+) kotak (es )?(sambal rica|sambal tomat|bumbu kuning)", RegexOption.IGNORE_CASE).replace(t) { m -> k[m.groupValues[3].lowercase()]?.let { "$it kotak ${m.groupValues[2]}${m.groupValues[3]}" } ?: m.value }
+        if (k.size == 1) { val (jenis, n) = k.entries.first(); s = Regex("(sambal|bumbu)( \\(kotak es\\))? (\\d+) g", RegexOption.IGNORE_CASE).replace(s) { m -> "${m.groupValues[1]}${m.groupValues[2]} ${n * GRAM_KOTAK.getValue(jenis)} g" } }
+        return s }
+
+    /** Baris wadah bumbu yang menyebut nama resep ikut disamakan dengan resep itu. */
+    fun sesuaikan(p: Poin, resep: List<Resep>): Poin { val r = resep.firstOrNull { x -> val j = kalimat(x.judul).lowercase(); j.length > 4 && (j in p.pendek.lowercase() || j in p.lengkap.lowercase()) } ?: return p
+        return Poin(sesuaikan(p.pendek, r), sesuaikan(p.lengkap, r), p.awal) }
 
     /** Baris "Bawang merah" cuma ikut kelompok barang bawang merah, bukan bawang putih yang tadinya satu baris. */
     private fun saring(g: List<List<String>>, t: String): List<List<String>> { val n = pisahTakaran(t).first.lowercase().substringBefore(',').trim()
