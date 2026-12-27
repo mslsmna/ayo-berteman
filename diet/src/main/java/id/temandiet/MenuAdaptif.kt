@@ -2,6 +2,7 @@ package id.temandiet
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /** Satu kali belanja: daftarnya dan tanggalnya. Tanpa tanggal berarti dibeli kalau lagi ada. */
 class Kunjungan(val jenis: JenisBelanja, val tanggal: LocalDate?) {
@@ -11,6 +12,7 @@ class Kunjungan(val jenis: JenisBelanja, val tanggal: LocalDate?) {
 
 /**
  * Menyusun menu dari bahan yang benar-benar ada. Centang di daftar belanja berarti barangnya ada, tidak dicentang berarti tidak ada.
+ * Stok rumah ditandai habis atau ada langsung dari kartu makan.
  * Daftar yang belum disentuh sama sekali dianggap belum dibelanjakan, jadi menunya tetap menurut rencana.
  */
 class MenuAdaptif(private val h: Hitung) {
@@ -49,6 +51,40 @@ class MenuAdaptif(private val h: Hitung) {
     fun pengganti(r: Resep, i: Int, t: LocalDate = hariIni()): String? { val k = r.butuh.getOrNull(i)?.filter { g -> g.none { ada(it, t) } } ?: return null; if (k.isEmpty()) return null
         return k.map { g -> p.ganti[g.first()]?.firstOrNull { (b, _) -> b.isEmpty() || ada(b, t) }?.second ?: "lewati" }.distinct().joinToString(", ") }
 
+    /* ---- stok rumah ---- */
+    /** Barang yang dibeli kalau lagi ada. Ada tidaknya diatur langsung dari kartu makan, centangnya tetap memakai kunci lama. */
+    val stokRumah: List<String> = kalauAda.flatMap { v -> v.jenis.barang.map { it.nama } }.distinct()
+    fun aturStok(b: String, ada: Boolean) { kalauAda.find { v -> v.jenis.barang.any { it.nama == b } }?.let { c.aturCek(it.kunci(b), ada) } }
+    /** Kelompok barang yang dibutuhkan satu makan, dari pilihan sarapan dan snack atau dari resep lauknya. */
+    private fun butuhMakan(m: Makan): List<List<String>> = p.cadangan[m.jenis]?.find { it.makan.judul == m.judul }?.butuh
+        ?: CAMILAN.firstOrNull { m.catatan == DARI_STOK && m.judul.startsWith(it.cara) }?.let { k -> stokRumah.filter { it.startsWith(k.nama, true) }.map { listOf(it) } }
+        ?: m.resep?.let { p.lauk.getOrNull(it) }?.butuh?.flatten() ?: emptyList()
+    /** Satu barang stok rumah di kartu makan: ada tidaknya, dan apa yang terjadi kalau statusnya dibalik. */
+    class Stok(val nama: String, val ada: Boolean, val ket: String)
+    fun stokMakan(t: LocalDate, i: Int): List<Stok> { if (c.makanTersimpan(t, i) != null) return emptyList()
+        val x = menu(t).makan.getOrNull(i) ?: return emptyList(); val kini = butuhMakan(x); val rencana = if (c.tukar(t, i) == null) butuhMakan(rencana(t).makan[i]) else emptyList()
+        return (kini + rencana).flatten().filter { it in stokRumah }.distinct().filter { b -> b in kini.flatten() || !ada(b, t) }.map { b -> val ada = ada(b, t)
+            Stok(b, ada, if (ada) kalauHabis(x, kini, b, t) else if (b in kini.flatten()) "Belum ada di rumah, jadi ${x.resep?.let { r -> p.lauk.getOrNull(r)?.let { pengganti(it, it.butuh.indexOfFirst { g -> g.any { b in it } }, t) } } ?: "dilewati"}." else "Belum ada di rumah, jadi menunya diganti.") } }
+    private fun kalauHabis(x: Makan, butuh: List<List<String>>, b: String, t: LocalDate): String {
+        butuh.find { b in it }?.firstOrNull { it != b && ada(it, t) }?.let { return "Kalau habis, pakai ${kalimat(it.removePrefix("@")).lowercase()}." }
+        p.cadangan[x.jenis]?.let { d -> val lain = d.firstOrNull { o -> o.makan.judul != x.judul && o.butuh.none { g -> b in g && g.none { it != b && ada(it, t) } } && kurang(o.butuh, t) == null }
+            return if (lain != null) "Kalau habis, diganti ${lain.makan.judul.removePrefix("Snack: ").replaceFirstChar { it.lowercase() }}." else "Kalau habis, pilih yang lain lewat tombol tukar." }
+        val r = x.resep?.let { p.lauk.getOrNull(it) }; if (r != null && r.utama.none { b in it }) p.ganti[b]?.firstOrNull { (g, _) -> g.isEmpty() || ada(g, t) }?.second?.let { return "Kalau habis, " + (if (it.startsWith("lewati")) it.replaceFirst("lewati", "bagian ini dilewati") else "pakai $it") + "." }
+        return "Kalau habis, lauknya diganti yang ada."
+    }
+    /**
+     * Camilan dari stok rumah yang belum dipakai resep mana pun. Porsinya disamakan dengan kalori snack yang digantikan,
+     * jadi jumlah sehari tetap. Barang yang terlalu ringan atau terlalu padat buat porsi itu tidak ditawarkan.
+     */
+    private val diCadangan: Set<String> by lazy { p.cadangan.values.flatten().flatMap { it.butuh.flatten() }.toSet() }
+    private fun terpakai(b: String) = b in diCadangan || p.dipakaiDi(b).isNotEmpty()
+    fun camilan(m: Makan, k: Int): Makan? { val b = stokRumah.getOrNull(k)?.takeIf { !terpakai(it) } ?: return null; val g = CAMILAN.firstOrNull { b.startsWith(it.nama, true) } ?: return null
+        val gram = (m.kkal * 100f / g.kkal / 10).roundToInt() * 10; if (gram < g.min || gram > g.maks) return null; val f = gram / 100f
+        return Makan(m.label, "${g.cara} $gram g", (g.kkal * f).roundToInt(), (g.protein * f).roundToInt(), (g.karbo * f).roundToInt(), (g.lemak * f).roundToInt(), DARI_STOK, m.jenis) }
+    /** Nomor tukar camilan stok, supaya tidak bertabrakan dengan nomor pilihan biasa. */
+    private val AWAL_CAMILAN = 1000
+    private val DARI_STOK = "Dari stok rumah."
+
     /* ---- menu ---- */
     fun menu(t: LocalDate): HariMenu { segarkan(); return menuKini.getOrPut(t) { val dasar = rencana(t); HariMenu(dasar.makan.mapIndexed { i, _ -> makan(t, i) }) } }
     private fun rencana(t: LocalDate): HariMenu { val n = h.hariKe(t); return h.mingguMenu(n)[maxOf(0, n) % 7] }
@@ -61,6 +97,7 @@ class MenuAdaptif(private val h: Hitung) {
     private fun susun(m: Makan, t: LocalDate, tukar: Int?, i: Int): Makan {
         val daftar = p.cadangan[m.jenis]
         if (daftar != null) {
+            if (tukar != null && tukar >= AWAL_CAMILAN) camilan(m, tukar - AWAL_CAMILAN)?.let { return it }
             if (tukar != null && tukar in daftar.indices) return daftar[tukar].makan.copy(label = m.label)
             val semula = daftar.find { it.makan.judul == m.judul } ?: return m; val habis = kurang(semula.butuh, t) ?: return m
             val lain = daftar.firstOrNull { it !== semula && kurang(it.butuh, t) == null } ?: return m.copy(pengganti = habis); return lain.makan.copy(label = m.label, pengganti = habis)
@@ -111,6 +148,11 @@ class MenuAdaptif(private val h: Hitung) {
     /** Pilihan tukar menu yang bahannya ada: nomor pilihan dan isinya. */
     fun pilihan(t: LocalDate, i: Int): List<Pair<Int, Makan>> { val m = rencana(t).makan[i]; val kini = menu(t).makan[i].judul
         return (p.cadangan[m.jenis]?.withIndex()?.filter { kurang(it.value.butuh, t) == null }?.map { it.index } ?: if (m.resep == null) emptyList() else p.lauk.indices.filter { bisa(p.lauk[it], t) }).map { it to h.sesuaiFase(susun(m, t, it, i)) }.filter { it.second.judul != kini } }
+    /** Pilihan yang cuma kurang barang stok rumah, dengan barang yang perlu ada. Memilihnya berarti barangnya ada di rumah. */
+    fun pilihanStok(t: LocalDate, i: Int): List<Triple<Int, Makan, List<String>>> { val m = rencana(t).makan[i]; val d = p.cadangan[m.jenis] ?: return emptyList(); val kini = menu(t).makan[i].judul
+        val biasa = d.withIndex().mapNotNull { (k, o) -> val kurang = o.butuh.filter { g -> g.none { ada(it, t) } }; if (kurang.isEmpty() || kurang.any { g -> g.none { it in stokRumah } }) null else Triple(k, o.makan, kurang.map { g -> g.first { it in stokRumah } }) }
+        val ringan = if (!m.jenis.startsWith("snack")) emptyList() else stokRumah.indices.mapNotNull { k -> camilan(m, k)?.let { Triple(AWAL_CAMILAN + k, it, if (ada(stokRumah[k], t)) emptyList() else listOf(stokRumah[k])) } }
+        return (biasa.map { (k, x, b) -> Triple(k, h.sesuaiFase(x.copy(label = m.label)), b) } + ringan.map { (k, x, b) -> Triple(k, h.sesuaiFase(x), b) }).filter { it.second.judul != kini } }
     /** Banyaknya makanan yang berbeda dari rencana, mulai hari ini sampai enam hari ke depan. */
     val berubah: Int get() { val t = maxOf(hariIni(), h.mulai); return (0L..6L).sumOf { d -> menu(t.plusDays(d)).makan.count { it.pengganti.isNotEmpty() } } }
 
@@ -165,3 +207,20 @@ class Plastik(val lauk: String, val ruang: List<Ruang>) { fun gram(p: Program) =
 private val LEPAS = setOf("telur", "tahu")
 /** Satu gumpal kangkung rebus yang ikut masuk plastik. */
 private const val KANGKUNG = 200
+
+/** Gizi per 100 g matang dari tabel komposisi pangan umum, buat camilan dari stok rumah. `min` dan `maks` batas porsi yang wajar. */
+class Camilan(val nama: String, val cara: String, val kkal: Float, val protein: Float, val karbo: Float, val lemak: Float, val min: Int, val maks: Int)
+val CAMILAN = listOf(
+    Camilan("Kacang hijau", "Kacang hijau rebus", 105f, 7f, 19f, .4f, 50, 200),
+    Camilan("Kacang merah", "Kacang merah rebus", 127f, 8.7f, 23f, .5f, 50, 200),
+    Camilan("Kacang tanah", "Kacang tanah sangrai", 585f, 24f, 21f, 50f, 10, 30),
+    Camilan("Almond", "Almond panggang", 579f, 21f, 22f, 50f, 10, 30),
+    Camilan("Yogurt", "Yogurt tawar", 61f, 3.5f, 4.7f, 3.3f, 80, 250),
+    Camilan("Tahu", "Tahu kukus", 76f, 8f, 2f, 4.8f, 60, 200),
+    Camilan("Tempe", "Tempe kukus", 192f, 20f, 8f, 11f, 30, 120),
+    Camilan("Ubi", "Ubi kukus", 86f, 1.6f, 20f, .1f, 60, 250),
+    Camilan("Singkong", "Singkong rebus", 160f, 1.4f, 38f, .3f, 40, 150),
+    Camilan("Jagung", "Jagung rebus", 96f, 3.4f, 21f, 1.5f, 60, 200),
+    Camilan("Pisang", "Pisang", 89f, 1.1f, 23f, .3f, 60, 200),
+    Camilan("Kurma", "Kurma", 282f, 2.5f, 75f, .4f, 15, 50),
+)

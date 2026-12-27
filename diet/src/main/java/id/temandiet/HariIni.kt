@@ -145,6 +145,7 @@ private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centan
                 if (makan != null && makan.pengganti.isNotEmpty()) Teks("${kalimat(makan.pengganti.removePrefix("@")).lowercase()} nggak ada", Modifier.padding(top = 3.dp), 15, warna = w.lampu) }
             if (hidangan && !bergambar) Hidangan(x.judul, 64.dp) else if (!bergambar) Cap(ikon, 56.dp, w.isiLembut) }
         if (x.sekalian.isNotEmpty() && !x.selesai) Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp)) { x.sekalian.forEach { t -> Row { Box(Modifier.padding(top = 8.dp).size(6.dp).background(w.isi, CircleShape)); Teks(t, Modifier.padding(start = 12.dp), 15) } } }
+        if (x.jenis == Jenis.MAKAN && !x.selesai) StokMakan(m, maxOf(hari, m.hitung.mulai), x.ke, Modifier.padding(top = 14.dp))
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             when (x.jenis) {
                 Jenis.MAKAN -> { if (masak) Tombol("Masak, ${x.menit} menit", Modifier.weight(1f), utama = true) { arah.buka("masak:${x.resep}") } else Tombol(if (x.selesai) "Dimakan" else "Sudah dimakan", Modifier.weight(1f), utama = !x.selesai, ikon = if (x.selesai) Ikon.Cek else null, tekan = centang)
@@ -196,9 +197,10 @@ private fun letak(y: Float, tinggi: Int, sampai: Int) = (((tinggi - y) / tinggi)
 @Composable
 fun EmpatAngka(kkal: Int, p: Int, k: Int, l: Int) = Column { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { listOf("$kkal" to "kkal", "$p g" to "protein", "$k g" to "karbo", "$l g" to "lemak").forEach { (a, b) -> AngkaKecil(a, b, Modifier.weight(1f), 24) } }; BatangGizi(p, k, l, Modifier.padding(top = 12.dp)) }
 @Composable
-fun LembarMakan(m: Milik, x: Makan) { val arah = LokalArah.current
+fun LembarMakan(m: Milik, x: Makan, t: LocalDate, i: Int) { val arah = LokalArah.current
     Judul(x.nama); if (x.pendamping.isNotEmpty()) Redup(x.pendamping.joinToString(", "), Modifier.padding(top = 3.dp), miring = true); if (x.pengganti.isNotEmpty()) Teks("Menggantikan rencana, karena ${kalimat(x.pengganti.removePrefix("@")).lowercase()} nggak ada.", Modifier.padding(top = 6.dp), 15, warna = LokalWarna.current.lampu)
     Celah(20.dp); EmpatAngka(x.kkal, x.protein, x.karbo, x.lemak); if (x.catatan.isNotEmpty()) Redup(x.catatan, Modifier.padding(top = 18.dp))
+    StokMakan(m, t, i, Modifier.padding(top = 18.dp))
     val r = m.program.cariResep(x); if (r != null) Tombol("Lihat resep", Modifier.fillMaxWidth().padding(top = 22.dp), utama = true) { arah.lembar = ""; arah.buka("resep:$r") }
 }
 /** Pengganti yang bahannya ada, untuk hari ini. */
@@ -206,5 +208,20 @@ fun LembarMakan(m: Milik, x: Makan) { val arah = LokalArah.current
 fun LembarTukar(m: Milik, i: Int, tutup: () -> Unit) { val a = m.hitung.adaptif; val c = m.catatan; val t = maxOf(hariIni(), m.hitung.mulai); val v = LocalView.current; val pilihan = remember { a.pilihan(t, i) }
     KepalaBagian("Tukar dengan"); if (pilihan.isEmpty()) Redup("Belum ada pilihan lain yang bahannya lengkap.", Modifier.padding(vertical = 16.dp))
     pilihan.forEachIndexed { k, (nomor, x) -> if (k > 0) Garis(); Row(Modifier.fillMaxWidth().ketuk { v.getar(true); c.aturTukar(t, i, nomor); tutup() }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Hidangan(x.nama, 48.dp); Teks(x.nama, Modifier.weight(1f), tebal = true); Redup("${x.kkal}") } }
+    val stok = remember { a.pilihanStok(t, i) }
+    if (stok.isNotEmpty()) { KepalaBagian("Dari stok rumah", modifier = Modifier.padding(top = 26.dp)); Redup("Pilih kalau barangnya ada di rumah. Menunya langsung ikut.", Modifier.padding(top = 4.dp, bottom = 4.dp), 14)
+        stok.forEachIndexed { k, (nomor, x, perlu) -> if (k > 0) Garis(); Row(Modifier.fillMaxWidth().ketuk { v.getar(true); perlu.forEach { a.aturStok(it, true) }; c.aturTukar(t, i, nomor); tutup() }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Hidangan(x.nama, 48.dp); Column(Modifier.weight(1f)) { Teks(x.nama, tebal = true); if (perlu.isNotEmpty()) Redup("Pakai " + perlu.joinToString(" dan ") { kalimat(it).lowercase() }, ukuran = 14) }; Redup("${x.kkal}") } } }
     if (c.tukar(t, i) != null) { Garis(); TombolTeks("Kembali ke rencana") { c.aturTukar(t, i, null); tutup() } }
 }
+/**
+ * Barang stok rumah yang dipakai satu makan. Satu ketukan menandai habis atau ada lagi, lalu menu, resep, dan daftar belanja
+ * ikut menyesuaikan. Menggantikan halaman centang terpisah.
+ */
+@Composable
+fun StokMakan(m: Milik, t: LocalDate, i: Int, modifier: Modifier = Modifier) { val a = m.hitung.adaptif; val w = LokalWarna.current; val v = LocalView.current; val daftar = a.stokMakan(t, i); if (daftar.isEmpty()) return
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(w.b1).padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)) { daftar.forEachIndexed { k, s -> if (k > 0) Garis()
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Teks(kalimat(s.nama), ukuran = 15, tebal = true, warna = if (s.ada) w.tinta else w.lampu); Redup(s.ket, Modifier.padding(top = 2.dp), 14) }
+            Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).ketuk { v.getar(true); a.aturStok(s.nama, !s.ada) }.semantics { contentDescription = if (s.ada) "Tandai ${s.nama} habis" else "Tandai ${s.nama} ada" }, Alignment.Center) {
+                Box(Modifier.clip(RoundedCornerShape(50)).background(if (s.ada) w.kartu else w.isi).border(1.dp, if (s.ada) w.garis else w.isi, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 9.dp)) { Teks(if (s.ada) "Habis" else "Sudah ada", ukuran = 14, tebal = true, warna = if (s.ada) w.tinta else w.diAtasIsi) } } } } } }
