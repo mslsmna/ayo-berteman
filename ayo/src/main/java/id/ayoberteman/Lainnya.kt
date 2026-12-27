@@ -185,13 +185,14 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 Baris("Batas sehari") { Pilihan3(listOf(30, 45, 60, 90, 0).map { it to if (it > 0) "$it mnt" else "Tanpa batas" }, k.batas, k::aturBatas) }
                 Baris("Istirahat setiap") { Pilihan3(listOf(15, 20, 30, 0).map { it to if (it > 0) "$it mnt" else "Mati" }, k.jeda, k::aturJeda) }
                 Baris("Hari ini sudah main ${k.detik / 60} menit" + if (k.batas > 0) " dari ${k.batas + k.bonus}" else "") { if (k.batas > 0) Kecil("Tambah 15 menit hari ini") { k.tambahWaktu() } } }
+            Panel("Hewan yang mendengar") { PanelDengar() }
             Panel("Rekam suara keluarga") { PanelRekam() }
             Panel("Cadangan") { Teks("Kemajuan cuma ada di perangkat ini. Teks cadangannya sama dengan versi web, jadi bisa dipindahkan ke sini atau ke sana.", 18, warna = w.tinta2)
                 OutlinedTextField(cadangan, { cadangan = it; yakinPulih = false }, Modifier.fillMaxWidth(), textStyle = TextStyle(fontFamily = Andika, fontSize = 16.sp, color = w.tinta), label = { Teks("Teks cadangan", 16, warna = w.tinta2) }, minLines = 3, maxLines = 5)
                 Kecil("Salin cadangan") { cadangan = k.cadangan(); (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Cadangan Ayo Berteman", cadangan)); ketCadangan = "Sudah disalin. Tempel di catatan atau kirim ke diri sendiri." }
                 Kecil(if (yakinPulih) "Yakin? Kemajuan sekarang akan diganti" else "Pulihkan dari teks") { if (!yakinPulih) yakinPulih = true else { yakinPulih = false; ketCadangan = if (k.pulihkan(cadangan)) "Kemajuan sudah dipulihkan." else "Teksnya bukan cadangan Ayo Berteman yang utuh. Salin lagi dari awal sampai akhir." } }
                 if (ketCadangan.isNotEmpty()) Teks(ketCadangan, 18) }
-            Panel("Data") { Teks("Aplikasi ini tidak mengirim data ke mana pun. Internet hanya dipakai untuk mencari versi baru. Kemajuan, nama panggilan, dan rekaman cuma tersimpan di perangkat ini.", 18, warna = w.tinta2); Teks("Suara dibuat komputer dengan Supertonic 3 dari Supertone, lisensi OpenRAIL-M. Huruf Andika dari SIL International, lisensi OFL.", 18, warna = w.tinta2)
+            Panel("Data") { Teks("Aplikasi ini tidak mengirim data ke mana pun. Internet hanya dipakai untuk mencari versi baru. Kemajuan, nama panggilan, dan rekaman cuma tersimpan di perangkat ini. Waktu hewan mendengar, mikrofon hanya mengukur keras suara anak. Suaranya tidak direkam dan tidak disimpan.", 18, warna = w.tinta2); Teks("Suara dibuat komputer dengan Supertonic 3 dari Supertone, lisensi OpenRAIL-M. Huruf Andika dari SIL International, lisensi OFL.", 18, warna = w.tinta2)
                 Kecil(if (yakinHapus) "Ketuk sekali lagi untuk mengulang dari hari pertama" else "Ulang kelas ${k.kelasPakai} dari awal") { if (!yakinHapus) yakinHapus = true else { yakinHapus = false; k.ulangKelas() } } }
         } } }
 }
@@ -208,6 +209,15 @@ private fun PanelPembaruan() {
         Pembaruan.Keadaan.PERLU_SETUJU -> { Teks("$baru menunggu persetujuanmu.", 18); Kecil("Setujui", utama = true) { p.setuju?.let { ctx.startActivity(it) } } }
         Pembaruan.Keadaan.GAGAL -> { Teks("Belum berhasil. Periksa internet, lalu coba lagi.", 18); Kecil("Coba lagi") { p.periksa(ctx) } }
     }
+}
+@Composable
+private fun PanelDengar() {
+    val ctx = LocalContext.current; val w = LokalWarna.current; var nyala by remember { mutableStateOf(Dengar.nyala(ctx)) }; var boleh by remember { mutableStateOf(Dengar.boleh(ctx)) }; var ditolak by remember { mutableStateOf(false) }
+    val izin = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { boleh = it; ditolak = !it }
+    Teks("Di Mukbang dan Jaga warung, hewannya langsung menjawab begitu anak bicara, apa pun ucapannya. Mikrofon hanya mengukur keras suaranya, tidak merekam dan tidak menyimpan apa pun. Tombol \"Sudah kubilang\" tetap ada.", 18, warna = w.tinta2)
+    Baris("Hewan mendengar suara anak") { Switch(nyala, { nyala = it; Dengar.aturNyala(ctx, it); if (it && !boleh) izin.launch(Manifest.permission.RECORD_AUDIO) }, colors = SwitchDefaults.colors(checkedTrackColor = Warna.DaunTua)) }
+    if (nyala && !boleh) { Kecil("Izinkan mikrofon") { izin.launch(Manifest.permission.RECORD_AUDIO) }
+        if (ditolak) Teks("Android tidak menampilkan pertanyaan izinnya lagi. Buka Setelan Android, Aplikasi, Ayo Berteman, Izin, lalu nyalakan Mikrofon.", 18, warna = w.tinta2) }
 }
 @Composable
 private fun PanelRekam() {

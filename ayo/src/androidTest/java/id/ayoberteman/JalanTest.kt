@@ -191,4 +191,12 @@ class JalanTest {
             listOf("Kamu kelas berapa?", "Siapa aku?", "Betul! Kamu kenal banyak hewan.", "Bukan. Buka satu petunjuk lagi, yuk.", "Fakta atau bohong?", "Betul, itu fakta!", "Betul, itu bohong!", "Ternyata itu fakta!", "Ternyata itu bohong!", "Tonton baik-baik. Nanti ada tebakannya.", "Tadi dia melompat berapa kali?", "Tadi dia berputar berapa kali?", "Hewan apa yang lewat nomor dua?", "Siapa yang menang balapannya?", "Kenapa dia sedih?", "Tepat! Matamu tajam.", "Belum tepat. Putar videonya sekali lagi, yuk.", "Ayo berhitung. Jawab lima soal sampai garis akhir!", "Tepat!", "Belum pas. Coba hitung lagi pelan-pelan.", "Naik tingkat! Soalnya makin menantang.", "Sampai garis akhir! Kamu hebat berhitung.", "Balapan berdua! Jawab soalmu, hewanmu maju.", "Pemain biru menang! Salaman dulu, yuk.", "Pemain merah menang! Salaman dulu, yuk.", "Kamu dapat kartu hewan baru!", "Ini misimu di sekolah.")).filter { it.isNotEmpty() }.distinct().filter { x -> try { app.assets.openFd("suara/${Suara.kunci(x)}.mp3").close(); false } catch (e: Exception) { true } }
         assertEquals(emptyList<String>(), hilang)
     }
+    /** Rumah hewan peliharaan: dikasih makan sampai kenyang, lalu kamarnya dihias. */
+    @Test fun rumah() {
+        alat.runOnMainSync { repeat(40) { app.kemajuan.tambahBintang() } }
+        tekanKet("Rumah Kucing"); tunggu(By.text("Hias kamar")); SystemClock.sleep(1500); potret("rumah")
+        repeat(3) { cari(By.descStartsWith("Kasih "))?.click(); SystemClock.sleep(3400) }; potret("rumah-makan")
+        tekan("Hias kamar", false); tekanKet("Bola"); tekanKet("Payung pantai"); tekanKet("Kerang"); SystemClock.sleep(900); potret("rumah-hias")
+        tekanKet("Kembali"); tunggu(By.desc("Ganti kelas")); tekan("Semua mainan (23)", false); SystemClock.sleep(900); potret("semua-mainan")
+    }
 }

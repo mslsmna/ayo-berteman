@@ -97,7 +97,7 @@ private fun Jaga(tutup: (Int, Int) -> Unit) {
             Tahap.GANTI -> Rak(dagangan, { true }) { m -> if (diam) { pesananku = m; tahap = Tahap.BILANG; b.main("plop"); balon = emptyList(); s.ucap(m.pesan) } }
             Tahap.BILANG -> Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) { val t = pesananku!!.pesan
                 Row(Modifier.widthIn(max = 820.dp).background(Color.White, RoundedCornerShape(22.dp)).padding(16.dp, 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { TombolSuara("Dengar") { s.ucap(t) }; Column(Modifier.weight(1f, false)) { Teks("Coba bilang:", 18, warna = Color(0xFF46616A)); Teks(t, 30, tebal = true, warna = Warna.Gelap) } }
-                Tombol("Sudah kubilang", { tahap = Tahap.DAPAT; b.main("bintang"); bintang += 4; bilang(u.getValue("wsiap")); lingkup.launch { riang(); delay(2600); tutup(uang, bintang) } }, utama = true, ikon = "mic", ukuran = 26, tinggi = 72.dp) }
+                TombolBilang(t, { tahap = Tahap.DAPAT; b.main("bintang"); bintang += 4; bilang(u.getValue("wsiap")); lingkup.launch { riang(); delay(2600); tutup(uang, bintang) } }, ukuran = 26, tinggi = 72.dp) }
             Tahap.DAPAT -> { val m = pesananku!!; val besar = remember { Animatable(.3f) }; LaunchedEffect(Unit) { delay(500); b.main("hati"); besar.animateTo(1f, spring(dampingRatio = .4f, stiffness = 220f)) }; Lukisan("makan_${m.id}", Modifier.size(if (hp) 200.dp else 250.dp).graphicsLayer { scaleX = besar.value; scaleY = besar.value }, ket = m.nama) }
         } }
     }

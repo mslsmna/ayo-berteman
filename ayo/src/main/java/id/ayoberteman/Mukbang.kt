@@ -228,7 +228,7 @@ private fun Ngobrol(apa: Obrol, hewan: String, modifier: Modifier, hewanBilang: 
                 Obrol.KABAR -> { kartu("wajah_raka_happy", "Senang") { jawab("Aku lagi senang.") }; kartu("wajah_raka_sad", "Capek") { jawab("Aku lagi capek.") } } } }
             1, 3 -> { val t = if (langkah == 3) "Kalau kamu suka makan apa?" else kalimat.orEmpty()
                 Row(Modifier.widthIn(max = 760.dp).background(Color.White, RoundedCornerShape(22.dp)).padding(16.dp, 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { TombolSuara("Dengar") { s.ucap(t) }; Column(Modifier.weight(1f, false)) { Teks("Coba bilang:", 18, warna = Color(0xFF46616A)); Teks(t, 30, tebal = true, warna = Warna.Gelap) } }
-                Tombol("Sudah kubilang", { b.main("bintang"); if (langkah == 3) { langkah = 4; hewanBilang(u.getValue("jawab")); lingkup.launch { delay(3200); selesai() } } else sudah() }, utama = true, ikon = "mic") }
+                TombolBilang(t, { b.main("bintang"); if (langkah == 3) { langkah = 4; hewanBilang(u.getValue("jawab")); lingkup.launch { delay(3200); selesai() } } else sudah() }) }
             4 -> { val x = Isi.makanan(sukanya); Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { Lukisan("makan_$sukanya", Modifier.size(if (hp) 96.dp else 140.dp)); Teks(x.nama, 34, tebal = true, warna = Color.White) } }
             else -> Spacer(Modifier.height(if (hp) 110.dp else 150.dp))
         }

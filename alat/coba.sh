@@ -5,6 +5,8 @@ adb shell settings put global hide_error_dialogs 1
 adb shell settings put system font_scale "${HURUF:-1.0}"   # huruf HP yang diperbesar
 adb install -r "$M/build/outputs/apk/debug/$M-debug.apk"
 adb install -r "$M/build/outputs/apk/androidTest/debug/$M-debug-androidTest.apk"
+# Ayo Berteman memakai mikrofon untuk hewan yang mendengar. Diizinkan dulu supaya pertanyaan izinnya tidak menghalangi uji.
+adb shell pm grant "$P" android.permission.RECORD_AUDIO 2>/dev/null || true
 adb logcat -c
 timeout 2100 adb shell am instrument -w "$P.test/androidx.test.runner.AndroidJUnitRunner" | tee potret/hasil.txt
 adb pull /sdcard/Android/data/$P/files/potret potret/ || true

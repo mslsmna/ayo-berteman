@@ -60,6 +60,7 @@ sealed interface Layar {
     data object Peta : Layar
     data object Kelas : Layar
     data object OrangTua : Layar
+    data object Rumah : Layar
 }
 enum class Pagar { ISTIRAHAT, SELESAI }
 
@@ -96,7 +97,7 @@ fun Utama() {
     val b = LokalBunyi.current; LaunchedEffect(s.bicara) { b.mengecil(s.bicara) }; LaunchedEffect(layar, k.musik) { if (layar !is Layar.Latihan) b.musik(if (layar is Layar.OrangTua || layar is Layar.Kelas) null else "musik_pulau", .3f) }
     Box(Modifier.fillMaxSize().background(LokalWarna.current.halaman)) {
         when (val l = layar) {
-            Layar.Beranda -> LayarBeranda(jejak, ::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Peta) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) })
+            Layar.Beranda -> LayarBeranda(jejak, ::mulaiHari, ::mulaiBebas, { ke(Layar.Pustaka) }, { ke(Layar.Album) }, { ke(Layar.Pantai) }, { ke(Layar.Peta) }, { ke(Layar.Kelas) }, { ke(Layar.OrangTua) }) { ke(Layar.Rumah) }
             Layar.Peta -> LayarPeta({ ke(Layar.Beranda) }, ::mulaiHari)
             Layar.Kelas -> LayarKelas { ke(Layar.Beranda) }
             is Layar.Latihan -> LayarLatihan(l, pagar != null, { judul, babak -> mulaiBebas(judul, babak) }) { ke(l.asal) }
@@ -104,6 +105,7 @@ fun Utama() {
             Layar.Album -> LayarAlbum { ke(Layar.Beranda) }
             Layar.Pustaka -> LayarPustaka({ ke(Layar.Beranda) }) { c -> mulaiBebas(c.judul, listOf(Rencana.ceritaUtuh(c.id)), Layar.Pustaka) }
             Layar.OrangTua -> LayarOrangTua { ke(Layar.Beranda) }
+            Layar.Rumah -> LayarRumah { ke(Layar.Beranda) }
         }
         when (pagar) {
             Pagar.ISTIRAHAT -> LayarIstirahat(sisa) { k.sejakIstirahat = 0; k.simpanWaktu(); s.diam(); pagar = null }

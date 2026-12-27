@@ -121,6 +121,9 @@ class Kemajuan(ctx: Context) {
         else -> selesai[i - 1] != tanggal
     }
     fun tambahBintang() { bintang++; simpan() }
+    fun tambahBintang(n: Int) { bintang += n; simpan() }
+    /** Dipakai untuk membeli hiasan rumah hewan. False kalau bintangnya belum cukup. */
+    fun pakaiBintang(n: Int): Boolean { if (bintang < n) return false; bintang -= n; simpan(); return true }
     fun tandaiSelesai(i: Int): Boolean { if (selesai.containsKey(i)) return false; selesai[i] = hariIni(); simpan(); return true }
     /* ---- pantai ---- */
     val milik: List<Barang> get() = (Isi.benda.take(2).map { it.id } + koleksi).distinct().map { Barang(it) }
