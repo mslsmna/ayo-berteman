@@ -1,4 +1,5 @@
 P=id.temandiet; mkdir -p hasil; A=diet/build/outputs/apk
+adb shell settings put global hide_error_dialogs 1; sleep 25
 versi() { adb shell dumpsys package $P | grep -m1 -o 'versionCode=[0-9]*'; }
 data() { adb shell run-as $P sh -c "'ls -la shared_prefs files; for f in shared_prefs/*.xml; do echo == \$f; wc -c < \$f; done'" ; }
 adb install lama/$A/debug/diet-debug.apk && adb install lama/$A/androidTest/debug/diet-debug-androidTest.apk
