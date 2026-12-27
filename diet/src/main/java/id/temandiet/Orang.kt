@@ -136,7 +136,7 @@ fun Peraga(g: Peragaan, waktu: LongState, modifier: Modifier = Modifier, tempo: 
         val s = waktu.longValue / 1e9f; val p = g.pada(s, tempo).first; val k = g.bingkai
         val lantai = size.height * (if (latar) .9f else .94f); val skala = minOf(size.width * .86f / k.width, (lantai - size.height * .06f) / k.height, size.height / (if (latar) 92f else 78f))
         // Panggung polos: bidang tenang dan satu garis lantai, supaya perhatian tetap di gerakannya.
-        if (latar) { drawRect(w.b1); drawLine(w.b3, Offset(size.width * .08f, lantai), Offset(size.width * .92f, lantai), 2.dp.toPx(), StrokeCap.Round) }
+        if (latar) { drawRect(w.b1); drawLine(w.b3, Offset(size.width * .08f, lantai), Offset(size.width * .92f, lantai), 2f * density, StrokeCap.Round) }
         withTransform({ translate(size.width / 2 - k.center.x * skala, lantai - 125f * skala); scale(skala, skala, Offset.Zero) }) { adegan(g, p, w, if (g.tempo[0] < .5f) (s / (g.tempo.sum())) else 0f) }
     }
 }
