@@ -70,6 +70,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -284,11 +285,17 @@ fun KoleksiHewan() { val k = LokalKemajuan.current; val s = LokalSuara.current; 
     // Kepala album: berapa hewan sudah ketemu, dengan batang kemajuan supaya terasa seperti koleksi.
     Column(Modifier.fillMaxWidth().background(Color(0xFFFFF1CC), RoundedCornerShape(24.dp)).padding(20.dp, 16.dp), Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Teks("Kartu hewan", 28, tebal = true, warna = Warna.Gelap); Teks("${punya.size} dari ${Isi.hewan.size}", 20, tebal = true, warna = Warna.Gelap) }
-        Box(Modifier.fillMaxWidth().height(14.dp).background(Color.White, RoundedCornerShape(7.dp))) { if (punya.isNotEmpty()) Box(Modifier.fillMaxWidth(punya.size / Isi.hewan.size.toFloat()).fillMaxHeight().background(Warna.Kuning, RoundedCornerShape(7.dp))) }
+        Box(Modifier.fillMaxWidth().height(14.dp).background(Color(0xFFEBD49A), RoundedCornerShape(7.dp))) { if (punya.isNotEmpty()) Box(Modifier.fillMaxWidth(punya.size / Isi.hewan.size.toFloat()).fillMaxHeight().background(Warna.Kuning, RoundedCornerShape(7.dp))) }
     }
-    Isi.hewan.sortedBy { it.id !in punya }.chunked(kolom).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { b.forEach { h -> val ada = h.id in punya
-        Timbul({ s.nada(Suara.KETUK); buka = h; s.ucap(h.fakta) }, Modifier.weight(1f), if (ada) latar(h.tempat) else w.tipis, if (ada) Color.Black.copy(alpha = .22f) else w.tepi, 18.dp, aktif = ada, ket = if (ada) h.nama else "Belum didapat") { Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) { GambarHewan(h.id, Modifier.fillMaxWidth().aspectRatio(1f), if (ada) null else ColorFilter.tint(w.garis)); Teks(if (ada) h.nama.substringBefore(" sumatra") else "?", 17, tebal = true, warna = if (ada) Warna.Gelap else w.tinta2, rata = TextAlign.Center) } } }
-        repeat(kolom - b.size) { Spacer(Modifier.weight(1f)) } } }
+    // Kartu dikelompokkan menurut tempat tinggalnya, tiap kelompok punya warnanya sendiri, seperti halaman buku stiker.
+    val kelompok = listOf("Laut dan pantai" to setOf("laut", "sungai", "es"), "Hutan dan gua" to setOf("hutan", "gua"), "Sawah, taman, dan rumah" to setOf("darat", "sawah", "taman", "rumah", "kandang"))
+    kelompok.forEach { (judul, tempat) -> val daftar = Isi.hewan.filter { it.tempat in tempat || (judul.startsWith("Sawah") && kelompok.none { k -> it.tempat in k.second }) }; if (daftar.isEmpty()) return@forEach
+        val warnaK = latar(daftar.first().tempat); val pucat = warnaK.copy(alpha = .28f).compositeOver(w.halaman)
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Box(Modifier.size(16.dp).background(warnaK, CircleShape)); Teks(judul, 22, Modifier.weight(1f), tebal = true); Teks("${daftar.count { it.id in punya }} dari ${daftar.size}", 18, warna = w.tinta2) }
+        daftar.sortedBy { it.id !in punya }.chunked(kolom).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { b.forEach { h -> val ada = h.id in punya
+            Timbul({ s.nada(Suara.KETUK); buka = h; s.ucap(h.fakta) }, Modifier.weight(1f), if (ada) warnaK else pucat, if (ada) Color.Black.copy(alpha = .22f) else warnaK.copy(alpha = .5f).compositeOver(w.halaman), 18.dp, aktif = ada, ket = if (ada) h.nama else "Belum didapat") { Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) { GambarHewan(h.id, Modifier.fillMaxWidth().aspectRatio(1f), if (ada) null else ColorFilter.tint(warnaK.copy(alpha = .6f).compositeOver(pucat))); Teks(if (ada) h.nama.substringBefore(" sumatra") else "?", 17, tebal = true, warna = if (ada) Warna.Gelap else w.tinta2, rata = TextAlign.Center) } } }
+            repeat(kolom - b.size) { Spacer(Modifier.weight(1f)) } } }
+    }
     buka?.let { h -> Dialog({ s.diam(); buka = null }) { KartuHewan(h) { s.diam(); buka = null } } } }
 @Composable
 fun KartuHewan(h: Hewan, tombol: String = "Tutup", tekan: () -> Unit) { val s = LokalSuara.current

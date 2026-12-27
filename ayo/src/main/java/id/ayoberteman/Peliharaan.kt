@@ -117,7 +117,7 @@ fun TombolRumah(modifier: Modifier, buka: () -> Unit) {
 }
 
 /** Letak tiap tempat hiasan di kamar: tengah bawahnya, dalam pecahan lebar dan tinggi kamar. */
-private val LETAK = listOf(.13f to .40f, .87f to .40f, .11f to .585f, .89f to .585f, .15f to .97f, .85f to .97f)
+private val LETAK = listOf(.13f to .31f, .87f to .31f, .11f to .585f, .89f to .585f, .15f to .97f, .85f to .97f)
 
 @Composable
 fun LayarRumah(kembali: () -> Unit) {
@@ -181,7 +181,7 @@ private fun Kamar(h: Hewan, lapar: Boolean, makanan: String?, hias: Map<Int, Str
             drawOval(Color(0xFFCF5A4A), Offset(size.width * .25f, size.height * .83f), Size(size.width * .5f, size.height * .14f))
             drawOval(Color(0xFFE88B6E), Offset(size.width * .3f, size.height * .855f), Size(size.width * .4f, size.height * .09f))
         }
-        val d = min(lebar, tinggi) * .21f
+        val d = min(lebar, tinggi) * .19f
         LETAK.forEachIndexed { i, (fx, fy) -> val id = hias[i]
             Box(Modifier.offset(lebar * fx - d / 2, tinggi * fy - d).size(d).zIndex(1f)
                 .then(if (id != null) Modifier.semantics { contentDescription = "Ambil ${Isi.benda.first { it.id == id }.nama}" }.clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { ambil(id) } else Modifier), Alignment.BottomCenter) {
@@ -195,7 +195,7 @@ private fun Kamar(h: Hewan, lapar: Boolean, makanan: String?, hias: Map<Int, Str
             .semantics { contentDescription = h.nama }.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = tekanHewan)) {
             Lukisan("hewan_${h.id}", Modifier.fillMaxSize())
         }
-        if (lapar && makanan != null && terbangkan == null) Box(Modifier.align(Alignment.BottomCenter).offset(x = p * .55f, y = tinggi * -.06f - p * .9f).size(p * .34f).zIndex(3f).background(Color.White, CircleShape).border(4.dp, Color(0xFFFFDCA8), CircleShape), Alignment.Center) {
+        if (lapar && makanan != null && terbangkan == null) Box(Modifier.align(Alignment.BottomCenter).offset(x = p * .55f, y = tinggi * -.06f - p * .9f).size(p * .34f).zIndex(3f).background(Warna.Sumur, CircleShape).border(4.dp, Color(0xFFFFDCA8), CircleShape), Alignment.Center) {
             Lukisan("makan_$makanan", Modifier.fillMaxSize(.7f))
         }
         if (terbangkan != null) Lukisan("makan_$terbangkan", Modifier.align(Alignment.BottomCenter).zIndex(4f).offset(x = p * (.6f * (1f - terbang)), y = tinggi * (-.06f - .1f * (1f - terbang)) - p * .55f).size(p * .32f).graphicsLayer { val k = 1 - terbang * .7f; scaleX = k; scaleY = k; alpha = 1 - terbang * terbang })
@@ -236,7 +236,7 @@ private fun Ubin(gambar: String, nama: String, harga: Int?, modifier: Modifier, 
     val w = LokalWarna.current
     Timbul(tekan, modifier.height(128.dp), if (terpilih) w.daunTipis else w.tipis, if (terpilih) w.daun else w.tepi, 20.dp, ket = ket) {
         Column(Modifier.fillMaxSize().padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-            Lukisan(gambar, Modifier.weight(1f).fillMaxWidth())
+            SumurGambar(gambar, Modifier.weight(1f).fillMaxWidth())
             if (harga != null) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ikon("star", 20.dp, null); Teks("$harga", 17, tebal = true) }
             else Teks(nama, 16, tebal = true, warna = if (terpilih) w.daun else w.tinta, rata = TextAlign.Center)
         }

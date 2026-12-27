@@ -68,7 +68,7 @@ fun LayarPeta(kembali: () -> Unit, mulaiHari: (Int) -> Unit) { val k = LokalKema
 /** Kartu bergambar untuk memilih permainan. */
 @Composable
 fun KartuMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = Timbul(tekan, modifier, Color.White, LokalWarna.current.tepi, 24.dp) {
-    Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) { Lukisan("main_$id", Modifier.weight(1f).fillMaxWidth().padding(6.dp)); Box(Modifier.height(58.dp), Alignment.Center) { Teks(nama, if (nama.length > 14) 18 else 20, tebal = true, rata = TextAlign.Center) } }
+    Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) { SumurGambar("main_$id", Modifier.weight(1f).fillMaxWidth()); Box(Modifier.height(58.dp), Alignment.Center) { Teks(nama, if (nama.length > 14) 18 else 20, tebal = true, rata = TextAlign.Center) } }
 }
 /** Delapan pulau berkelok, dihubungkan rute perahu. */
 @Composable

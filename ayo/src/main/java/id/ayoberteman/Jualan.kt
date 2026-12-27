@@ -109,7 +109,7 @@ val Makanan.pesan get() = "Permisi, beli $kecil satu, ya."
 @Composable
 private fun Rak(isi: List<Makanan>, ada: (Makanan) -> Boolean, ambil: (Makanan) -> Unit) { val hp = LokalUkuran.current == Ukuran.HP
     Column(Modifier.widthIn(max = if (LokalUkuran.current == Ukuran.LEBAR) 960.dp else 540.dp), Arrangement.spacedBy(8.dp)) { isi.chunked(if (LokalUkuran.current == Ukuran.LEBAR) 6 else 3).forEach { baris -> Row(horizontalArrangement = Arrangement.spacedBy(if (hp) 8.dp else 14.dp)) { baris.forEach { m -> val masih = ada(m)
-        Timbul({ ambil(m) }, Modifier.weight(1f).height(if (hp) 118.dp else 168.dp), if (masih) Color.White else Color(0xFFE8D3B4), Color(0xFF8A5A2B), 20.dp, aktif = masih, ket = "Ambil ${m.nama}") { Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.weight(1f)) { if (masih) Lukisan("makan_${m.id}", Modifier.fillMaxHeight()) }; Teks(m.nama, if (hp) 16 else 17, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center); Teks("${HARGA[m.id]} ribu", 16, warna = Color(0xFF46616A)) } } } } } } }
+        Timbul({ ambil(m) }, Modifier.weight(1f).height(if (hp) 118.dp else 168.dp), if (masih) Warna.Sumur else Color(0xFFE8D3B4), Color(0xFF8A5A2B), 20.dp, aktif = masih, ket = "Ambil ${m.nama}") { Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.weight(1f)) { if (masih) Lukisan("makan_${m.id}", Modifier.fillMaxHeight()) }; Teks(m.nama, if (hp) 16 else 17, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center); Teks("${HARGA[m.id]} ribu", 16, warna = Color(0xFF46616A)) } } } } } } }
 
 /** Nampan dengan tiga tempat. Yang keliru diketuk lagi supaya kembali ke rak. */
 @Composable

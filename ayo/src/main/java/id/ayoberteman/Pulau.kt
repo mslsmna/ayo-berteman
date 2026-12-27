@@ -257,11 +257,14 @@ private val PANEL = 264.dp
 @Composable
 private fun BoxScope.PanelMain(mulai: () -> Unit, main: (String) -> Unit, semua: () -> Unit, rumah: () -> Unit) { val w = LokalWarna.current
     Column(Modifier.align(Alignment.CenterStart).width(PANEL).fillMaxHeight().shadow(18.dp, RectangleShape).background(w.halaman).windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.height(84.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("logo", Modifier.width(48.dp)); Teks("Ayo Berteman", 24, tebal = true, warna = w.tinta) }
-        KartuHari(Modifier.fillMaxWidth().height(128.dp), mulai, tegak = true)
+        Row(Modifier.height(68.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("logo", Modifier.width(48.dp)); Teks("Ayo Berteman", 24, tebal = true, warna = w.tinta) }
+        KartuHari(Modifier.fillMaxWidth().height(112.dp), mulai, tegak = true)
         val ubin: List<@Composable (Modifier) -> Unit> = listOf<@Composable (Modifier) -> Unit>({ UbinRumah(it, rumah) }) + FAVORIT.map { (id, nama) -> @Composable { m: Modifier -> UbinMain(id, nama, m) { main(id) } } } + listOf<@Composable (Modifier) -> Unit>({ UbinSemua(it, semua) })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-            ubin.chunked(2).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { b.forEach { it(Modifier.weight(1f).height(116.dp)) } } }
+        // Tinggi ubin menyesuaikan layar, supaya keempat baris muat tanpa terpotong.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) { val baris = (ubin.size + 1) / 2; val t = ((maxHeight - 10.dp * (baris - 1)) / baris).coerceIn(76.dp, 128.dp)
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+                ubin.chunked(2).forEach { b -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { b.forEach { it(Modifier.weight(1f).height(t)) } } }
+            }
         }
     } }
 /** Kartu besar latihan hari ini, dengan wajah teman minggu ini dan lima titik hari. */
@@ -331,7 +334,7 @@ object Cuaca { const val GERIMIS = 2; const val PELANGI = 3; var jam by mutableS
 private fun Cahaya(waktu: FloatState) { val k = LokalKemajuan.current; val jam = Cuaca.jam(); val cuaca = Cuaca.jenis(k.tanggal)
     Canvas(Modifier.fillMaxSize()) {
         when (jam) { in 6..16 -> {}; 17 -> drawRect(Color(0xFFFFD8A8), blendMode = androidx.compose.ui.graphics.BlendMode.Multiply); 18 -> drawRect(Color(0xFFE7A4A0), blendMode = androidx.compose.ui.graphics.BlendMode.Multiply)
-            else -> { drawRect(Color(0xFF5F74B8), blendMode = androidx.compose.ui.graphics.BlendMode.Multiply); for (i in 0 until 34) { val x = (i * 97 % 100) / 100f * size.width; val y = (i * 53 % 37) / 100f * size.height; drawCircle(Color(0xFFFFF3C4), size.height * (.0022f + i % 3 * .001f), Offset(x, y), alpha = .55f + .45f * sin(waktu.floatValue * 1.4f + i)) } } }
+            else -> { drawRect(Color(0xFFA3B3DE), blendMode = androidx.compose.ui.graphics.BlendMode.Multiply); for (i in 0 until 34) { val x = (i * 97 % 100) / 100f * size.width; val y = (i * 53 % 37) / 100f * size.height; drawCircle(Color(0xFFFFF3C4), size.height * (.0022f + i % 3 * .001f), Offset(x, y), alpha = .55f + .45f * sin(waktu.floatValue * 1.4f + i)) } } }
         if (cuaca == Cuaca.GERIMIS) for (i in 0 until 70) { val laju = .55f + i % 5 * .06f; val y = ((i * 37 % 100) / 100f + waktu.floatValue * laju).mod(1.1f) * size.height; val x = ((i * 61 % 100) / 100f * size.width - y * .12f).mod(size.width); drawLine(Color.White, Offset(x, y), Offset(x - size.height * .005f, y + size.height * .036f), size.height * .0026f, alpha = .5f) }
     } }
 /** Pelangi ada di belakang bukit, jadi digambar bersama langitnya. */
@@ -363,7 +366,7 @@ private val FAVORIT = listOf("mukbang" to "Mukbang", "lari" to "Lari", "jualan" 
 private fun UbinMain(id: String, nama: String, modifier: Modifier, tekan: () -> Unit) = UbinGambar("main_$id", nama, modifier, "Main ${NAMA_MAIN[id] ?: nama}", Color.White, LokalWarna.current.tepi, tekan)
 @Composable
 private fun UbinGambar(gambar: String, nama: String, modifier: Modifier, ket: String, warna: Color, tepi: Color, tekan: () -> Unit) = Timbul(tekan, modifier, warna, tepi, 24.dp, ket = ket) {
-    Column(Modifier.fillMaxSize().padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) { Lukisan(gambar, Modifier.weight(1f).fillMaxWidth().padding(4.dp)); Teks(nama, 18, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center) } }
+    Column(Modifier.fillMaxSize().padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) { SumurGambar(gambar, Modifier.weight(1f).fillMaxWidth()); Teks(nama, 16, tebal = true, warna = Warna.Gelap, rata = TextAlign.Center) } }
 /** Semua permainan sebagai gambar besar, dikelompokkan menurut tempatnya di pulau. */
 @Composable
 private fun SemuaMain(tutup: () -> Unit, pilih: (String) -> Unit) = Dialog(tutup, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { val hp = LokalUkuran.current == Ukuran.HP; val kolom = if (hp) 2 else 4; val w = LokalWarna.current

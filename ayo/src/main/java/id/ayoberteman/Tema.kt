@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,7 +72,7 @@ class Warna(gelap: Boolean) {
     val meja = if (gelap) Color(0xFF4A3420) else Color(0xFFD2A26A)
     companion object {
         val Merah = Color(0xFFD53A2F); val MerahTepi = Color(0xFFA92E25); val Kuning = Color(0xFFFFC93C); val KuningTepi = Color(0xFFD59A10)
-        val Gelap = Color(0xFF17323B); val Kayu = Color(0xFF9C6B43); val DaunTua = Color(0xFF23733D)
+        val Gelap = Color(0xFF17323B); val Sumur = Color(0xFFDDEDF2); val Terpilih = Color(0xFFFFE08F); val Kayu = Color(0xFF9C6B43); val DaunTua = Color(0xFF23733D)
     }
 }
 enum class Ukuran { HP, TEGAK, LEBAR }
@@ -100,6 +101,9 @@ object Gambar {
     fun muat(ctx: Context, nama: String): ImageBitmap = simpan.get(nama) ?: ctx.assets.open("gambar/$nama.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap().also { simpan.put(nama, it) }
     fun anak(id: String, suasana: String = "happy") = "anak_$id" + if (suasana.isEmpty()) "" else "_$suasana"
 }
+/** Gambar di atas piring biru muda, supaya gambar yang putih (bebek, kertas, balon kata) tetap kelihatan di kartu terang. */
+@Composable
+fun SumurGambar(nama: String, modifier: Modifier = Modifier, saring: ColorFilter? = null) = Box(modifier.background(Warna.Sumur, RoundedCornerShape(16.dp)).padding(6.dp)) { Lukisan(nama, Modifier.fillMaxSize(), saring = saring) }
 @Composable
 fun Lukisan(nama: String, modifier: Modifier = Modifier, skala: ContentScale = ContentScale.Fit, letak: Alignment = Alignment.Center, saring: ColorFilter? = null, ket: String? = null) {
     val ctx = LocalContext.current
