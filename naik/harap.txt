@@ -1,0 +1,8 @@
+kelas=2
+nama=Uji
+bintang=7
+tabungan=25
+selesai=[0, 1, 2]
+koleksi=[h_kucing, h_labalaba, h_uburubur]
+hewanPilih=bebek
+lintasan=1

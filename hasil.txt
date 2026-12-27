@@ -1,0 +1,20 @@
+Terpasang: versionCode=10
+
+id.ayoberteman.NaikAyoTest:.
+
+Time: 20.187
+
+OK (1 test)
+
+
+Performing Streamed Install
+Success
+Sesudah menimpa: versionCode=11
+
+id.ayoberteman.NaikAyoTest:.
+
+Time: 10.943
+
+OK (1 test)
+
+
