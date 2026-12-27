@@ -175,6 +175,7 @@ fun LayarOrangTua(kembali: () -> Unit) {
             Panel("Cara pakai yang paling membantu") { Teks("Main hariannya sekitar 7 menit: permainan dulu, satu cerita pendek, lalu permainan lagi. Sesudah itu dia bebas main sampai batas waktu yang kamu atur di bawah. Waktu hewannya bertanya, biarkan dia menjawab dengan caranya sendiri, menunjuk gambar juga sudah cukup. Kalau dia mengucapkan kalimatnya, jawab seperti obrolan biasa, nggak perlu dipuji berlebihan.", 18); Teks("Aplikasi ini cuma alat bantu. Kalau dia sudah lama susah ngobrol, termasuk dengan keluarga, tanyakan ke dokter anak atau psikolog anak.", 18, warna = w.tinta2) }
         }
         val kanan: @Composable ColumnScope.() -> Unit = {
+            Panel("Pembaruan aplikasi") { PanelPembaruan() }
             Panel("Kelas") { Teks("Cerita, soal berhitung, dan kemajuannya terpisah tiap kelas. Kalau terlalu gampang atau terlalu susah, ganti saja.", 18, warna = w.tinta2); Pilihan3(listOf(1 to "Kelas 1", 2 to "Kelas 2", 3 to "Kelas 3"), k.kelasPakai, k::pilihKelas) }
             Panel("Pengaturan") {
                 OutlinedTextField(k.nama, { k.aturNama(it) }, Modifier.fillMaxWidth(), textStyle = TextStyle(fontFamily = Andika, fontSize = 20.sp, color = w.tinta), label = { Teks("Nama panggilan anak (boleh dikosongkan)", 16, warna = w.tinta2) }, singleLine = true)
@@ -190,7 +191,6 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 Baris("Hari ini sudah main ${k.detik / 60} menit" + if (k.batas > 0) " dari ${k.batas + k.bonus}" else "") { if (k.batas > 0) Kecil("Tambah 15 menit hari ini") { k.tambahWaktu() } } }
             Panel("Hewan yang mendengar") { PanelDengar() }
             Panel("Rekam suara keluarga") { PanelRekam() }
-            Panel("Pembaruan aplikasi") { PanelPembaruan() }
             Panel("Cadangan") { Teks("Kemajuan cuma ada di perangkat ini. Teks cadangannya sama dengan versi web, jadi bisa dipindahkan ke sini atau ke sana.", 18, warna = w.tinta2)
                 OutlinedTextField(cadangan, { cadangan = it; yakinPulih = false }, Modifier.fillMaxWidth(), textStyle = TextStyle(fontFamily = Andika, fontSize = 16.sp, color = w.tinta), label = { Teks("Teks cadangan", 16, warna = w.tinta2) }, minLines = 3, maxLines = 5)
                 Kecil("Salin cadangan") { cadangan = k.cadangan(); (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Cadangan Ayo Berteman", cadangan)); ketCadangan = "Sudah disalin. Tempel di catatan atau kirim ke diri sendiri." }
