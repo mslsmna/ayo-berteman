@@ -189,15 +189,15 @@ private fun Kamar(h: Hewan, lapar: Boolean, makanan: String?, hias: Map<Int, Str
             }
         }
         val p = min(lebar * .44f, tinggi * .5f)
-        Box(Modifier.align(Alignment.BottomCenter).offset(y = -tinggi * .06f).size(p).zIndex(2f)
+        Box(Modifier.align(Alignment.BottomCenter).offset(y = tinggi * -.06f).size(p).zIndex(2f)
             .graphicsLayer { transformOrigin = TransformOrigin(.5f, 1f); scaleX = 1 + gigit * .08f; scaleY = 1 - gigit * .1f + lompat * .05f; translationY = -lompat * size.height * .25f }
             .semantics { contentDescription = h.nama }.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = tekanHewan)) {
             Lukisan("hewan_${h.id}", Modifier.fillMaxSize())
         }
-        if (lapar && makanan != null && terbangkan == null) Box(Modifier.align(Alignment.BottomCenter).offset(x = p * .55f, y = -tinggi * .06f - p * .9f).size(p * .34f).zIndex(3f).background(Color.White, CircleShape).border(4.dp, Color(0xFFFFDCA8), CircleShape), Alignment.Center) {
+        if (lapar && makanan != null && terbangkan == null) Box(Modifier.align(Alignment.BottomCenter).offset(x = p * .55f, y = tinggi * -.06f - p * .9f).size(p * .34f).zIndex(3f).background(Color.White, CircleShape).border(4.dp, Color(0xFFFFDCA8), CircleShape), Alignment.Center) {
             Lukisan("makan_$makanan", Modifier.fillMaxSize(.7f))
         }
-        if (terbangkan != null) Lukisan("makan_$terbangkan", Modifier.align(Alignment.BottomCenter).zIndex(4f).offset(x = p * .6f * (1 - terbang), y = -tinggi * .06f - p * .55f - (1 - terbang) * tinggi * .1f).size(p * .32f).graphicsLayer { val k = 1 - terbang * .7f; scaleX = k; scaleY = k; alpha = 1 - terbang * terbang })
+        if (terbangkan != null) Lukisan("makan_$terbangkan", Modifier.align(Alignment.BottomCenter).zIndex(4f).offset(x = p * (.6f * (1f - terbang)), y = tinggi * (-.06f - .1f * (1f - terbang)) - p * .55f).size(p * .32f).graphicsLayer { val k = 1 - terbang * .7f; scaleX = k; scaleY = k; alpha = 1 - terbang * terbang })
         if (pesta) Kertas(Modifier.fillMaxSize().zIndex(5f))
     }
 
