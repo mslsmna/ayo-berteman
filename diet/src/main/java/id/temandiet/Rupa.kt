@@ -50,6 +50,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -100,7 +103,9 @@ class Warna(val gelap: Boolean) {
     val b1 = p(0xFFEEEBE4, 0xFF242723); val b2 = p(0xFFE2DED4, 0xFF2E322D); val b3 = p(0xFFD0CABC, 0xFF3C413B); val b4 = p(0xFFA29C8D, 0xFF5E645C); val b5 = p(0xFF6E695E, 0xFF878D84)
     val tinta = p(0xFF1C1B18, 0xFFECEBE6); val redup = p(0xFF67635A, 0xFFA4A49B); val garis = p(0x161C1B18, 0x1CECEBE6)
     val isi = p(0xFF2D6A4D, 0xFF8CCBA6); val diAtasIsi = p(0xFFFFFFFF, 0xFF0D2618); val isiLembut = p(0xFFE3EEE7, 0xFF1F3227)
-    val lampu = p(0xFFC0502C, 0xFFF08B66); val kuning = p(0xFFAD7A12, 0xFFE4BA5C)
+    val lampu = p(0xFFC0502C, 0xFFF08B66); val kuning = p(0xFFAD7A12, 0xFFE4BA5C); val lampuLembut = p(0xFFF6E1D7, 0xFF3A2620)
+    /** Alas gambar hidangan: pasir untuk lauk, hijau muda untuk minuman, oat, dan nasi. */
+    val pasir = p(0xFFF0E5D2, 0xFF2C2A24); val sejuk = p(0xFFE1ECE4, 0xFF20302A)
     /** Manekin peraga: badan, sisi jauh, dan otot yang dilatih. */
     val badan = p(0xFF3A3D38, 0xFFD9D8D2); val jauh = p(0xFF9D9A91, 0xFF6F726B); val otot = p(0xFFD3962A, 0xFFE4BA5C); val besi = p(0xFF2D6A4D, 0xFF8CCBA6)
 }
@@ -126,7 +131,7 @@ fun TeksTetap(t: String, ukuran: Int, tebal: Boolean, warna: Color, miring: Bool
 /* ---- tulisan ---- */
 private val Tengah = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 fun gaya(ukuran: Int, tebal: FontWeight = FontWeight.Normal, warna: Color, miring: Boolean = false, baris: Float = 1.4f) =
-    TextStyle(warna, ukuran.sp, tebal, if (miring) FontStyle.Italic else FontStyle.Normal, fontFamily = Instrumen, fontFeatureSettings = "tnum", lineHeight = (ukuran * baris).sp, lineHeightStyle = Tengah, letterSpacing = if (ukuran >= 19) (-.012).em else 0.em)
+    TextStyle(warna, ukuran.sp, tebal, FontStyle.Normal, fontFamily = Instrumen, fontFeatureSettings = "tnum", lineHeight = (ukuran * baris).sp, lineHeightStyle = Tengah, letterSpacing = if (ukuran >= 19) (-.012).em else 0.em)
 @Composable
 fun Teks(t: String, modifier: Modifier = Modifier, ukuran: Int = 16, tebal: Boolean = false, warna: Color = LokalWarna.current.tinta, miring: Boolean = false, rata: TextAlign = TextAlign.Start, coret: Boolean = false, baris: Int = Int.MAX_VALUE) =
     Text(t, modifier, style = gaya(ukuran, if (tebal) FontWeight.SemiBold else FontWeight.Normal, warna, miring), textAlign = rata, textDecoration = if (coret) TextDecoration.LineThrough else null, maxLines = baris, overflow = TextOverflow.Ellipsis)
@@ -249,3 +254,27 @@ fun IsianSimpan(label: String, nilai: String, jenis: KeyboardType, modifier: Mod
 fun Cap(ikon: ImageVector, ukuran: Dp = 46.dp, latar: Color = LokalWarna.current.b1, redup: Boolean = false, modifier: Modifier = Modifier) = Box(modifier.size(ukuran).background(latar, CircleShape), Alignment.Center) { Icon(ikon, null, Modifier.size(ukuran * .56f), tint = LokalWarna.current.tinta.copy(alpha = if (redup) .38f else 1f)) }
 @Composable
 fun Celah(t: Dp) = Box(Modifier.width(1.dp).height(t))
+
+/* ---- gambar hidangan ---- */
+private val GAMBAR_MAKAN = mapOf("ikan" to R.drawable.makan_ikan, "tuna" to R.drawable.makan_ikan, "cakalang" to R.drawable.makan_ikan, "ayam" to R.drawable.makan_ayam, "udang" to R.drawable.makan_udang, "sapi" to R.drawable.makan_sapi,
+    "tahu" to R.drawable.makan_tahu, "telur" to R.drawable.makan_telur, "orak" to R.drawable.makan_orak, "oat" to R.drawable.makan_oat, "shake" to R.drawable.makan_shake, "smoothie" to R.drawable.makan_smoothie, "tonik" to R.drawable.makan_tonik,
+    "teh" to R.drawable.makan_teh, "puding" to R.drawable.makan_puding, "kopi" to R.drawable.makan_kopi, "sambal" to R.drawable.makan_sambal, "bumbu" to R.drawable.makan_bumbu, "nasi" to R.drawable.makan_nasi, "luar" to R.drawable.makan_luar)
+private val SEJUK = setOf("oat", "shake", "smoothie", "tonik", "teh", "puding", "kopi", "nasi")
+/** Warna alas untuk gambar hidangan ini. */
+@Composable
+fun alasHidangan(nama: String): Color { val w = LokalWarna.current; return if (kunciGambar(nama) in SEJUK) w.sejuk else w.pasir }
+/** Gambar hidangan di atas alas bersudut. Bahan tanpa gambar memakai ikon garis. */
+@Composable
+fun Hidangan(nama: String, ukuran: Dp, modifier: Modifier = Modifier, redup: Boolean = false, sudut: Dp = ukuran * .28f) { val w = LokalWarna.current; val g = GAMBAR_MAKAN[kunciGambar(nama)]
+    Box(modifier.size(ukuran).clip(RoundedCornerShape(sudut)).background(alasHidangan(nama)).graphicsLayer { alpha = if (redup) .45f else 1f }, Alignment.Center) {
+        if (g != null) Image(painterResource(g), null, Modifier.fillMaxSize(.84f)) else Icon(Ikon.makanan(nama), null, Modifier.size(ukuran * .5f), tint = w.tinta) } }
+/** Gambar hidangan selebar kartu, untuk kepala resep dan hidangan berikutnya. */
+@Composable
+fun SampulHidangan(nama: String, modifier: Modifier = Modifier, tinggi: Dp = 168.dp, isi: @Composable BoxScope.() -> Unit = {}) { val g = GAMBAR_MAKAN[kunciGambar(nama)]
+    Box(modifier.fillMaxWidth().height(tinggi).background(alasHidangan(nama))) { if (g != null) Image(painterResource(g), null, Modifier.align(Alignment.Center).size(tinggi * .9f)) else Icon(Ikon.makanan(nama), null, Modifier.align(Alignment.Center).size(tinggi * .4f), tint = LokalWarna.current.tinta); isi() } }
+/** Penanda kecil berbentuk pil: kapan, berapa, atau status. */
+@Composable
+fun Pil(t: String, modifier: Modifier = Modifier, latar: Color = LokalWarna.current.b1, warna: Color = LokalWarna.current.tinta) = Box(modifier.clip(RoundedCornerShape(50)).background(latar).padding(horizontal = 11.dp, vertical = 5.dp)) { TeksTetap(t, 13, true, warna) }
+/** Angka dengan keterangan di bawahnya, untuk deretan dua sampai empat angka. */
+@Composable
+fun AngkaLabel(angka: String, kata: String, modifier: Modifier = Modifier, ukuran: Int = 22, warna: Color = LokalWarna.current.tinta) = Column(modifier.semantics(mergeDescendants = true) { }) { Angka(angka, ukuran = ukuran, warna = warna); Teks(kata, Modifier.padding(top = 2.dp), 13, warna = LokalWarna.current.redup, baris = 1) }

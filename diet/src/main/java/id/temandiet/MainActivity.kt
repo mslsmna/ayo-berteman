@@ -1,5 +1,9 @@
 package id.temandiet
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -108,7 +112,7 @@ private fun LayarKode(app: Aplikasi) { val w = LokalWarna.current; val v = Local
     fun buka() { if (sibuk || kode.isBlank()) return; sibuk = true; salah = false; lingkup.launch { val p = withContext(Dispatchers.Default) { Program.buka(app, kode) }; sibuk = false; if (p == null) { salah = true; v.getar(true) } else app.pakai(p) } }
     val naik = remember { Animatable(0f) }; LaunchedEffect(Unit) { naik.animateTo(1f, tween(1600, easing = FastOutSlowInEasing)) }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().graphicsLayer { alpha = naik.value }) { Isi { Box(Modifier.padding(top = 32.dp).size(48.dp).clip(RoundedCornerShape(16.dp)).background(w.isi), Alignment.Center) { Icon(Ikon.Kotak, null, Modifier.size(28.dp), tint = w.diAtasIsi) }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().graphicsLayer { alpha = naik.value }) { Isi { Box(Modifier.padding(top = 32.dp).size(60.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2D6A4D)), Alignment.Center) { Image(painterResource(R.drawable.ikon_depan), null, Modifier.requiredSize(110.dp)) }
             Judul("Rantang", Modifier.padding(top = 16.dp, bottom = 26.dp), 36)
             Isian("Kode program", kode, { kode = it; salah = false }, Modifier.fillMaxWidth(), "ABCD-EFGH-JKMN-PQRS", KeyboardType.Password, selesai = ::buka, salah = salah)
             AnimatedVisibility(salah) { Teks("Kodenya nggak cocok. Cek lagi huruf dan angkanya.", Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, 15, warna = w.lampu) }

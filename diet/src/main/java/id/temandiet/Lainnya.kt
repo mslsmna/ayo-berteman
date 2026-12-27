@@ -1,5 +1,7 @@
 package id.temandiet
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -53,7 +55,9 @@ import id.bersama.Pembaruan
 
 @Composable
 fun LayarLainnya(m: Milik) { val c = m.catatan; val arah = LokalArah.current; val p = Pembaruan; val izin = p.bolehMemasang(LocalContext.current)
-    Isi { KepalaHalaman("Lainnya")
+    Isi { KepalaHalaman("Lainnya"); val h = m.hitung; val n = h.hariKe(hariIni()); val w = LokalWarna.current
+        Kartu(Modifier.padding(bottom = 22.dp)) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Box(Modifier.size(56.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2D6A4D)), Alignment.Center) { Image(painterResource(R.drawable.ikon_depan), null, Modifier.requiredSize(102.dp)) }
+            Column(Modifier.weight(1f)) { Judul("Rantang", ukuran = 20); Redup(if (n < 0) "Mulai ${h.mulai.dayOfMonth} ${h.mulai.bulan}" else "${h.fase.nama}, hari ke-${n + 1}", Modifier.padding(top = 2.dp), 14) } } }
         Label("Program", Modifier.padding(start = 4.dp, bottom = 8.dp)); Kartu(dalam = 16.dp) {
         listOf(Triple(Ikon.Jam, "Jadwal harian", "jadwal"), Triple(Ikon.Tanda, "Aturan", "aturan"), Triple(Ikon.Tangga, "Fase", "fase"), Triple(Ikon.Acara, "Kalau ada acara", "acara"), Triple(Ikon.Orang, "Kebiasaan", "kebiasaan"), Triple(Ikon.Dapur, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } } }
         Label("Tampilan", Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema) { c.aturTema(it) }

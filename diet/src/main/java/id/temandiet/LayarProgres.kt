@@ -62,12 +62,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun LayarProgres(m: Milik) { val c = m.catatan; val h = m.hitung; val arah = LokalArah.current; val kini = c.beratKini; val beda = c.beratAwal - kini; val berat = c.berat
+fun LayarProgres(m: Milik) { val w = LokalWarna.current; val c = m.catatan; val h = m.hitung; val arah = LokalArah.current; val kini = c.beratKini; val beda = c.beratAwal - kini; val berat = c.berat
     Column { Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Judul("Progres", Modifier.weight(1f), 20); TombolAtur() }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { AngkaBerat(kini) }; Tombol("Timbang", utama = true) { arah.lembar = "catat:bb" } }
-        Redup(if (berat.isEmpty()) "Berat awal. Timbang pagi untuk mulai mencatat." else (if (beda > .04) "Turun ${koma(beda)} kg." else if (beda < -.04) "Naik ${koma(-beda)} kg." else "Sama dengan berat awal.") + (h.rencanaBerat(hariIni())?.let { " Rencana hari ini ${koma(it)}." } ?: ""), Modifier.padding(top = 4.dp)) }
+        Kartu(Modifier.padding(top = 14.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Teks(if (berat.isEmpty()) "Berat awal" else "Berat terakhir", Modifier.weight(1f), 13, tebal = true, warna = w.redup); if (berat.isNotEmpty() && abs(beda) > .04) Pil((if (beda > 0) "Turun " else "Naik ") + "${koma(abs(beda))} kg", latar = if (beda > 0) w.isiLembut else w.lampuLembut, warna = if (beda > 0) w.isi else w.lampu) }
+            AngkaBerat(kini, 64)
+            Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp)) { AngkaLabel(h.rencanaBerat(hariIni())?.let { koma(it) } ?: "–", "rencana hari ini", Modifier.weight(1f)); AngkaLabel(koma(c.target), "kg target", Modifier.weight(1f)); AngkaLabel(h.tanggalTarget.let { "${it.dayOfMonth} ${it.bulan.take(3)}" }, "perkiraan sampai", Modifier.weight(1.2f)) }
+            Tombol(if (berat.isEmpty()) "Timbang pertama" else "Timbang", Modifier.fillMaxWidth().padding(top = 16.dp), utama = true) { arah.lembar = "catat:bb" } } }
         Isi { Kartu(Modifier.padding(top = 18.dp), 6.dp) { Label("Rencana dan catatan", Modifier.padding(start = 12.dp, top = 10.dp)); PetaHaluan(m, Modifier.fillMaxWidth().padding(top = 4.dp).height(268.dp)) } }
-        Isi { Row(Modifier.fillMaxWidth().padding(top = 22.dp), Arrangement.spacedBy(8.dp)) { AngkaKecil(h.rata7?.let { koma(it) } ?: "–", "rata-rata 7 hari", Modifier.weight(1.2f)); AngkaKecil(c.pinggang.lastOrNull()?.let { koma(it.nilai) } ?: "–", "cm pinggang", Modifier.weight(1.1f).ketuk("Catat pinggang") { arah.lembar = "catat:lp" }); AngkaKecil(h.tanggalTarget.let { "${it.dayOfMonth} ${it.bulan}" }, "sampai ${koma(c.target)} kg", Modifier.weight(1.1f)) }
+        Isi { Kartu(Modifier.padding(top = 12.dp)) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { AngkaLabel(h.rata7?.let { koma(it) } ?: "–", "rata-rata 7 hari", Modifier.weight(1f)); AngkaLabel(c.pinggang.lastOrNull()?.let { koma(it.nilai) } ?: "–", "cm pinggang", Modifier.weight(1f).ketuk("Catat pinggang") { arah.lembar = "catat:lp" }) } }
             TujuhHari(m); Garis(); Baris(Ikon.Jam, "Riwayat timbangan") { arah.buka("riwayat") }; LaporanPdf(m); Celah(28.dp) } } }
 
 /** Perjalanan berat sebagai peta haluan. Tiap fase satu lapisan kedalaman; geser di peta untuk membaca catatan. */
