@@ -222,8 +222,8 @@ private fun PanelRekam() {
         if (buka == i) isi.forEach { t -> val rekam = s.sedangMerekam == t; val ada = s.adaRekaman(t)
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 if (ada) Ikon("check", 22.dp, w.daun); Teks(t, 18, Modifier.weight(1f))
-                Tombol(if (rekam) "Stop" else "Rekam", { if (rekam) s.berhentiRekam() else if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { ket = ""; if (!s.mulaiRekam(t)) ket = "Mikrofonnya sedang dipakai aplikasi lain. Coba lagi sebentar." } else { menunggu = t; izin.launch(Manifest.permission.RECORD_AUDIO) } }, utama = rekam, ikon = "mic", ukuran = 16, tinggi = 46.dp)
-                if (ada && !rekam) { Timbul({ s.ucap(t) }, Modifier.size(46.dp, 51.dp), sudut = 10.dp, ket = "Putar") { Ikon("play", 22.dp) }; Timbul({ s.hapusRekaman(t) }, Modifier.size(46.dp, 51.dp), sudut = 10.dp, ket = "Hapus") { Ikon("trash", 22.dp) } }
+                Tombol(if (rekam) "Stop" else "Rekam", { if (rekam) s.berhentiRekam() else if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { ket = ""; if (!s.mulaiRekam(t)) ket = "Mikrofonnya sedang dipakai aplikasi lain. Coba lagi sebentar." } else { menunggu = t; izin.launch(Manifest.permission.RECORD_AUDIO) } }, utama = rekam, ikon = "mic", ukuran = 18, tinggi = 52.dp)
+                if (ada && !rekam) { Timbul({ s.ucap(t) }, Modifier.size(52.dp, 57.dp), sudut = 10.dp, ket = "Putar") { Ikon("play", 22.dp) }; Timbul({ s.hapusRekaman(t) }, Modifier.size(52.dp, 57.dp), sudut = 10.dp, ket = "Hapus") { Ikon("trash", 22.dp) } }
             } }
     } }
 }
