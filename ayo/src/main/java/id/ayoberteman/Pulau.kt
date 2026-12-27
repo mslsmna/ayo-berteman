@@ -128,7 +128,7 @@ fun LayarBeranda(jejak: JejakPulau, mulaiHari: (Int) -> Unit, mulaiBebas: (Strin
         } }
     fun mainLagi() = main(if (k.kaliMukbang <= k.lintasan) "mukbang" else "lari")
     fun hariIni() { if (n < Isi.jumlahHari && k.terbuka(n)) mulaiHari(n) else if (n >= Isi.jumlahHari) peta() else mainLagi() }
-    LaunchedEffect(sapa) { if (sapa != null) { delay(9000); sapa = null } }
+    LaunchedEffect(sapa) { if (sapa != null) { delay(15000); sapa = null } }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(RUMPUT).windowInsetsPadding(WindowInsets.navigationBars).background(LANGIT).clipToBounds()) {
         // Tablet tegak: mainan di rak bawah. Tablet mendatar: di panel kiri, supaya pulaunya tetap setinggi layar.
@@ -258,7 +258,7 @@ private val PANEL = 264.dp
 private fun BoxScope.PanelMain(mulai: () -> Unit, main: (String) -> Unit, semua: () -> Unit, rumah: () -> Unit) { val w = LokalWarna.current
     Column(Modifier.align(Alignment.CenterStart).width(PANEL).fillMaxHeight().shadow(18.dp, RectangleShape).background(w.halaman).windowInsetsPadding(WindowInsets.statusBars).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.height(68.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Lukisan("logo", Modifier.width(48.dp)); Teks("Ayo Berteman", 24, tebal = true, warna = w.tinta) }
-        KartuHari(Modifier.fillMaxWidth().height(112.dp), mulai, tegak = true)
+        KartuHari(Modifier.fillMaxWidth().height(124.dp), mulai, tegak = true)
         val ubin: List<@Composable (Modifier) -> Unit> = listOf<@Composable (Modifier) -> Unit>({ UbinRumah(it, rumah) }) + FAVORIT.map { (id, nama) -> @Composable { m: Modifier -> UbinMain(id, nama, m) { main(id) } } } + listOf<@Composable (Modifier) -> Unit>({ UbinSemua(it, semua) })
         // Tinggi ubin menyesuaikan layar, supaya keempat baris muat tanpa terpotong.
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) { val baris = (ubin.size + 1) / 2; val t = ((maxHeight - 10.dp * (baris - 1)) / baris).coerceIn(76.dp, 128.dp)
