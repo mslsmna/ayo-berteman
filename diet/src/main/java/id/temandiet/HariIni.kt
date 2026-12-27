@@ -225,9 +225,9 @@ fun DaftarStok(m: Milik, daftar: List<MenuAdaptif.Stok>) { val arah = LokalArah.
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f).ketuk("Harga dan cara simpan") { arah.lembar = m.hitung.adaptif.alamatStok(s.nama) }.padding(vertical = 10.dp)) { Teks(kalimat(s.nama), ukuran = 15, tebal = true); Teks(s.ket, Modifier.padding(top = 1.dp), 14, warna = if (s.ada) w.redup else w.lampu) }
             TombolStok(m, s.nama, s.ada, s.mengganti, s.tanggal) } } } }
-/** Daftar stok di dalam kartu lain: diberi alas supaya terbaca sebagai satu kelompok. */
+/** Daftar stok di dalam kartu lain: diberi bingkai supaya terbaca sebagai satu kelompok. Alasnya tetap warna kartu, supaya tulisan merah batanya terbaca jelas. */
 @Composable
-fun AlasStok(m: Milik, daftar: List<MenuAdaptif.Stok>, modifier: Modifier = Modifier) { if (daftar.isNotEmpty()) Box(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LokalWarna.current.b1).padding(start = 14.dp, end = 8.dp)) { DaftarStok(m, daftar) } }
+fun AlasStok(m: Milik, daftar: List<MenuAdaptif.Stok>, modifier: Modifier = Modifier) { if (daftar.isNotEmpty()) Box(modifier.fillMaxWidth().border(1.dp, LokalWarna.current.b2, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 8.dp)) { DaftarStok(m, daftar) } }
 /** Tulisannya menyebut yang terjadi kalau diketuk. Letaknya tetap, jadi salah ketuk bisa langsung dibalik. */
 @Composable
 fun TombolStok(m: Milik, nama: String, ada: Boolean, mengganti: Boolean, t: LocalDate = hariIni()) { val w = LokalWarna.current; val v = LocalView.current
