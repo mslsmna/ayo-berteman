@@ -54,11 +54,12 @@ import id.bersama.Pembaruan
 @Composable
 fun LayarLainnya(m: Milik) { val c = m.catatan; val arah = LokalArah.current; val p = Pembaruan; val izin = p.bolehMemasang(LocalContext.current)
     Isi { KepalaHalaman("Lainnya")
-        listOf(Triple(Ikon.Jam, "Jadwal harian", "jadwal"), Triple(Ikon.Tanda, "Aturan", "aturan"), Triple(Ikon.Tangga, "Fase", "fase"), Triple(Ikon.Acara, "Kalau ada acara", "acara"), Triple(Ikon.Orang, "Kebiasaan", "kebiasaan"), Triple(Ikon.Dapur, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } }
-        Garis(); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema, Modifier.padding(vertical = 20.dp)) { c.aturTema(it) }
-        Garis(); Baris(Ikon.Lonceng, "Pengingat", kanan = Pengingat.pilihan.size.let { if (it == 0) "mati" else "$it nyala" }) { arah.buka("pengingat") }
+        Label("Program", Modifier.padding(start = 4.dp, bottom = 8.dp)); Kartu(dalam = 16.dp) {
+        listOf(Triple(Ikon.Jam, "Jadwal harian", "jadwal"), Triple(Ikon.Tanda, "Aturan", "aturan"), Triple(Ikon.Tangga, "Fase", "fase"), Triple(Ikon.Acara, "Kalau ada acara", "acara"), Triple(Ikon.Orang, "Kebiasaan", "kebiasaan"), Triple(Ikon.Dapur, "Tips rasa", "rasa")).forEachIndexed { i, (ikon, nama, ke) -> if (i > 0) Garis(); Baris(ikon, nama) { arah.buka(ke) } } }
+        Label("Tampilan", Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)); Pilihan(listOf("otomatis" to "Ikut HP", "terang" to "Terang", "gelap" to "Gelap"), c.tema) { c.aturTema(it) }
+        Label("Aplikasi", Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)); Kartu(dalam = 16.dp) { Baris(Ikon.Lonceng, "Pengingat", kanan = Pengingat.pilihan.size.let { if (it == 0) "mati" else "$it nyala" }) { arah.buka("pengingat") }
         Garis(); Baris(Ikon.Segar, "Pembaruan aplikasi", kanan = if (!izin) "belum diizinkan" else when (p.keadaan) { Pembaruan.Keadaan.SIAP, Pembaruan.Keadaan.PERLU_IZIN, Pembaruan.Keadaan.PERLU_SETUJU -> "versi ${p.versiBaru} siap"; Pembaruan.Keadaan.MENGUNDUH -> "mengunduh"; else -> "versi ${BuildConfig.VERSION_NAME}" }, warna = if (izin) LokalWarna.current.tinta else LokalWarna.current.lampu) { arah.buka("pembaruan") }
-        Garis(); Baris(Ikon.Awan, "Cadangan", kanan = if (Awan.aktif) Awan.keadaan else "") { arah.buka("cadangan") }; Garis(); Baris(Ikon.Info, "Profil dan tentang") { arah.buka("profil") }; Celah(28.dp)
+        Garis(); Baris(Ikon.Awan, "Cadangan", kanan = if (Awan.aktif) Awan.keadaan else "") { arah.buka("cadangan") }; Garis(); Baris(Ikon.Info, "Profil dan tentang") { arah.buka("profil") } }; Celah(28.dp)
     } }
 @Composable
 fun HalamanJadwal(m: Milik) = Isi { val w = LokalWarna.current; val hariKunci = m.hitung.kunciJadwal(hariIni()); var k by rememberSaveable { mutableStateOf(hariKunci) }
