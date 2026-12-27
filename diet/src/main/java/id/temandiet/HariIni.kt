@@ -134,7 +134,8 @@ private fun p(m: Milik, t: LocalDate) = m.program.jamMakan.getValue(m.hitung.kun
 private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centang: () -> Unit) { val arah = LokalArah.current; val c = m.catatan; val w = LokalWarna.current; val hari = hariIni(); val makan = x.takeIf { it.jenis == Jenis.MAKAN }?.let { m.hitung.menuHariIni.makan.getOrNull(it.ke) }; val masak = x.resep != null && !x.selesai && !c.cek(harian.kunciMasak(hari, x.resep)); val ingatkan = nyalakanPengingat()
     val ikon = when (x.jenis) { Jenis.MAKAN, Jenis.BEKAL -> Ikon.makanan(x.judul); Jenis.TIMBANG -> Ikon.Progres; Jenis.LATIHAN -> Ikon.Latihan; Jenis.BELANJA -> Ikon.Keranjang; Jenis.SIAPKAN -> Ikon.Kotak; Jenis.MALAM -> Ikon.Salju }
     val sekarang = kapan.isEmpty() && !x.selesai; val status = if (x.selesai) "Sudah" else kapan.ifEmpty { "Sekarang" }; val pil = @Composable { Pil(status, latar = if (sekarang) w.lampuLembut else w.b1, warna = if (sekarang) w.lampu else w.redup) }
-    val bergambar = x.jenis == Jenis.MAKAN || x.jenis == Jenis.BEKAL
+    val layar = androidx.compose.ui.platform.LocalConfiguration.current; val sesak = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f || layar.screenHeightDp < 640
+    val hidangan = x.jenis == Jenis.MAKAN || x.jenis == Jenis.BEKAL; val bergambar = hidangan && !sesak
     Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(24.dp)).background(w.kartu)) {
         if (bergambar) SampulHidangan(x.judul, tinggi = 150.dp) { Box(Modifier.padding(14.dp)) { pil() } }
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = if (bergambar) 16.dp else 18.dp, bottom = 10.dp)) {
@@ -142,7 +143,7 @@ private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centan
             Column(Modifier.weight(1f)) { if (!bergambar) pil(); Judul(x.judul, Modifier.padding(top = if (bergambar) 0.dp else 10.dp), 26, 3)
                 val ket = if (x.jenis == Jenis.LATIHAN) "${m.penghitung.menit} menit" else x.ket; if (ket.isNotEmpty()) Redup(ket, Modifier.padding(top = 4.dp), 15)
                 if (makan != null && makan.pengganti.isNotEmpty()) Teks("${kalimat(makan.pengganti.removePrefix("@")).lowercase()} nggak ada", Modifier.padding(top = 3.dp), 15, warna = w.lampu) }
-            if (!bergambar) Cap(ikon, 56.dp, w.isiLembut) }
+            if (hidangan && !bergambar) Hidangan(x.judul, 64.dp) else if (!bergambar) Cap(ikon, 56.dp, w.isiLembut) }
         if (x.sekalian.isNotEmpty() && !x.selesai) Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp)) { x.sekalian.forEach { t -> Row { Box(Modifier.padding(top = 8.dp).size(6.dp).background(w.isi, CircleShape)); Teks(t, Modifier.padding(start = 12.dp), 15) } } }
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             when (x.jenis) {
@@ -164,7 +165,7 @@ private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centan
 private fun Ringkasan(f: Fase, dimakan: List<Makan>, sisa: Int, pas: Boolean, modifier: Modifier) { val w = LokalWarna.current; val masuk = dimakan.sumOf { it.kkal }; val lewat = sisa < 0 && !pas
     val bagian by animateFloatAsState((masuk / f.kkal.toFloat()).coerceIn(0f, 1f), spring(dampingRatio = 1f, stiffness = Spring.StiffnessLow), label = "cincin")
     Kartu(modifier) { Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(lebar(118)).semantics(mergeDescendants = true) { contentDescription = if (pas) "Kalori pas dengan target" else if (lewat) "${-sisa} kkal lewat target" else "$sisa kkal tersisa dari ${f.kkal}" }, Alignment.Center) {
+        Box(Modifier.size(if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 104.dp else 118.dp).semantics(mergeDescendants = true) { contentDescription = if (pas) "Kalori pas dengan target" else if (lewat) "${-sisa} kkal lewat target" else "$sisa kkal tersisa dari ${f.kkal}" }, Alignment.Center) {
             Canvas(Modifier.matchParentSize()) { val t = 9.dp.toPx(); val r = Size(size.width - t, size.height - t); val o = Offset(t / 2, t / 2)
                 drawArc(w.b2, 0f, 360f, false, o, r, style = Stroke(t)); if (bagian > 0) drawArc(if (lewat) w.lampu else w.isi, -90f, 360f * bagian, false, o, r, style = Stroke(t, cap = StrokeCap.Round)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) { Angka(if (pas) "Pas" else ribuan(angkaJalan(abs(sisa))), ukuran = 28, rata = TextAlign.Center); TeksTetap(if (pas) "target" else if (lewat) "kkal lewat" else "kkal sisa", 12, false, w.redup) } }
