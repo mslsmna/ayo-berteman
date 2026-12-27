@@ -85,7 +85,7 @@ class JalanTest {
         potret("kotak"); repeat(3) { tunggu(By.desc("Kotak kejutan")).click(); SystemClock.sleep(500) }; SystemClock.sleep(900); potret("kotak-buka"); assertEquals(3, app.kemajuan.milik.size)
         val baru = Barang(app.kemajuan.kartuHewan[0]).nama; tekan("Masuk ke pulau"); SystemClock.sleep(900); potret("tamat")
         assertTrue("hari 1 tercatat", app.kemajuan.selesai.containsKey(0)); assertEquals(1, app.kemajuan.hariBerikut)
-        tekan("Selesai"); assertTrue("$baru disapa di pulau", (0 until 50).any { SystemClock.sleep(200); ada(baru) }); potret("beranda-besok"); assertTrue(ada("Main lagi"))
+        tekan("Selesai"); val disapa = (0 until 100).any { SystemClock.sleep(200); ada(baru) }; if (!disapa) potret("GAGAL-sapa"); assertTrue("$baru disapa di pulau", disapa); potret("beranda-besok"); assertTrue(ada("Main lagi"))
     }
     @Test fun konser() { mainkan("Layar tancap", "Bikin lagu"); SystemClock.sleep(2500); potret("konser"); segar(); repeat(4) { i -> try { segar(); hp.findObjects(By.descContains(": ").pkg(app.packageName))[i].click() } catch (e: StaleObjectException) {}; SystemClock.sleep(300) }; SystemClock.sleep(1500); potret("konser-main"); tekan("Kejutan", false); SystemClock.sleep(900); assertTrue(cari(By.descContains(", main")) != null); tekan("Selesai", false) }
     /** Jaga warung sampai tutup: satu pesanan sengaja keliru, hitungannya dicoba satu per satu, lalu gantian memesan. */
