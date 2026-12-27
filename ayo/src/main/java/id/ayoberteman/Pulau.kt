@@ -140,8 +140,10 @@ fun LayarBeranda(jejak: JejakPulau, mulaiHari: (Int) -> Unit, mulaiBebas: (Strin
         // Pertama dibuka, pulaunya diperlihatkan dulu, lalu berhenti di sekolah.
         LaunchedEffect(gulir.maxValue) { if (gulir.maxValue in 1 until Int.MAX_VALUE && !jejak.diatur) { jejak.diatur = true; if (Kunjungan.sudah) { gulir.scrollTo(tuju.coerceIn(0, gulir.maxValue)); return@LaunchedEffect }; Kunjungan.sudah = true; gulir.scrollTo((tuju + with(kepadatan) { (900f * sat.value).dp.roundToPx() }).coerceAtMost(gulir.maxValue)); if (n == 0) s.ucap("Ini pulaumu. Ketuk hewannya, yuk!"); gulir.animateScrollTo(tuju, tween(2200, easing = FastOutSlowInEasing)) } }
         // Hewan yang baru didapat langsung didatangi, supaya kelihatan dia sekarang tinggal di pulau.
-        LaunchedEffect(gulir.maxValue) { if (gulir.maxValue !in 1 until Int.MAX_VALUE) return@LaunchedEffect; val punya = k.kartuHewan.toSet(); val baru = jejak.dilihat?.let { (punya - it).firstOrNull() }; jejak.dilihat = punya; val r = baru?.let { RUMAH[it.drop(2)] } ?: return@LaunchedEffect
-            delay(500); gulir.animateScrollTo(with(kepadatan) { ((r.x * sat.value).dp - layar * .5f).roundToPx() }.coerceIn(0, gulir.maxValue), tween(1500, easing = FastOutSlowInEasing)); s.nada(Suara.BENAR); sapa = Isi.hewan(baru.drop(2)) }
+        LaunchedEffect(gulir.maxValue) { if (gulir.maxValue !in 1 until Int.MAX_VALUE) return@LaunchedEffect; val punya = k.kartuHewan.toSet(); val baru = jejak.dilihat?.let { (punya - it).firstOrNull() }; val r = baru?.let { RUMAH[it.drop(2)] } ?: run { jejak.dilihat = punya; return@LaunchedEffect }
+            // Hewan baru baru dianggap sudah dilihat sesudah disapa, supaya kalau gerakannya terputus, sapaannya diulang.
+            sapa = Isi.hewan(baru.drop(2)); s.nada(Suara.BENAR); jejak.dilihat = punya
+            delay(300); gulir.animateScrollTo(with(kepadatan) { ((r.x * sat.value).dp - layar * .5f).roundToPx() }.coerceIn(0, gulir.maxValue), tween(1500, easing = FastOutSlowInEasing)) }
         Box(Modifier.align(Alignment.BottomStart).padding(start = panel, bottom = rak).fillMaxWidth().height(tinggi)) {
             Jauh(tinggi, layar, gulir, waktu)
             Box(Modifier.fillMaxSize().horizontalScroll(gulir)) { Box(Modifier.size((LEBAR_PULAU * sat.value).dp, tinggi)) {
