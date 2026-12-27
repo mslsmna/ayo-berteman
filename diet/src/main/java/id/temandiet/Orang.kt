@@ -46,7 +46,7 @@ class Peragaan(val id: String, val nama: String, val otot: List<String>, val kun
     /** Kotak yang memuat seluruh gerakan, supaya kameranya diam dan orangnya selalu utuh. */
     val bingkai: Rect by lazy { var k = Rect(1000f, 1000f, -1000f, 126f)
         kunci.forEach { p -> Sendi(p).titik.forEach { (x, y) -> k = Rect(min(k.left, x - 9), min(k.top, y - 9), maxOf(k.right, x + 9), 126f) } }
-        alat.forEach { a -> when (a.nama) { "kursi" -> k = Rect(min(k.left, a.x[0] - 17), min(k.top, a.x[1] - 40), maxOf(k.right, a.x[0] + 17), 126f); "sandaran" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 31), 126f); "meja" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 45), 126f) } }; k }
+        alat.forEach { a -> when (a.nama) { "kursi" -> k = Rect(min(k.left, a.x[0] - 17), min(k.top, a.x[1] - 40), maxOf(k.right, a.x[0] + 17), 126f); "sandaran" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 31), 126f); "meja" -> k = Rect(k.left, k.top, maxOf(k.right, a.x[0] + 45), 126f); "tembok" -> k = Rect(min(k.left, a.x[0] - 12), k.top, maxOf(k.right, a.x[0] + 12), 126f) } }; k }
     /** Pose pada detik ke-s, nomor fasanya, dan sejauh mana fasa itu berjalan. */
     fun pada(s: Float, tempoKhusus: List<Float>? = null): Triple<Pose, Int, Float> {
         fun halus(u: Float) = u * u * (3 - 2 * u)
@@ -99,6 +99,8 @@ private fun DrawScope.kaki(s: Sendi, r: Ruas, telapak: Float, w: Color, otot: Co
 
 /** Orang dan alatnya dalam satuan rangka. Lantai ada di 125. */
 private fun DrawScope.adegan(g: Peragaan, p: Pose, w: Warna, putaran: Float) { val s = Sendi(p); val L = 125f; val o = g.otot; fun alat(n: String) = g.alat.filter { it.nama == n }
+    // Tembok: garis tegak dengan bidang tipis di sisi yang jauh dari orangnya.
+    alat("tembok").forEach { (x) -> val kiri = x < s.h.x; drawRect(w.b2, Offset(if (kiri) x - 10 else x, L - 118), Size(10f, 118f)); garis(w.b4, 3f, listOf(Offset(x, L), Offset(x, L - 118))) }
     alat("matras").forEach { drawRoundRect(w.b4, Offset(it.x[0], L - 2.2f), Size(it.x[1] - it.x[0], 2.6f), CornerRadius(1.3f)) }
     alat("kursi").forEach { (x, y, a) -> garis(w.b4, 3f, listOf(Offset(x - 15 * a, y - 38), Offset(x - 12 * a, y), Offset(x + 12 * a, y))); garis(w.b4, 3f, listOf(Offset(x - 12 * a, y), Offset(x - 14.5f * a, L))); garis(w.b4, 3f, listOf(Offset(x + 11 * a, y), Offset(x + 13 * a, L))) }
     alat("sandaran").forEach { (x, y) -> garis(w.b4, 3f, listOf(Offset(x - 1, y), Offset(x + 3, L - 22), Offset(x + 27, L - 22))); garis(w.b4, 3f, listOf(Offset(x + 3, L - 22), Offset(x + 1, L))); garis(w.b4, 3f, listOf(Offset(x + 26, L - 22), Offset(x + 28, L))) }

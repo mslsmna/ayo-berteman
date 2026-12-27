@@ -1,0 +1,39 @@
+name: APK uji Teman Diet (tanpa rilis)
+
+# Hanya untuk cabang uji. Membangun APK bertanda tangan yang sama dengan rilis, tapi tidak menaruhnya di rilis,
+# jadi aplikasi yang sudah terpasang tidak ikut berubah.
+on:
+  push:
+    branches: [diet-tanpa-kursi]
+
+permissions:
+  contents: read
+
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SALURAN: teman-diet
+      NOMOR_VERSI: "12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Siapkan kunci tanda tangan
+        env:
+          KUNCI: ${{ secrets.KUNCI }}
+        run: |
+          KUNCI=$(printf %s "$KUNCI" | tr -d '[:space:]')
+          echo "::add-mask::${KUNCI%%.*}"
+          echo "KUNCI_SANDI=${KUNCI%%.*}" >> "$GITHUB_ENV"
+          echo "KUNCI_BERKAS=$RUNNER_TEMP/kunci.jks" >> "$GITHUB_ENV"
+          printf %s "${KUNCI#*.}" | base64 -d > "$RUNNER_TEMP/kunci.jks"
+      - name: Bangun APK
+        run: gradle :diet:assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teman-diet-uji
+          path: diet/build/outputs/apk/release/diet-release.apk
