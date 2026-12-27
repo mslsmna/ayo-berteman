@@ -50,7 +50,7 @@ fun LayarLatihan(m: Milik) {
     val sudah = c.log(hariIni()).gerak; val langkah = p.kini; val depan = p.daftar.drop(p.ke).firstOrNull { !it.istirahat } ?: langkah; val nama = depan.judul.substringBefore(" · ").replace(Regex(" \\d+/\\d+$"), "")
     val peraga = remember(nama) { Peragawan.cari(nama) }; val tempo = remember(depan.ket) { bacaTempo(depan.ket) }; val waktu = jamPeraga(nama)
     // Di HP kecil atau dengan huruf besar, angka timer harus tetap kelihatan tanpa menggulir.
-    val layar = androidx.compose.ui.platform.LocalConfiguration.current; val tinggiPeraga = (layar.screenHeightDp * (if (layar.fontScale > 1.15f) .26f else .33f)).coerceIn(150f, 286f).dp
+    val layar = androidx.compose.ui.platform.LocalConfiguration.current; val tinggiPeraga = (layar.screenHeightDp * (if (layar.fontScale > 1.15f) .26f else .29f)).coerceIn(150f, 286f).dp
     Column {
         Isi { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Judul(h.namaLatihan(hariIni().dayOfWeek.value - 1), Modifier.weight(1f), 20); Redup(if (p.sudahMulai && !p.selesai) "${p.ke + 1} dari ${p.daftar.size}" else "${p.menit} menit"); TombolAtur() }
             Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(4.dp).clearAndSetSemantics { contentDescription = "Langkah ${minOf(p.ke + 1, p.daftar.size)} dari ${p.daftar.size}" }, Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { p.daftar.forEachIndexed { i, x -> Box(Modifier.weight(maxOf(x.detik, 20).toFloat()).height(if (x.istirahat) 2.dp else 4.dp).background(if (i < p.ke) w.isi else if (i == p.ke) w.tinta else w.b2, CircleShape)) } } }
