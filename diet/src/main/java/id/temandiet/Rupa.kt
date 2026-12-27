@@ -167,9 +167,9 @@ fun Garis() = Box(Modifier.fillMaxWidth().height(1.dp).background(LokalWarna.cur
 /** Satu modul di layar: permukaan putih di atas kertas, sudut 22 dp. */
 @Composable
 fun Kartu(modifier: Modifier = Modifier, dalam: Dp = 18.dp, isi: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(LokalWarna.current.kartu).padding(horizontal = dalam, vertical = dalam - 2.dp), content = isi)
-/** Label kecil di atas angka atau bagian, huruf kapital renggang. */
+/** Label kecil di atas angka atau bagian. */
 @Composable
-fun Label(t: String, modifier: Modifier = Modifier, warna: Color = LokalWarna.current.redup) = Text(t.uppercase(), modifier, style = gaya(12, FontWeight.SemiBold, warna).copy(letterSpacing = .08.em), maxLines = 1)
+fun Label(t: String, modifier: Modifier = Modifier, warna: Color = LokalWarna.current.redup) = Text(t, modifier.semantics { heading() }, style = gaya(13, FontWeight.SemiBold, warna).copy(letterSpacing = .02.em), maxLines = 1)
 @Composable
 fun KepalaBagian(judul: String, kanan: String = "", modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { Judul(judul, Modifier.weight(1f).alignByBaseline(), 20); if (kanan.isNotEmpty()) Redup(kanan, Modifier.alignByBaseline()) }
 @Composable
