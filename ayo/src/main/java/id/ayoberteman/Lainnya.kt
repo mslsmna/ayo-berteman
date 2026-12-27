@@ -197,7 +197,7 @@ fun LayarOrangTua(kembali: () -> Unit) {
                 Kecil(if (yakinPulih) "Yakin? Kemajuan sekarang akan diganti" else "Pulihkan dari teks") { if (!yakinPulih) yakinPulih = true else { yakinPulih = false; ketCadangan = if (k.pulihkan(cadangan)) "Kemajuan sudah dipulihkan." else "Teksnya bukan cadangan Ayo Berteman yang utuh. Salin lagi dari awal sampai akhir." } }
                 if (ketCadangan.isNotEmpty()) Teks(ketCadangan, 18) }
             Panel("Data") { Teks("Aplikasi ini tidak mengirim data ke mana pun. Internet hanya dipakai untuk mencari versi baru. Kemajuan, nama panggilan, dan rekaman cuma tersimpan di perangkat ini. Waktu hewan mendengar, mikrofon hanya mengukur keras suara anak. Suaranya tidak direkam dan tidak disimpan.", 18, warna = w.tinta2); Teks("Suara dibuat komputer dengan Supertonic 3 dari Supertone, lisensi OpenRAIL-M. Huruf Andika dari SIL International, lisensi OFL.", 18, warna = w.tinta2)
-                Kecil(if (yakinHapus) "Ketuk sekali lagi untuk mengulang dari hari pertama" else "Ulang kelas ${k.kelasPakai} dari awal") { if (!yakinHapus) yakinHapus = true else { yakinHapus = false; k.ulangKelas() } } }
+                Kecil(if (yakinHapus) "Ketuk lagi untuk mengulang kelas ${k.kelasPakai} dari hari pertama" else "Ulang kelas ${k.kelasPakai} dari awal") { if (!yakinHapus) yakinHapus = true else { yakinHapus = false; k.ulangKelas() } } }
         }
         // Di tablet, ringkasan anak di kiri dan pengaturan di kanan, supaya tidak perlu menggulir satu kolom panjang.
         if (LokalUkuran.current == Ukuran.HP) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(20.dp, 8.dp)) { kiri(); kanan() }

@@ -138,7 +138,7 @@ private fun PanggungHewan(judul: String, sakti: Boolean?, tombol: String, punya:
             semua.chunked(4).forEach { baris -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                 baris.forEach { id -> val ada = id in punya; val ya = id == kini; val nama = Isi.hewan(id).nama
                     Box(Modifier.weight(1f).aspectRatio(1f).background(if (ya) Warna.Terpilih else if (ada) Warna.Sumur else w.tipis, RoundedCornerShape(24.dp)).border(if (ya) 4.dp else 1.dp, if (ya) warna else w.garis, RoundedCornerShape(24.dp)).then(if (ada) Modifier.clickable(onClickLabel = "Pilih") { ganti(id) }.semantics { contentDescription = "Pilih $nama" } else Modifier).padding(10.dp), Alignment.Center) {
-                        if (ada) Lukisan("hewan_$id", Modifier.fillMaxSize()) else Lukisan("hewan_$id", Modifier.fillMaxSize(.8f).alpha(.6f), saring = ColorFilter.tint(Color(0xFFC9BBA4)))
+                        if (ada) Lukisan("hewan_$id", Modifier.fillMaxSize()) else { Lukisan("hewan_$id", Modifier.fillMaxSize(.8f).alpha(.6f), saring = ColorFilter.tint(Color(0xFFC9BBA4))); Teks("?", 28, tebal = true, warna = w.tinta2) }
                     } }
                 repeat(4 - baris.size) { Spacer(Modifier.weight(1f)) } } }
             TabunganHewan(); bawah()
