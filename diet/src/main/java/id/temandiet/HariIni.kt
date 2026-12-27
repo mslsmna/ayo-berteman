@@ -113,8 +113,8 @@ fun LayarHariIni(m: Milik) {
             Isi { Ringkasan(f, dimakan, sisa, pas, Modifier.padding(top = 26.dp)) }
         }
         Isi {
-            if (n < 0) { if (daftar.isNotEmpty()) { KepalaBagian("Seharian", modifier = Modifier.padding(top = 32.dp, bottom = 4.dp)); daftar.forEachIndexed { i, x -> if (i > 0) Garis(); BarisTugas(x, x.kunci == sekarang?.kunci, "", { centang(x) }) { lihat(x.kunci) } } }
-                KepalaBagian(if (n == -1) "Mulai besok" else "Mulai ${-n} hari lagi", modifier = Modifier.padding(top = 34.dp, bottom = 4.dp)); m.program.persiapan.mulai.forEachIndexed { k, p -> if (k > 0) Garis(); BarisPoin(p) }; Garis(); Baris(Ikon.Dapur, "Menu hari pertama") { arah.sub = "menu"; arah.ke("dapur") } }
+            if (n < 0) { if (daftar.isNotEmpty()) Kartu(Modifier.padding(top = 26.dp), 16.dp) { Label("Seharian", Modifier.padding(top = 4.dp, bottom = 2.dp)); daftar.forEachIndexed { i, x -> if (i > 0) Garis(); BarisTugas(x, x.kunci == sekarang?.kunci, "", { centang(x) }) { lihat(x.kunci) } } }
+                Kartu(Modifier.padding(top = 14.dp), 16.dp) { Label(if (n == -1) "Mulai besok" else "Mulai ${-n} hari lagi", Modifier.padding(top = 4.dp, bottom = 2.dp)); m.program.persiapan.mulai.forEachIndexed { k, p -> if (k > 0) Garis(); BarisPoin(p) }; Garis(); Baris(Ikon.Dapur, "Menu hari pertama") { arah.sub = "menu"; arah.ke("dapur") } } }
             else {
                 Kartu(Modifier.padding(top = 14.dp), 16.dp) { Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) { Label("Seharian", Modifier.weight(1f)); Redup(daftar.count { it.selesai }.let { "$it dari ${daftar.size}" }, ukuran = 13) }
                     daftar.forEachIndexed { i, x -> if (i > 0) Garis(); BarisTugas(x, x.kunci == sekarang?.kunci, when (x.jenis) { Jenis.MAKAN -> "${menu.makan[x.ke].kkal}"; Jenis.LATIHAN -> "${m.penghitung.menit} menit"; else -> "" }, { centang(x) }) { lihat(x.kunci) } } }

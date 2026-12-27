@@ -108,8 +108,8 @@ private fun LayarKode(app: Aplikasi) { val w = LokalWarna.current; val v = Local
     fun buka() { if (sibuk || kode.isBlank()) return; sibuk = true; salah = false; lingkup.launch { val p = withContext(Dispatchers.Default) { Program.buka(app, kode) }; sibuk = false; if (p == null) { salah = true; v.getar(true) } else app.pakai(p) } }
     val naik = remember { Animatable(0f) }; LaunchedEffect(Unit) { naik.animateTo(1f, tween(1600, easing = FastOutSlowInEasing)) }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().graphicsLayer { alpha = naik.value }) { Isi { Box(Modifier.padding(top = 72.dp).size(56.dp).clip(RoundedCornerShape(16.dp)).background(w.isi), Alignment.Center) { Icon(Ikon.Kotak, null, Modifier.size(28.dp), tint = w.diAtasIsi) }
-            Judul("Rantang", Modifier.padding(top = 20.dp), 40); Redup("Menu, belanja, dan latihan dalam satu tempat.", Modifier.padding(top = 6.dp, bottom = 30.dp), 16)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().graphicsLayer { alpha = naik.value }) { Isi { Box(Modifier.padding(top = 32.dp).size(48.dp).clip(RoundedCornerShape(16.dp)).background(w.isi), Alignment.Center) { Icon(Ikon.Kotak, null, Modifier.size(28.dp), tint = w.diAtasIsi) }
+            Judul("Rantang", Modifier.padding(top = 16.dp, bottom = 26.dp), 36)
             Isian("Kode program", kode, { kode = it; salah = false }, Modifier.fillMaxWidth(), "ABCD-EFGH-JKMN-PQRS", KeyboardType.Password, selesai = ::buka, salah = salah)
             AnimatedVisibility(salah) { Teks("Kodenya nggak cocok. Cek lagi huruf dan angkanya.", Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, 15, warna = w.lampu) }
             Tombol(if (sibuk) "Membuka..." else "Buka program", Modifier.fillMaxWidth().padding(top = 14.dp), utama = true, aktif = !sibuk) { buka() }; Redup("Kodenya ada di chat Claude. Cukup sekali.", Modifier.padding(top = 14.dp)) } }
