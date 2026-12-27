@@ -157,7 +157,7 @@ fun HalamanPlastik(m: Milik) = Isi { val a = m.hitung.adaptif; val c = m.catatan
     Teks(p.teks["paket"].orEmpty()); var klip by rememberSaveable { mutableStateOf(false) }; if (klip) Redup(p.teks["klip"].orEmpty(), Modifier.padding(top = 8.dp)) else TombolTeks("Adanya plastik klip?") { klip = true }
     KepalaBagian("Masak dua bumbu ini dulu", modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)); p.semuaResep.withIndex().filter { it.value.judul.startsWith("Sambal Rica") || it.value.judul.startsWith("Bumbu Kuning") }.forEachIndexed { k, (i, r) -> if (k > 0) Garis(); Baris(Ikon.makanan(r.judul), kalimat(r.judul), kanan = r.waktu) { arah.buka("resep:$i") } }
     val semua = isiPaket; semua.forEachIndexed { n, plastik -> val nama = wadah(plastik.lauk); val kembar = semua.filter { it.lauk == plastik.lauk }
-        KepalaBagian(if (kembar.size > 1) "$nama ${kembar.indexOf(plastik) + 1}" else nama, "plastik ${n + 1}" + plastik.gram(p).let { if (it > 0) ", ${koma(it / 1000.0)} kg" else "" }, Modifier.padding(top = 30.dp, bottom = 12.dp))
+        KepalaBagian(if (kembar.size > 1) "$nama ${kembar.indexOf(plastik) + 1}" else nama, "plastik ${n + 1}" + plastik.gram.let { if (it > 0) ", ${koma(it / 1000.0)} kg" else "" }, Modifier.padding(top = 30.dp, bottom = 12.dp))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) { GambarPlastik(plastik.ruang.map { c.cek(it.kunci) }, Modifier.width(40.dp).fillMaxHeight())
             Column(Modifier.weight(1f)) { plastik.ruang.forEachIndexed { k, u -> val r = p.lauk[u.resep]; val ya = c.cek(u.kunci); if (k > 0) Garis()
                 Column(Modifier.padding(top = if (k > 0) 14.dp else 6.dp, bottom = 16.dp), Arrangement.spacedBy(4.dp)) {

@@ -16,7 +16,11 @@ import javax.crypto.spec.SecretKeySpec
 
 class Fase(val nama: String, val dari: Int, val ke: Int, val kkal: Int, val protein: Int, val karbo: Int, val lemak: Int, val laju: Double, val minggu: Int)
 /** Satu kali makan. `pengganti` berisi bahan yang tidak ada kalau menu ini menggantikan rencana semula. */
-data class Makan(val label: String, val judul: String, val kkal: Int, val protein: Int, val karbo: Int, val lemak: Int, val catatan: String, val jenis: String = "", val resep: Int? = null, val pokok: String = "", val sayur: String = "", val bekal: Boolean = false, val pengganti: String = "")
+data class Makan(val label: String, val judul: String, val kkal: Int, val protein: Int, val karbo: Int, val lemak: Int, val catatan: String, val jenis: String = "", val resep: Int? = null, val pokok: String = "", val sayur: String = "", val bekal: Boolean = false, val pengganti: String = "",
+    /** Bagian yang dimakan dari porsi resepnya, buat sarapan dan snack. */
+    val porsi: Double = 1.0,
+    /** Bahan yang dipakai menggantikan bahan utamanya, menurut yang dibeli. */
+    val pakai: String = "")
 data class HariMenu(val makan: List<Makan>) { val kkal get() = makan.sumOf { it.kkal } }
 /** `butuh` sejajar dengan `bahan`: tiap bahan butuh beberapa kelompok barang, dan satu barang per kelompok sudah cukup. */
 class Resep(val judul: String, val porsi: String, val waktu: String, val bahan: List<String>, val langkah: List<String>, val pasangan: String, val simpan: String, val catatan: String, val gizi: List<Int>, val butuh: List<List<List<String>>>, val kelompok: String, val utama: List<List<String>>,
@@ -25,10 +29,15 @@ class Resep(val judul: String, val porsi: String, val waktu: String, val bahan: 
     /** Cara menyiapkan tiap bahan ("iris tipis", "sangrai dulu"), sejajar dengan `bahan`. Kosong kalau nggak ada. */
     val cara: List<String> = emptyList())
 class Freezer(val muat: Int, val lain: List<Triple<String, Int, String>>)
-class Pokok(val nama: String, val barang: String, val mentah: Int)
+/** `mentah` gram sekali makan, `matang` beratnya sesudah dimasak kalau beda. */
+class Pokok(val nama: String, val barang: String, val mentah: Int, val matang: Int = mentah)
 class Sayur(val nama: String, val barang: String)
 class Cadangan(val makan: Makan, val butuh: List<List<String>>)
-class Barang(val nama: String, val jumlah: String, val simpan: String, val bagi: String, val kali: Double?, val satuan: String, val hargaAwal: Int)
+/** `ganti` nama bahan yang dibeli sebagai penggantinya. `nama` tetap nama aslinya, karena centang dan resepnya memakai itu. */
+class Barang(val nama: String, val jumlah: String, val simpan: String, val bagi: String, val kali: Double?, val satuan: String, val hargaAwal: Int, val ganti: String = "") {
+    val tampil get() = ganti.ifEmpty { nama }
+    fun jumlahkan(n: Double) = if (n == kali) this else Barang(nama, "${koma(n)} ${if (satuan == "item") "buah" else satuan}", simpan, bagi, n, satuan, hargaAwal, ganti)
+}
 /** Daftar belanja yang berulang tiap `tiap` hari. Nol berarti tidak terjadwal: dibeli kalau lagi ada. */
 class JenisBelanja(val id: String, val nama: String, val tiap: Int, val sesudah: Pair<String, List<Poin>>?, val barang: List<Barang>)
 class Online(val id: String, val nama: String, val satuan: String, val harian: Double, val awal: Int, val isi: Int, val harga: Int, val ket: String)
@@ -42,7 +51,11 @@ class Persiapan(val langkah: List<Poin>, val beku: List<Pair<String, List<String
  * Isi program: menu, resep, latihan, belanja, jadwal. Program ini milik satu orang, sedangkan kode aplikasinya terbuka,
  * jadi yang ikut di dalam APK hanya versi terkunci (AES-256-GCM). Kuncinya diturunkan dari kode yang diketik sekali di HP.
  */
-class Program(j: JSONObject) {
+class Program(val isi: JSONObject) {
+    private val j = isi
+    /** Program yang disusun dari berkas menu, bukan dibuka dengan kode. Semua angkanya dihitung dari profil, dan tidak ada latihannya. */
+    val tanpaKode = j.optBoolean("tanpaKode")
+    val tanpaMenu get() = lauk.isEmpty() || menuA.all { it.makan.isEmpty() }
     val fase = j.getJSONArray("fase").obj { Fase(it.getString("nama"), it.getInt("dari"), it.getInt("ke"), it.getInt("kcal"), it.getInt("p"), it.getInt("c"), it.getInt("f"), it.getDouble("laju"), it.getInt("minggu")) }
     val menuA = menu(j.getJSONArray("minggu1")); val menuB = menu(j.getJSONArray("minggu2"))
     val aturan = j.getJSONArray("aturan").poin(); val oat = j.getJSONArray("oat").teks(); val enak = j.getJSONArray("enak").teks()
@@ -62,7 +75,7 @@ class Program(j: JSONObject) {
     val stokAwal = j.getJSONObject("stokAwal").let { o -> o.kunci().associateWith { o.getInt(it) } }
     val ganti = j.getJSONObject("ganti").let { o -> o.kunci().associateWith { o.getJSONArray(it).pasang() } }
     val mirip = j.getJSONObject("mirip").let { o -> o.kunci().associateWith { o.getJSONArray(it).teks() } }
-    val pokok = j.getJSONArray("karbo").obj { Pokok(it.getString("nama"), it.getString("barang"), it.getInt("mentah")) }
+    val pokok = j.getJSONArray("karbo").obj { Pokok(it.getString("nama"), it.getString("barang"), it.getInt("mentah"), Regex("(\\d+) g matang").find(it.ada("porsi"))?.groupValues?.get(1)?.toInt() ?: it.getInt("mentah")) }
     val sayur = j.getJSONArray("sayur").obj { Sayur(it.getString("nama"), it.getString("barang")) }
     val cadangan = j.getJSONObject("cadangan").let { o -> o.kunci().associateWith { k -> o.getJSONArray(k).obj { Cadangan(Makan("", rapi(it.getString("judul")), it.getInt("kcal"), it.getInt("p"), it.getInt("c"), it.getInt("f"), it.ada("note"), k), it.getJSONArray("butuh").larik { g -> g.teks() }) } } }
     /** Muat freezer dalam kg, dan isi lain selain plastik lauk: nama, gram, dan barang yang harus ada supaya dihitung. */
@@ -107,16 +120,16 @@ class Program(j: JSONObject) {
         private fun baca(ctx: Context): ByteArray { val bawaan = ctx.assets.open(BERKAS).use { it.readBytes() }; val baru = unduhan(ctx).takeIf { it.exists() }?.readBytes(); return if (baru != null && versi(baru) > versi(bawaan)) baru else bawaan }
 
         /** Program yang sudah pernah dibuka di HP ini, atau null kalau kodenya belum pernah dimasukkan. */
-        fun dariSimpanan(ctx: Context): Program? { Rinci.muat(ctx); val k = kunciTersimpan(ctx) ?: return null; return try { bongkar(baca(ctx), k) } catch (e: Exception) { unduhan(ctx).delete(); try { bongkar(baca(ctx), k) } catch (e: Exception) { null } } }
+        fun dariSimpanan(ctx: Context): Program? { Rinci.muat(ctx); Pasar.muat(ctx); val k = kunciTersimpan(ctx) ?: return null; return try { bongkar(baca(ctx), k) } catch (e: Exception) { unduhan(ctx).delete(); try { bongkar(baca(ctx), k) } catch (e: Exception) { null } } }
         fun buka(ctx: Context, kode: String): Program? {
-            Rinci.muat(ctx); val data = baca(ctx); val k = turunkan(kode, data)
+            Rinci.muat(ctx); Pasar.muat(ctx); val data = baca(ctx); val k = turunkan(kode, data)
             val p = try { bongkar(data, k) } catch (e: Exception) { return null }
             simpanan(ctx).edit().putString("kunci", k.joinToString("") { "%02x".format(it) }).apply()
             return p
         }
         /** Mengambil program terbaru dari internet. Resep dan daftar belanja bisa berubah tanpa memasang ulang aplikasi. */
         fun unduh(ctx: Context, alamat: String): Program? = try {
-            Rinci.muat(ctx); val k = kunciTersimpan(ctx); val data = (URL(alamat).openConnection() as HttpURLConnection).run { connectTimeout = 15_000; readTimeout = 30_000; if (responseCode == 200) inputStream.use { it.readBytes() } else ByteArray(0) }
+            Rinci.muat(ctx); Pasar.muat(ctx); val k = kunciTersimpan(ctx); val data = (URL(alamat).openConnection() as HttpURLConnection).run { connectTimeout = 15_000; readTimeout = 30_000; if (responseCode == 200) inputStream.use { it.readBytes() } else ByteArray(0) }
             if (k == null || versi(data) <= versi(baca(ctx))) null else bongkar(data, k).also { val t = File(ctx.cacheDir, "program.baru"); t.writeBytes(data); t.copyTo(unduhan(ctx), overwrite = true); t.delete() }
         } catch (e: Exception) { null }
 
@@ -124,13 +137,14 @@ class Program(j: JSONObject) {
             val bersih = kode.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.ifEmpty { "-" }
             return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(bersih.toCharArray(), data.copyOfRange(KEPALA, KEPALA + 16), PUTARAN_KUNCI, 256)).encoded
         }
-        fun bongkar(data: ByteArray, kunci: ByteArray): Program {
+        fun bongkar(data: ByteArray, kunci: ByteArray) = Program(isi(data, kunci))
+        fun isi(data: ByteArray, kunci: ByteArray): JSONObject {
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.DECRYPT_MODE, SecretKeySpec(kunci, "AES"), GCMParameterSpec(128, data, KEPALA + 16, 12))
             c.updateAAD(data, 0, KEPALA); val mulai = KEPALA + 28
             val j = JSONObject(GZIPInputStream(c.doFinal(data, mulai, data.size - mulai).inputStream()).bufferedReader().readText())
             require(j.getInt("skema") == SKEMA) { "susunan program tidak dikenal" }
-            return Program(j)
+            return j
         }
     }
 }
