@@ -210,7 +210,7 @@ fun BarisCek(p: Poin, ya: Boolean, ubah: (Boolean) -> Unit) { val v = LocalView.
 /* ---- kendali ---- */
 @Composable
 fun Tombol(teks: String, modifier: Modifier = Modifier, utama: Boolean = false, aktif: Boolean = true, ikon: ImageVector? = null, tekan: () -> Unit) { val w = LokalWarna.current
-    Row(modifier.ketuk(aktif = aktif, tekan = tekan).clip(RoundedCornerShape(16.dp)).background(if (utama) w.isi else w.b1).heightIn(min = 52.dp).padding(horizontal = 22.dp).graphicsLayer { alpha = if (aktif) 1f else .4f }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+    Row(modifier.ketuk(aktif = aktif, tekan = tekan).clip(RoundedCornerShape(16.dp)).background(if (utama) w.isi else w.b1).heightIn(min = 52.dp).padding(horizontal = 16.dp).graphicsLayer { alpha = if (aktif) 1f else .4f }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         if (ikon != null) Icon(ikon, null, Modifier.size(20.dp), tint = if (utama) w.diAtasIsi else w.tinta); Teks(teks, tebal = true, warna = if (utama) w.diAtasIsi else w.tinta, rata = TextAlign.Center) } }
 @Composable
 fun TombolBulat(ikon: ImageVector, ket: String, modifier: Modifier = Modifier, ukuran: Dp = 54.dp, utama: Boolean = false, aktif: Boolean = true, isi: Color? = null, tekan: () -> Unit) { val w = LokalWarna.current

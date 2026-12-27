@@ -147,7 +147,7 @@ private fun Dikerjakan(m: Milik, harian: Harian, x: Tugas, kapan: String, centan
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             when (x.jenis) {
                 Jenis.MAKAN -> { if (masak) Tombol("Masak, ${x.menit} menit", Modifier.weight(1f), utama = true) { arah.buka("masak:${x.resep}") } else Tombol(if (x.selesai) "Dimakan" else "Sudah dimakan", Modifier.weight(1f), utama = !x.selesai, ikon = if (x.selesai) Ikon.Cek else null, tekan = centang)
-                    TombolBulat(Ikon.Tukar, "Tukar menu", aktif = !x.selesai) { arah.lembar = "tukar:${x.ke}" }; TombolBulat(Ikon.Buku, "Rincian dan resep") { arah.bukaMakan(m, x.ke) } }
+                    TombolBulat(Ikon.Tukar, "Tukar menu", ukuran = 50.dp, aktif = !x.selesai) { arah.lembar = "tukar:${x.ke}" }; TombolBulat(Ikon.Buku, "Rincian dan resep", ukuran = 50.dp) { arah.bukaMakan(m, x.ke) } }
                 Jenis.BEKAL -> { Tombol("Masak, ${x.menit} menit", Modifier.weight(1f), utama = !x.selesai) { arah.buka("masak:${x.resep}") }; TombolBulat(Ikon.Buku, "Resepnya") { arah.buka("resep:${x.resep}") } }
                 Jenis.TIMBANG -> Tombol(if (x.selesai) "Ubah berat hari ini" else "Catat berat", Modifier.weight(1f), utama = !x.selesai) { arah.lembar = "catat:bb" }
                 Jenis.LATIHAN -> Tombol(if (x.selesai) "Lihat latihan" else "Mulai latihan", Modifier.weight(1f), utama = !x.selesai) { arah.ke("gerak") }
