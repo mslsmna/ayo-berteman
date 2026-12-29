@@ -52,10 +52,11 @@ class BerkasMenuTest {
     @Test fun `latihan pengirim nggak ikut`() { val p = pasang(); assertEquals(0, p.getJSONObject("latihan").length()); assertEquals(7, p.getJSONArray("latihan_jadwal").length()) }
 
     private fun mulai(p: JSONObject) = LocalDate.parse(p.getJSONObject("awal").getString("mulai")); private fun belanja(p: JSONObject) = LocalDate.parse(p.getJSONObject("belanja").getString("mulai"))
-    private fun menuB(m: LocalDate, t: LocalDate) = maxOf(0L, DAYS.between(m, t)) / 7 % 2 == 1L
-    @Test fun `menu A dan B jatuh di minggu yang sama di dua HP`() = (0L..60L).forEach { g -> val t = hari.plusDays(g); val p = pasang(t); (0L..40L).forEach { n -> val x = belanja(p).plusDays(n + 2); assertEquals("$t $x", menuB(mulai(program), x), menuB(mulai(p), x)) } }
-    @Test fun `menu A dan B tetap sama kapan pun program pengirim mulai`() = listOf("2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04").forEach { m -> val a = contoh(); a.getJSONObject("awal").put("mulai", m)
-        val p = BerkasMenu.pasang(BerkasMenu.baca(BerkasMenu.buat(a))!!, hari, badan, 56.0, jatah, 1); (2L..40L).forEach { n -> val x = belanja(p).plusDays(n); assertEquals("$m $x", menuB(LocalDate.parse(m), x), menuB(mulai(p), x)) } }
+    /** Isi menu pada satu tanggal, menurut minggu 1 dan 2 yang bergantian sejak program itu mulai. */
+    private fun isi(p: JSONObject, m: LocalDate, t: LocalDate): String { val n = maxOf(0L, DAYS.between(m, t)); return p.getJSONArray(if (n / 7 % 2 == 1L) "minggu2" else "minggu1").getJSONObject((n % 7).toInt()).toString() }
+    @Test fun `menu di dua HP sama sejak hari pertama`() = (0L..60L).forEach { g -> val t = hari.plusDays(g); val p = pasang(t); (0L..40L).forEach { n -> val x = t.plusDays(n); assertEquals("$t $x", isi(program, mulai(program), x), isi(p, mulai(p), x)) } }
+    @Test fun `menunya tetap sama kapan pun program pengirim mulai`() = listOf("2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04").forEach { m -> val a = contoh(); a.getJSONObject("awal").put("mulai", m)
+        val p = BerkasMenu.pasang(BerkasMenu.baca(BerkasMenu.buat(a))!!, hari, badan, 56.0, jatah, 1); (0L..40L).forEach { n -> val x = hari.plusDays(n); assertEquals("$m $x", isi(a, LocalDate.parse(m), x), isi(p, mulai(p), x)) } }
     @Test fun `belanja pertama penerima sama dengan belanja berikutnya pengirim`() { (0L..60L).forEach { g -> val t = hari.plusDays(g); val b = belanja(pasang(t)); assertEquals(0L, DAYS.between(belanja(program), b) % 28); assertTrue("$t $b", !b.isBefore(t) && b.isBefore(t.plusDays(28))) } }
-    @Test fun `hari pertama menu selalu Senin kalau program pengirim mulai Senin`() { assertEquals(1, mulai(program).dayOfWeek.value); assertEquals(1, mulai(pasang()).dayOfWeek.value) }
+    @Test fun `menunya mulai di minggu ini, dari hari Seninnya`() = (0L..30L).forEach { g -> val t = hari.plusDays(g); val m = mulai(pasang(t)); assertEquals(1, m.dayOfWeek.value); assertTrue("$t $m", !m.isAfter(t) && DAYS.between(m, t) < 7) }
 }

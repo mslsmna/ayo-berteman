@@ -74,7 +74,9 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
     val pokok: List<Pokok> = p.pokok + listOfNotNull(singkong)
     private fun giziKarbo(nama: String): List<Double> { val x = pokok.find { it.nama == nama } ?: return NOL; val b = pasar.cari(x.barang) ?: return NOL; return b.gizi.map { it * x.mentah / 100 } }
     /** Karbo yang per kalorinya lebih mahal dari singkong, yang paling boros duluan. */
-    private fun bisaMurah(s: Setelan?): List<String> { val x = singkong ?: return emptyList(); if (kena(x.barang, s)) return emptyList(); fun tiapKkal(b: String): Double = pasar.cari(b)?.let { hargaBahan(b, it) / (it.isi * it.bersih * it.gizi[0]) } ?: 0.0
+    private fun bisaMurah(s: Setelan?): List<String> = synchronized(murahKini) { murahKini.getOrPut(s) { cariMurah(s) } }
+    private val murahKini = HashMap<Setelan?, List<String>>()
+    private fun cariMurah(s: Setelan?): List<String> { val x = singkong ?: return emptyList(); if (kena(x.barang, s)) return emptyList(); fun tiapKkal(b: String): Double = pasar.cari(b)?.let { hargaBahan(b, it) / (it.isi * it.bersih * it.gizi[0]) } ?: 0.0
         return p.pokok.filter { "beras" !in it.barang.lowercase() && tiapKkal(it.barang) > tiapKkal(x.barang) }.sortedByDescending { tiapKkal(it.barang) }.map { it.nama } }
     private fun hargaBahan(nama: String, b: Bahan) = k.harga[nama] ?: p.belanja.flatMap { it.barang }.find { it.nama == nama }?.hargaAwal ?: b.harga
 
@@ -84,12 +86,15 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
         /** Yang dihitung per butir dibulatkan, jadi dijumlah satu per satu. */
         fun ringan(f: Double) = ringan.map { it to porsiJudul(it.judul, f).second }.let { l -> doubleArrayOf(l.sumOf { (m, x) -> m.kkal * x } / 14, l.sumOf { (m, x) -> m.protein * x } / 14) }
         fun dengan(f: Porsi) = ringan(f.ringan).let { s -> (lauk[0] * f.lauk + karbo[0] * f.karbo + s[0] + lain[0]) to (lauk[1] * f.lauk + karbo[1] * f.karbo + s[1] + lain[1]) } }
-    private fun rata(r: Rencana): Rata { val l = DoubleArray(2); val c = DoubleArray(2); val s = mutableListOf<Makan>(); val x = DoubleArray(2)
-        duaMinggu.forEachIndexed { d, h -> h.makan.forEachIndexed { i, m0 -> val m = dimakan(d, m0)
-            if (m.resep != null) { val g = p.lauk[m.resep].gizi; val kb = karboMakan(m); val baru = p.lauk[r.lauk[masakanUntuk(d, i, m0)!!]].gizi
-                l[0] += baru[0].toDouble(); l[1] += baru[1].toDouble(); c[0] += kb[0]; c[1] += kb[1]; x[0] += m.kkal - g[0] - kb[0]; x[1] += m.protein - g[1] - kb[1] }
+    private fun rata(r: Rencana): Rata { val l = DoubleArray(2); tiapMasak.forEachIndexed { n, kali -> val g = p.lauk[r.lauk[n]].gizi; l[0] += g[0] * kali / 14.0; l[1] += g[1] * kali / 14.0 }; val (c, s, x) = rataTetap; return Rata(l, c, s, x) }
+    /** Berapa kali tiap masakan dimakan dalam dua minggu. */
+    private val tiapMasak: IntArray by lazy { IntArray(masakan.size).also { a -> duaMinggu.forEachIndexed { d, h -> h.makan.forEachIndexed { i, m -> masakanUntuk(d, i, m)?.let { a[it]++ } } } } }
+    /** Karbo, sarapan dan snack, lalu sisanya: sama saja apa pun lauknya. */
+    private val rataTetap: Triple<DoubleArray, List<Makan>, DoubleArray> by lazy { val c = DoubleArray(2); val s = mutableListOf<Makan>(); val x = DoubleArray(2)
+        duaMinggu.forEachIndexed { d, h -> h.makan.forEach { m0 -> val m = dimakan(d, m0)
+            if (m.resep != null) { val g = p.lauk[m.resep].gizi; val kb = karboMakan(m); c[0] += kb[0]; c[1] += kb[1]; x[0] += m.kkal - g[0] - kb[0]; x[1] += m.protein - g[1] - kb[1] }
             else if (ringan(m)) s += m else { x[0] += m.kkal.toDouble(); x[1] += m.protein.toDouble() } } }
-        listOf(l, c, x).forEach { a -> a.indices.forEach { a[it] /= 14.0 } }; return Rata(l, c, s, x) }
+        listOf(c, x).forEach { a -> a.indices.forEach { a[it] /= 14.0 } }; Triple(c, s, x) }
     private fun ringan(m: Makan) = m.resep == null && (m.jenis == "sarapan" || m.jenis.startsWith("snack"))
     /** Yang dimakan: bekal memakai masakan semalam. */
     private fun dimakan(d: Int, m: Makan) = if (m.bekal) semalam(d)?.takeIf { it.resep != null } ?: m else m
@@ -137,6 +142,8 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
         val utama = r.utama.flatten().toSet(); val bahan = r.bahan.mapIndexed { n, b -> if (!lauk || r.butuh.getOrNull(n).orEmpty().any { g -> g.any { it in utama } }) skalaBaris(b, f) else b }
         return Resep(r.judul, r.porsi, r.waktu, bahan, r.langkah, r.pasangan, r.simpan, r.catatan, r.gizi.map { (it * f).roundToInt() }, r.butuh, r.kelompok, r.utama, r.tempat, r.isi, r.gram + (if (lauk) (gramUtama[i].sum() * (f - 1)).roundToInt() else 0), r.cara) }
     fun gramMasak(i: Int, t: LocalDate): Double = gramUtama[i].sum() * bulan(bulanLauk(t)).porsi.lauk
+    /** Gram lauk mentah sekali makan. Nol kalau resepnya tidak menyebut gram. */
+    fun gramSekali(i: Int, t: LocalDate): Int = (gramMasak(i, t) / porsiResep(p.lauk[i]) / 10).roundToInt() * 10
 
     /* ---- belanja ---- */
     fun harga(b: Barang) = k.harga[b.tampil] ?: b.hargaAwal
@@ -147,8 +154,12 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
     private val gramUtama: List<List<Double>> by lazy { p.lauk.map { r -> r.utama.map { g -> r.bahan.indices.filter { i -> r.butuh.getOrNull(i).orEmpty().any { x -> x.any { it in g } } }.sumOf { gramBaris(r.bahan[it]) } } } }
     private fun pilihBarang(g: List<String>, s: Setelan?) = g.firstOrNull { it in jadwalTetap && !kena(it, s) } ?: g.firstOrNull { !kena(it, s) }
     /** Pemakaian dua minggu tiap bahan yang jumlahnya ikut porsi. */
-    private fun pakai(r: Rencana, f: Porsi, s: Setelan?): Map<String, Double> { val o = HashMap<String, Double>(); val murah = bisaMurah(s).take(r.murah)
-        masakan.forEachIndexed { n, m -> val x = p.lauk[r.lauk[n]]; x.utama.forEachIndexed { i, g -> pilihBarang(g, s)?.let { o.merge(it, gramUtama[r.lauk[n]][i] * (if (m.dua) 2 else 1) / porsiResep(x) * f.lauk, Double::plus) } } }
+    private fun pakai(r: Rencana, f: Porsi, s: Setelan?): Map<String, Double> { val o = HashMap(synchronized(tetapKini) { tetapKini.getOrPut(Triple(r.murah, f, s)) { pakaiTetap(r.murah, f, s) } }); val dipilih = HashMap<List<String>, String?>()
+        masakan.forEachIndexed { n, m -> val x = p.lauk[r.lauk[n]]; x.utama.forEachIndexed { i, g -> dipilih.getOrPut(g) { pilihBarang(g, s) }?.let { o.merge(it, gramUtama[r.lauk[n]][i] * (if (m.dua) 2 else 1) / porsiResep(x) * f.lauk, Double::plus) } } }
+        return o }
+    private val tetapKini = HashMap<Triple<Int, Porsi, Setelan?>, HashMap<String, Double>>()
+    /** Bagian yang sama saja apa pun lauknya: karbo, sarapan, dan snack. Dihitung sekali, karena mencari menu yang muat mencoba ribuan susunan lauk. */
+    private fun pakaiTetap(kaliMurah: Int, f: Porsi, s: Setelan?): HashMap<String, Double> { val o = HashMap<String, Double>(); val murah = bisaMurah(s).take(kaliMurah)
         duaMinggu.forEachIndexed { d, h -> h.makan.forEach { m0 -> val m = dimakan(d, m0)
             if (m.resep != null) pokok.find { it.nama == if (m.pokok in murah) "singkong" else m.pokok }?.let { o.merge(it.barang, it.mentah * f.karbo, Double::plus) }
             else p.cadangan[m.jenis]?.let { daftar -> val c = daftar.find { it.makan.judul == m.judul }?.takeIf { it.butuh.all { g -> pilihBarang(g, s) != null } } ?: daftar.firstOrNull { it.butuh.isNotEmpty() && it.butuh.all { g -> pilihBarang(g, s) != null } }

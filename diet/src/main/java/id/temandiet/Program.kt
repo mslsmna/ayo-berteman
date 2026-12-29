@@ -55,6 +55,8 @@ class Program(val isi: JSONObject) {
     private val j = isi
     /** Program yang disusun dari berkas menu, bukan dibuka dengan kode. Semua angkanya dihitung dari profil, dan tidak ada latihannya. */
     val tanpaKode = j.optBoolean("tanpaKode")
+    /** Latihan tidak ikut di berkas menu, jadi tab dan tugas latihannya tidak ditampilkan. */
+    val adaLatihan get() = latihan.isNotEmpty()
     val tanpaMenu get() = lauk.isEmpty() || menuA.all { it.makan.isEmpty() }
     val fase = j.getJSONArray("fase").obj { Fase(it.getString("nama"), it.getInt("dari"), it.getInt("ke"), it.getInt("kcal"), it.getInt("p"), it.getInt("c"), it.getInt("f"), it.getDouble("laju"), it.getInt("minggu")) }
     val menuA = menu(j.getJSONArray("minggu1")); val menuB = menu(j.getJSONArray("minggu2"))

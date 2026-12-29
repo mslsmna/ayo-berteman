@@ -29,7 +29,7 @@ class Harian(private val h: Hitung) {
         isi += belanja(t, if (libur) 9f else 17.25f)
         siapkan(t, if (libur) 10.5f else 18f, isi.any { it.jenis == Jenis.BELANJA && !it.selesai })?.let { isi += it }
         if (jalan) { isi += makan(t, log.makan)
-            val jam = jamDari("^(latihan|stepper)", 17.5f); isi += Tugas(Jenis.LATIHAN, jam, jam - .5f, 21.5f, h.namaLatihan(t.dayOfWeek.value - 1), "", log.gerak) }
+            val jam = jamDari("^(latihan|stepper)", 17.5f); if (p.adaLatihan) isi += Tugas(Jenis.LATIHAN, jam, jam - .5f, 21.5f, h.namaLatihan(t.dayOfWeek.value - 1), "", log.gerak) }
         if (h.hariKe(t) == -1) a.menu(h.mulai).makan.firstOrNull { it.bekal && it.resep != null }?.let { x -> val menit = menitMasak(x.resep!!)
             isi += Tugas(Jenis.BEKAL, 18.5f, 17.5f, 22f, x.nama, x.pendamping.joinToString(", ").replaceFirstChar { it.uppercase() }, c.cek(kunciMasak(t, x.resep)), resep = x.resep, menit = menit, sekalian = sekalian(t, "Masak 2 porsi, 1 buat bekal ${h.mulai.hari}")) }
         malam(t, jamDari("^(pindahkan|cairkan|rendam)", 21f))?.let { isi += it }

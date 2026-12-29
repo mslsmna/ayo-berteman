@@ -27,7 +27,10 @@ class DaftarBahan(isi: String) {
 
     private fun kata(t: String) = t.lowercase().replace(Regex("\\(.*?\\)"), "").trim().split(Regex("\\s+"))
     /** Nama terpanjang yang cocok, asal kata sisanya cuma penjelas. "Jeruk nipis" bukan "Jeruk". */
-    fun cari(nama: String): Bahan? { val k = kata(nama); return semua.filter { b -> val x = kata(b.nama); k.size >= x.size && k.subList(0, x.size) == x && k.drop(x.size).all { it in PENJELAS } }.maxByOrNull { it.nama.length } }
+    fun cari(nama: String): Bahan? = synchronized(ketemu) { if (nama in ketemu) ketemu[nama] else { val k = kata(nama); semua.zip(kataSemua).filter { (_, x) -> k.size >= x.size && k.subList(0, x.size) == x && k.drop(x.size).all { it in PENJELAS } }.map { it.first }.maxByOrNull { it.nama.length }.also { ketemu[nama] = it } } }
+    private val kataSemua = semua.map { kata(it.nama) }
+    /** Hasil pencarian diingat, karena hitungan budget menanyakan nama yang sama ribuan kali. */
+    private val ketemu = HashMap<String, Bahan?>()
 
     /** Berapa gram pengganti yang setara: lauk menurut protein, sayur sama berat, sisanya menurut kalori. Dibulatkan ke 10 g. */
     fun setara(dari: Bahan, ke: Bahan, gram: Int): Int = when (dari.kelompok) { "laut", "lauk" -> gram * dari.gizi[1] / ke.gizi[1]; "hijau", "sayur" -> gram.toDouble(); else -> gram * dari.gizi[0] / ke.gizi[0] }.let { (it / 10).roundToInt() * 10 }

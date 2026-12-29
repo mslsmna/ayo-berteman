@@ -126,7 +126,7 @@ class Hitung(val p: Program, val c: Catatan, private val pasar: DaftarBahan = Pa
     val latihanHariIni get() = p.jadwalLatihan[hariIni().dayOfWeek.value - 1].second
     val kunciLatihan get() = hariIni().toString() + fase.nama
     /** Susunan penghitung waktu, diturunkan dari tabel latihan di program supaya angkanya selalu sama. */
-    fun susunLatihan(): List<Langkah> {
+    fun susunLatihan(): List<Langkah> { if (!p.adaLatihan) return emptyList()
         val nomorFase = nomorFase; val x = p.latihan.getValue(fase.nama); val m = mingguKe; val ringan = mingguRingan
         val bolehRoller = nomorFase > 0 || m >= 3
         val (cepat, santai) = when (nomorFase) { 0 -> 30 to 60; 1 -> 45 to 45; else -> 30 to 30 }

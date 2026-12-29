@@ -250,7 +250,7 @@ class MenuAdaptif(private val h: Hitung) {
     /** Takaran karbo sekali makan pada tanggal itu, sesudah dimasak. Null kalau tidak ada karbonya. */
     fun takarKarbo(m: Makan, t: LocalDate): Int? { val x = h.selaras.pokok.find { it.nama == m.pokok } ?: return null; val g = x.matang * h.selaras.porsi(t).karbo; val beli = dibeli(x.barang, t); return if (beli != null) h.setara(h.bahan(x.barang)!!, beli, x.mentah * h.selaras.porsi(t).karbo) else (g / 10).roundToInt() * 10 }
     /** Gram lauk mentah sekali makan. Null kalau resepnya tidak menyebut gram. */
-    fun takarLauk(m: Makan, t: LocalDate): Int? = m.resep?.let { r -> (h.selaras.gramMasak(r, t) / porsi(p.lauk[r]) / 10).roundToInt() * 10 }?.takeIf { it > 0 }
+    fun takarLauk(m: Makan, t: LocalDate): Int? = m.resep?.let { r -> h.selaras.gramSekali(r, t) }?.takeIf { it > 0 }
     /** Porsi oat yang direndam sekaligus malam ini. Direndam Sabtu dan Selasa malam, ditambah malam sebelum program mulai. */
     fun rendamOat(t: LocalDate): Int { val malam = { d: LocalDate -> d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.TUESDAY }
         if (!malam(t) && t.plusDays(1) != h.mulai || t.plusDays(1) < h.mulai) return 0
