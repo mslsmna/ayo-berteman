@@ -52,19 +52,28 @@ class JalanTest {
     private fun tab(t: String) { segar(); val o = hp.findObjects(By.text(t)); (if (hp.displayWidth > hp.displayHeight) o.minBy { it.visibleCenter.x } else o.maxBy { it.visibleCenter.y }).click(); SystemClock.sleep(900) }
     /** Mengetik lewat papan ketik, seperti pemakai. */
     private fun isi(label: String, t: String) { sentuh(By.desc(label)); hp.executeShellCommand("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL".repeat(12) + " KEYCODE_FORWARD_DEL".repeat(12)); hp.executeShellCommand("input text $t"); SystemClock.sleep(900) }
+    /** Papan ketik ditutup kalau memang lagi terbuka, supaya halamannya tidak ikut mundur. */
+    private fun tutupKetik() { if ("mInputShown=true" in hp.executeShellCommand("dumpsys input_method")) { hp.pressBack(); SystemClock.sleep(900) } }
     private fun ada(t: String) = cari(By.textContains(t)) != null
     private fun ket(t: String, geser: Boolean = true) = sentuh(By.descContains(t), geser)
     private fun naik() { repeat(8) { hp.swipe(hp.displayWidth / 2, hp.displayHeight / 3, hp.displayWidth / 2, hp.displayHeight * 9 / 10, 12) }; SystemClock.sleep(600) }
     private fun kembali() { hp.pressBack(); SystemClock.sleep(900) }
 
-    @Test fun a_kode() {
-        buka(SELASA); potret("kode")
-        if (app.milik == null) {
-            isi("Kode program", "SALAH-1234"); tekan("Buka program", false); tunggu(By.textContains("nggak cocok"), false); potret("kode-salah")
-            isi("Kode program", "uji-coba"); tekan("Buka program", false)
-        }
-        tunggu(By.desc("Rincian dan resep"), false); potret("terang-hari")
+    /** HP baru tanpa kode: profil dulu, lalu menunya dari berkas yang diketuk di aplikasi pesan. Kode baru dimasukkan belakangan, dan catatannya tetap ada. */
+    @Test fun a_tanpaKode() {
+        buka(SELASA); potret("buka-pertama"); assertTrue("masih kosong", app.milik == null)
+        tekan("Isi profil", false); SystemClock.sleep(700); isi("Tinggi (cm)", "158"); isi("Berat (kg)", "61"); isi("Umur", "27"); isi("Target (kg)", "55"); tutupKetik(); tekan("Perempuan"); SystemClock.sleep(700); potret("isi-profil"); tekan("Udang"); tekan("Udang"); turun(); turun(); potret("isi-profil-bawah"); tekan("Simpan")
+        tunggu(By.text("Tinggal menunya"), false); potret("tunggu-menu"); bukaBerkas("bukan-menu.txt", "halo"); tunggu(By.textContains("bukan menu dari Rantang"), false); potret("berkas-salah")
+        val asal = Program.isi(app.assets.open("program.kunci").use { it.readBytes() }, Program.turunkan(KODE, app.assets.open("program.kunci").use { it.readBytes() })); bukaBerkas("menu-rantang.txt", BerkasMenu.buat(asal))
+        tunggu(By.desc("Rincian dan resep"), false); potret("tanpa-kode-hari"); val m = app.milik!!; assertTrue(m.program.tanpaKode); assertTrue("tab latihan nggak ada", cari(By.text("Latihan")) == null); assertEquals(jatah(Badan(158.0, 61.0, 27, false), 55.0).kkal, m.hitung.fase.kkal)
+        ket("Rincian dan resep", false); SystemClock.sleep(800); potret("tanpa-kode-takaran"); kembali(); tab("Dapur"); potret("tanpa-kode-menu"); tekan("Belanja", false); SystemClock.sleep(700); potret("tanpa-kode-belanja"); tab("Progres"); SystemClock.sleep(900); potret("tanpa-kode-progres"); alat.runOnMainSync { c.catatBerat("60,4") }
+        ket("Lainnya", false); SystemClock.sleep(700); potret("tanpa-kode-lainnya"); assertTrue("jadwal nggak ada", !ada("Jadwal harian")); tekan("Berkas menu"); potret("berkas-menu"); tekan("Aku punya kode program", false); SystemClock.sleep(700); potret("kode")
+        isi("Kode program", "SALAH-1234"); tekan("Buka program", false); tunggu(By.textContains("nggak cocok"), false); potret("kode-salah"); isi("Kode program", "uji-coba"); tekan("Buka program", false)
+        tunggu(By.desc("Rincian dan resep"), false); assertTrue(!app.milik!!.program.tanpaKode); assertEquals("catatannya tetap ada", 60.4, c.beratKini, .001); assertEquals(158.0, c.profilKini.badan.tinggi, .001); potret("terang-hari")
     }
+    /** Seperti berkas yang diketuk di aplikasi pesan. */
+    private fun bukaBerkas(nama: String, isi: String) { val f = File(File(app.cacheDir, "kirim").apply { mkdirs() }, nama); f.writeText(isi)
+        app.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".berkas", f), "text/plain").setPackage(app.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)); SystemClock.sleep(2500) }
     @Test fun b_hariIni() {
         val pagi = LocalDateTime.of(2027, 1, 5, 6, 0); siap(pagi); val h = app.milik!!.hitung; val f = h.fase; val log = { c.log(hariIni()) }; val harian = Harian(h); fun kini() = Harian.sekarang(harian.tugas(), jam().toLocalTime().let { it.hour + it.minute / 60f })!!
         // Pagi: timbang dulu, lalu sarapan. Sesudah dicentang, tugas berikutnya naik sendiri.
@@ -108,7 +117,7 @@ class JalanTest {
         tekan("Belanja", false); SystemClock.sleep(700); potret("belanja"); assertTrue("halaman stok sudah dilepas", cari(By.text(a.kalauAda.first().jenis.nama)) == null); val v = a.jadwal.last { it.jenis.id == "dua" && it.tanggal!! <= hariIni() }; val t = v.tanggal!!; tekan("${t.hari} ${t.dayOfMonth} ${t.bulan}"); potret("belanja-daftar")
         // Yang tidak dicentang dianggap tidak ada, dan menunya langsung ikut.
         val semula = a.berubah; alat.runOnMainSync { v.jenis.barang.filter { it.nama !in listOf("Tuna", "Telur", "Cakalang") }.forEach { c.aturCek(v.kunci(it.nama), true) } }; assertTrue(a.berubah > semula); SystemClock.sleep(700); tunggu(By.textContains("menu menyesuaikan"), false); potret("belanja-dicentang")
-        val b = v.jenis.barang[0]; ket("Harga dan cara simpan ${b.nama}"); SystemClock.sleep(900); val lama = m.hitung.belanjaSebulan; isi("Harga per ${b.satuan} (Rp)", "99000"); potret("belanja-harga"); assertEquals(99_000, m.hitung.harga(b)); assertTrue(m.hitung.belanjaSebulan != lama); kembali(); kembali(); SystemClock.sleep(600); naik(); tekan("${a.berubah} menu menyesuaikan", false); SystemClock.sleep(1200); potret("menu-menyesuaikan"); tekan("Belanja", false); SystemClock.sleep(700); potret("belanja-kurang"); repeat(4) { turun() }; potret("belanja-bawah")
+        val b = v.jenis.barang[0]; ket("Harga, pengganti, dan cara simpan ${b.tampil}"); SystemClock.sleep(900); val lama = m.hitung.belanjaSebulan; isi("Harga per ${b.satuan} (Rp)", "99000"); potret("belanja-harga"); assertEquals(99_000, m.hitung.harga(b)); assertTrue(m.hitung.belanjaSebulan != lama); kembali(); kembali(); SystemClock.sleep(600); naik(); tekan("${a.berubah} menu menyesuaikan", false); SystemClock.sleep(1200); potret("menu-menyesuaikan"); tekan("Belanja", false); SystemClock.sleep(700); potret("belanja-kurang"); repeat(4) { turun() }; potret("belanja-bawah")
         tekan("Resep", false); tekan("Semua", false); potret("resep-kurang"); tekan("Siapkan", false); SystemClock.sleep(700); potret("siapkan"); val pl = a.paket(); assertTrue("plastik ${pl.size}", pl.isNotEmpty() && pl.all { it.ruang.size in 1..2 }); tekan("Isi plastik lauk"); SystemClock.sleep(900); potret("plastik"); tekan("Bumbu kuning dasar"); tunggu(By.text("Mulai masak")); potret("plastik-bumbu"); kembali(); naik(); turun(); potret("plastik-isi"); alat.runOnMainSync { pl.first().ruang.forEach { c.aturCek(it.kunci, true) } }; SystemClock.sleep(700); potret("plastik-dicentang"); repeat(6) { turun() }; potret("plastik-bawah"); kembali(); SystemClock.sleep(700); naik(); potret("siapkan-terisi"); repeat(4) { turun() }; potret("siapkan-bawah"); tekan("Malam hari, 3 menit"); potret("malam"); kembali()
         tekan("Belanja", false); SystemClock.sleep(700); naik(); val s = a.jadwal.first { it.jenis.id == "bln" }; val u = s.tanggal!!; tekan("${u.hari} ${u.dayOfMonth} ${u.bulan}"); SystemClock.sleep(700); tunggu(By.text("Centang semua"), false); hp.findObjects(By.text("Centang semua")).first().click(); SystemClock.sleep(900); potret("centang-semua"); assertTrue(s.jenis.barang.all { c.cek(s.kunci(it.nama)) })
         alat.runOnMainSync { c.centangSemua(v.jenis.barang.map { v.kunci(it.nama) }, true) }; assertEquals(semula, a.berubah)
@@ -129,7 +138,7 @@ class JalanTest {
     }
     @Test fun f_lain() {
         siap(SELASA, "terang") { c.catatBerat("78"); c.aturOnline("contoh1", "60", hariIni()) }; tunggu(By.textContains("Pesan biji selasih")); potret("pesan"); tekan("Pesan biji selasih"); SystemClock.sleep(900); potret("pesan-buka"); kembali(); naik()
-        ket("Lainnya", false); potret("lainnya"); tekan("Pengingat"); potret("pengingat"); kembali(); naik(); for (x in listOf("Jadwal harian", "Aturan", "Fase", "Kalau ada acara", "Kebiasaan", "Tips rasa", "Cadangan", "Profil dan tentang", "Pembaruan aplikasi")) { tekan(x); potret(x.lowercase().replace(' ', '-')); kembali() }
+        ket("Lainnya", false); potret("lainnya"); tekan("Pengingat"); potret("pengingat"); kembali(); naik(); for (x in listOf("Jadwal harian", "Aturan", "Fase", "Kalau ada acara", "Kebiasaan", "Tips rasa", "Cadangan", "Tentang Rantang", "Pembaruan aplikasi")) { tekan(x); potret(x.lowercase().replace(' ', '-')); kembali() }
         kembali(); tab("Dapur"); potret("terang-menu"); tekan("Resep", false); SystemClock.sleep(600); potret("terang-resep"); tekan("Belanja", false); SystemClock.sleep(600); potret("terang-belanja"); tab("Progres"); SystemClock.sleep(900); potret("terang-progres"); tab("Latihan"); SystemClock.sleep(900); potret("terang-latihan")
         siap(LocalDateTime.of(2026, 12, 18, 8, 0)); tunggu(By.text("Mulai 3 hari lagi")); potret("sebelum-mulai")
         // Lewat tengah malam selagi aplikasinya terbuka, di tiap tab.
@@ -141,6 +150,26 @@ class JalanTest {
         val f = File(map, "laporan.pdf"); alat.runOnMainSync { f.outputStream().use { Laporan(app, app.milik!!).tulis(it) } }
         PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)).use { r -> assertTrue("${r.pageCount} halaman", r.pageCount in 3..4); for (i in 0 until r.pageCount) r.openPage(i).use { p -> val b = Bitmap.createBitmap(p.width * 2, p.height * 2, Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }; p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); File(map, "laporan-${i + 1}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
         tab("Progres"); SystemClock.sleep(1200); potret("progres-dua-bulan"); turun(); turun(); potret("progres-dua-bulan-bawah"); tab("Latihan"); potret("latihan-seminggu"); tab("Hari ini"); potret("hari-dua-bulan")
+    }
+    /** Profil diubah, dilihat dulu bedanya, lalu disimpan. Sesudah itu semua angkanya ikut, dan bisa dikembalikan. */
+    @Test fun h_profil() {
+        siap(SELASA, "terang"); val h = app.milik!!.hitung; val dulu = h.fase.kkal; val besok = hariIni().plusDays(1); ket("Lainnya", false); potret("lainnya-kamu"); tekan("Profil"); SystemClock.sleep(700); potret("profil"); val asal = c.profilKini
+        isi("Berat (kg)", "88"); isi("Umur", "40"); tutupKetik(); potret("profil-diketik"); tekan("Lihat yang berubah"); SystemClock.sleep(1500); potret("yang-berubah"); assertTrue("belum tersimpan", c.setelan.isEmpty()); turun(); turun(); potret("yang-berubah-bawah"); tekan("Batal"); SystemClock.sleep(900); assertTrue(c.setelan.isEmpty()); naik(); tunggu(By.text("175"), false)
+        isi("Berat (kg)", "88"); isi("Umur", "40"); tutupKetik(); tekan("Lihat yang berubah"); SystemClock.sleep(1500); tekan("Simpan"); SystemClock.sleep(900); assertEquals(88.0, c.profilKini.badan.berat, .001); assertEquals(40, c.profilKini.badan.umur); val baru = h.selaras.jatah(besok)!!.kkal; assertTrue("$dulu jadi $baru", baru < dulu); naik(); potret("profil-tersimpan"); assertEquals("hari ini belum berubah", dulu, h.fase.kkal)
+        jam = { SELASA.plusDays(1) }; buka(SELASA.plusDays(1)); assertEquals(baru, h.fase.kkal); potret("hari-porsi-baru"); ket("Rincian dan resep", false); SystemClock.sleep(800); potret("rincian-porsi-baru"); kembali(); tab("Dapur"); potret("menu-porsi-baru"); alat.runOnMainSync { c.simpanProfil(asal) }; assertEquals(dulu, h.selaras.jatah(hariIni().plusDays(1))!!.kkal)
+    }
+    /** Budget yang muat, yang nggak muat, lalu barang yang diganti waktu belanja. */
+    @Test fun i_budget() {
+        siap(SELASA, "terang"); val h = app.milik!!.hitung; val s = { h.selaras }; val b = s().pilihanBulan().first(); val semula = s().bulan(b).nilai.biaya; val rendah = h.coba(c.keadaan.dengan(s().mulai(b), 100_000)).bulan(b).hasil!!.terendah; val muat = (semula + rendah) / 2 / 10_000 * 10_000
+        tab("Dapur"); tekan("Belanja", false); SystemClock.sleep(700); potret("belanja-budget"); tekan("Atur budget"); SystemClock.sleep(1200); potret("budget"); isi("Budget sebulan (Rp)", "$muat"); SystemClock.sleep(2500); tutupKetik(); potret("budget-muat"); assertEquals(muat, s().budget(b)); assertTrue("belanja ${s().bulan(b).nilai.biaya} budget $muat", s().bulan(b).nilai.biaya <= muat); turun(); turun(); potret("budget-muat-bawah"); naik()
+        isi("Budget sebulan (Rp)", "500000"); SystemClock.sleep(2500); tutupKetik(); tunggu(By.textContains("belum cukup")); potret("budget-kurang"); tekan("Pakai ${rupiah(rendah)}"); SystemClock.sleep(1800); assertEquals(rendah, s().budget(b)); naik(); potret("budget-terendah"); kembali()
+        val a = h.adaptif; val k = a.jadwal.first { it.tanggal!! >= hariIni() && s().penggantiBarang(it.jenis.barang[0].nama, it.tanggal!!).isNotEmpty() }; val x = k.jenis.barang[0]; val t = k.tanggal!!; val ke = s().penggantiBarang(x.nama, t).first().nama; tekan("${t.hari} ${t.dayOfMonth} ${t.bulan}"); SystemClock.sleep(900); ket("Harga, pengganti, dan cara simpan ${x.nama}"); SystemClock.sleep(1200); potret("pengganti")
+        val lembar = tunggu(By.text("Kalau nggak dapat, ganti dengan"), false); (lembar.parent?.findObject(By.text(ke)) ?: hp.findObjects(By.text(ke)).last()).click(); SystemClock.sleep(900); potret("pengganti-dipilih"); assertEquals(ke, c.gantiBarang(k.kunci(x.nama))); kembali(); SystemClock.sleep(600); potret("belanja-diganti"); assertTrue(ada("ganti ${kalimat(x.nama).lowercase()}"))
+    }
+    /** Berkas menu siap dikirim: lembar pilihan aplikasinya muncul, dan isinya bisa dibaca lagi. */
+    @Test fun j_kirim() {
+        siap(SELASA, "terang"); ket("Lainnya", false); tekan("Menu buat HP lain"); SystemClock.sleep(700); potret("kirim-menu"); turun(); turun(); potret("kirim-menu-bawah"); naik(); tekan("Kirim berkas menu"); SystemClock.sleep(2500); potret("kirim-lewat"); val f = File(app.cacheDir, "kirim/menu-rantang.txt"); assertTrue(BerkasMenu.baca(f.readText()) != null); hp.pressBack(); SystemClock.sleep(900)
+        bukaBerkas("menu-rantang.txt", f.readText()); tunggu(By.textContains("memakai kode program"), false); potret("berkas-di-hp-kode"); assertTrue(!app.milik!!.program.tanpaKode)
     }
     companion object { private const val KODE = "UJICOBA"; private val SELASA = LocalDateTime.of(2027, 1, 5, 12, 30); private var n = 0 }
 }

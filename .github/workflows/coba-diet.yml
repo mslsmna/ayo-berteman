@@ -30,6 +30,9 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.10.2" }
+      - name: Uji hitungan
+        if: matrix.nama == 'hp'
+        run: gradle :diet:testDebugUnitTest --no-daemon
       - name: Bangun
         run: gradle :diet:assembleDebug :diet:assembleDebugAndroidTest --no-daemon
       - name: Nyalakan KVM

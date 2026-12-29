@@ -44,6 +44,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -139,11 +140,11 @@ fun Teks(t: String, modifier: Modifier = Modifier, ukuran: Int = 16, tebal: Bool
 fun Redup(t: String, modifier: Modifier = Modifier, ukuran: Int = 15, miring: Boolean = false, rata: TextAlign = TextAlign.Start, baris: Int = Int.MAX_VALUE) = Teks(t, modifier, ukuran, warna = LokalWarna.current.redup, miring = miring, rata = rata, baris = baris)
 @Composable
 fun Judul(t: String, modifier: Modifier = Modifier, ukuran: Int = 25, baris: Int = Int.MAX_VALUE) = Text(t, modifier.semantics { heading() }, style = gaya(ukuran, FontWeight.SemiBold, LokalWarna.current.tinta, baris = 1.18f), maxLines = baris)
-/** Angka besar. Ukurannya dalam dp supaya tetap muat saat huruf HP diperbesar. Kerning dimatikan, karena titik di "1.703" jadi terjepit di antara angkanya. */
+/** Angka besar. Ukurannya dalam dp supaya tetap muat saat huruf HP diperbesar, dan mengecil sedikit kalau kolomnya sempit. Kerning dimatikan, karena titik di "1.703" jadi terjepit di antara angkanya. */
 @Composable
 fun Angka(t: String, modifier: Modifier = Modifier, ukuran: Int = 68, warna: Color = LokalWarna.current.tinta, rata: TextAlign = TextAlign.Start) {
-    val u = with(LocalDensity.current) { ukuran.dp.toSp() }
-    Text(t, modifier, style = TextStyle(warna, u, FontWeight.Medium, fontFamily = Instrumen, letterSpacing = (-.02).em, lineHeight = u, lineHeightStyle = Tengah, fontFeatureSettings = if (ukuran < 40) "tnum" else "pnum, kern 0"), maxLines = 1, softWrap = false, textAlign = rata)
+    var muat by remember(t, ukuran) { mutableFloatStateOf(1f) }; val u = with(LocalDensity.current) { (ukuran * muat).dp.toSp() }
+    Text(t, modifier, style = TextStyle(warna, u, FontWeight.Medium, fontFamily = Instrumen, letterSpacing = (-.02).em, lineHeight = u, lineHeightStyle = Tengah, fontFeatureSettings = if (ukuran < 40) "tnum" else "pnum, kern 0"), maxLines = 1, softWrap = false, textAlign = rata, onTextLayout = { if (it.didOverflowWidth && muat > .6f) muat -= .05f })
 }
 /** Angka yang berjalan ke nilai barunya. */
 @Composable
@@ -210,7 +211,7 @@ fun BarisCek(p: Poin, ya: Boolean, ubah: (Boolean) -> Unit) { val v = LocalView.
 /* ---- kendali ---- */
 @Composable
 fun Tombol(teks: String, modifier: Modifier = Modifier, utama: Boolean = false, aktif: Boolean = true, ikon: ImageVector? = null, tekan: () -> Unit) { val w = LokalWarna.current
-    Row(modifier.ketuk(aktif = aktif, tekan = tekan).clip(RoundedCornerShape(16.dp)).background(if (utama) w.isi else w.b1).heightIn(min = 52.dp).padding(horizontal = 16.dp).graphicsLayer { alpha = if (aktif) 1f else .4f }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+    Row(modifier.ketuk(aktif = aktif, tekan = tekan).clip(RoundedCornerShape(16.dp)).background(if (utama) w.isi else w.b1).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp).graphicsLayer { alpha = if (aktif) 1f else .4f }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         if (ikon != null) Icon(ikon, null, Modifier.size(20.dp), tint = if (utama) w.diAtasIsi else w.tinta); Teks(teks, tebal = true, warna = if (utama) w.diAtasIsi else w.tinta, rata = TextAlign.Center) } }
 @Composable
 fun TombolBulat(ikon: ImageVector, ket: String, modifier: Modifier = Modifier, ukuran: Dp = 54.dp, utama: Boolean = false, aktif: Boolean = true, isi: Color? = null, tekan: () -> Unit) { val w = LokalWarna.current

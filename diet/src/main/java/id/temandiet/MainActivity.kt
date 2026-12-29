@@ -80,11 +80,11 @@ class Aplikasi : Application() {
     val tanpaKode by lazy { HpTanpaKode(SimpananBerkas(java.io.File(filesDir, "tanpa-kode.json"))) }
     var versiTanpaKode by mutableIntStateOf(0); private set
     fun segarkan() { versiTanpaKode++ }
-    /** Berkas menu yang dibuka dari aplikasi lain, menunggu dipasang. `berkasSalah` naik kalau isinya bukan menu Rantang. */
+    /** Berkas menu yang dibuka dari aplikasi lain, menunggu dipasang. `berkasSalah` nyala kalau isinya bukan menu Rantang. */
     var berkasMasuk by mutableStateOf<org.json.JSONObject?>(null); private set
-    var berkasSalah by mutableIntStateOf(0); private set
-    fun terima(x: org.json.JSONObject?) { if (x == null) berkasSalah++ else berkasMasuk = x }
-    fun lepasBerkas() { berkasMasuk = null }
+    var berkasSalah by mutableStateOf(false); private set
+    fun terima(x: org.json.JSONObject?) { berkasSalah = x == null; berkasMasuk = x }
+    fun lepasBerkas() { berkasMasuk = null; berkasSalah = false }
     /** Memasang menu dari berkas. Profil dan catatan yang sudah ada tetap dipakai. */
     fun pasangMenu(menu: org.json.JSONObject?): Boolean { berkasMasuk = null; val lama = milik; if (menu == null || lama != null && !lama.program.tanpaKode) return false; val s = lama?.catatan?.profilKini ?: tanpaKode.profil ?: return false
         if (!tanpaKode.pasang(menu, s)) return false; pakai(tanpaKode.program ?: return false); milik!!.catatan.let { c -> if (c.setelan.isEmpty()) c.simpanProfil(Setelan(hariIni(), s.badan, s.target, s.nggak)) }; return true }
@@ -134,7 +134,7 @@ private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSav
     val daftarTab = remember(m) { SEMUA_TAB.filter { it.id != "gerak" || m.program.adaLatihan } }; LaunchedEffect(m) { if (arah.tab == "gerak" && !m.program.adaLatihan) arah.ke("hari") }
     // Belanja yang sudah jalan dikunci susunan lauknya, supaya harga atau budget baru tidak mengganti yang sudah dibeli.
     LaunchedEffect(m, tanggal) { snapshotFlow { m.catatan.versi }.collect { m.hitung.bekukan() } }
-    val app = LocalContext.current.applicationContext as Aplikasi; LaunchedEffect(app.berkasMasuk) { if (app.berkasMasuk != null && arah.tumpuk.lastOrNull() != "berkas") arah.buka("berkas") }
+    val app = LocalContext.current.applicationContext as Aplikasi; LaunchedEffect(app.berkasMasuk, app.berkasSalah) { if ((app.berkasMasuk != null || app.berkasSalah) && arah.tumpuk.lastOrNull() != "berkas") arah.buka("berkas") }
     LaunchedEffect(Unit) { while (true) { delay(3_000); if (tanggal != hariIni()) { tanggal = hariIni(); m.penghitung.segarkan() } } }
     BackHandler(arah.tab != "hari" || arah.tumpuk.isNotEmpty()) { arah.kembali() }
     val layar = LocalView.current; DisposableEffect(m.penghitung.jalan) { layar.keepScreenOn = m.penghitung.jalan; onDispose { layar.keepScreenOn = false } }
@@ -155,14 +155,14 @@ private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSav
         if (arah.lembar.isNotEmpty()) Lembar({ arah.lembar = "" }) { tutup -> IsiLembar(m, arah.lembar, tutup) }
     } }
 @Composable
-private fun Halaman(m: Milik, alamat: String) { val p = m.program; val isi = alamat.substringAfter(':', ""); val jenis = alamat.substringBefore(':')
-    Isi { KepalaHalaman(when (jenis) { "belanja" -> LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "pengingat" -> "Pengingat"; "profil" -> "Profil"; "berubah" -> "Yang berubah"; "budget" -> "Budget belanja"; "berkas" -> if (p.tanpaKode) "Berkas menu" else "Menu buat HP lain"; "tentang" -> "Tentang Rantang"; else -> "" }, true) }
+private fun Halaman(m: Milik, alamat: String) { val p = m.program; val arah = LokalArah.current; val isi = alamat.substringAfter(':', ""); val jenis = alamat.substringBefore(':')
+    Isi { KepalaHalaman(when (jenis) { "belanja" -> LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "pengingat" -> "Pengingat"; "profil" -> "Profil"; "berubah" -> "Yang berubah"; "budget" -> "Budget belanja"; "berkas" -> if (p.tanpaKode) "Berkas menu" else "Menu buat HP lain"; "tentang" -> "Tentang Rantang"; "kode" -> "Kode program"; else -> "" }, true) }
     when (jenis) { "resep" -> HalamanResep(m, isi.substringBefore(':').toInt(), isi.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) } ?: hariIni()); "gerak" -> HalamanGerakan(m, isi); "belanja" -> HalamanBelanja(m, isi); "pulang" -> HalamanPulang(m, isi); "malam" -> HalamanMalam(m); "plastik" -> HalamanPlastik(m); "aman" -> HalamanAman(m); "latihan" -> HalamanLatihan(m); "riwayat" -> HalamanRiwayat(m); "jadwal" -> HalamanJadwal(m)
-        "aturan" -> HalamanAturan(m); "fase" -> HalamanFase(m); "acara" -> HalamanAcara(m); "kebiasaan" -> HalamanKebiasaan(m); "rasa" -> HalamanTeks(p.enak + p.oat); "pembaruan" -> HalamanPembaruan(); "cadangan" -> HalamanCadangan(m); "pengingat" -> HalamanPengingat(m); "berubah" -> HalamanBerubah(m, isi); "budget" -> HalamanBudget(m); "berkas" -> HalamanBerkas(m); "tentang" -> HalamanTentang(m); else -> HalamanProfil(m) }
+        "aturan" -> HalamanAturan(m); "fase" -> HalamanFase(m); "acara" -> HalamanAcara(m); "kebiasaan" -> HalamanKebiasaan(m); "rasa" -> HalamanTeks(p.enak + p.oat); "pembaruan" -> HalamanPembaruan(); "cadangan" -> HalamanCadangan(m); "pengingat" -> HalamanPengingat(m); "berubah" -> HalamanBerubah(m, isi); "budget" -> HalamanBudget(m); "berkas" -> HalamanBerkas(m); "tentang" -> HalamanTentang(m); "kode" -> Isi { IsiKode(LocalContext.current.applicationContext as Aplikasi) { arah.ke("hari") } }; else -> HalamanProfil(m) }
     Celah(32.dp) }
 @Composable
 fun KepalaHalaman(judul: String, kembali: Boolean = false) { val arah = LokalArah.current
-    Column(Modifier.statusBarsPadding().padding(top = 6.dp, bottom = 16.dp)) { if (kembali) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.offset(x = (-13).dp).ketuk { arah.kembali() }.size(48.dp), Alignment.Center) { Icon(Ikon.Kiri, "Kembali", Modifier.size(24.dp), tint = LokalWarna.current.tinta) }; if (judul.isNotEmpty()) Judul(judul, Modifier.offset(x = (-8).dp), 24, 1) } else Judul(judul, Modifier.padding(top = 8.dp), 31) } }
+    Column(Modifier.statusBarsPadding().padding(top = 6.dp, bottom = 16.dp)) { if (kembali) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.offset(x = (-13).dp).ketuk { arah.kembali() }.size(48.dp), Alignment.Center) { Icon(Ikon.Kiri, "Kembali", Modifier.size(24.dp), tint = LokalWarna.current.tinta) }; if (judul.isNotEmpty()) Judul(judul, Modifier.offset(x = (-8).dp), 24, 2) } else Judul(judul, Modifier.padding(top = 8.dp), 31) } }
 @Composable
 fun TombolAtur() { val arah = LokalArah.current; Box(Modifier.offset(x = 12.dp).ketuk { arah.ke("data") }.size(48.dp), Alignment.Center) { Icon(Ikon.Atur, "Lainnya", Modifier.size(24.dp), tint = LokalWarna.current.redup) } }
 @Composable

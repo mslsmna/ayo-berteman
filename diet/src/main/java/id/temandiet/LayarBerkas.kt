@@ -53,19 +53,19 @@ private fun kirimTautan(ctx: Context) = ctx.startActivity(Intent.createChooser(I
 /** Pertama dibuka: isi profil, atau masukkan kode program. Sesudah profil tersimpan, tinggal menunggu berkas menunya. */
 @Composable
 fun LayarMulai(app: Aplikasi) { var di by rememberSaveable { mutableStateOf(if (app.tanpaKode.profil != null) "menu" else "awal") }; val asal = if (app.tanpaKode.profil != null) "menu" else "awal"; BackHandler(di != asal) { di = asal }
-    LaunchedEffect(app.berkasMasuk) { if (app.berkasMasuk != null && app.tanpaKode.profil == null && di == "awal") di = "profil" }
+    var tolak by rememberSaveable { mutableStateOf(false) }; LaunchedEffect(app.berkasMasuk) { if (app.berkasMasuk != null && app.tanpaKode.profil == null && di == "awal") { tolak = false; di = "profil" } }; LaunchedEffect(app.berkasSalah) { if (app.berkasSalah && app.tanpaKode.profil == null) { tolak = true; app.lepasBerkas() } }
     AnimatedContent(di, Modifier.fillMaxSize(), transitionSpec = { fadeIn(tween(220, 60)) togetherWith fadeOut(tween(120)) }, label = "mulai") { d -> when (d) {
         "kode" -> LayarKode(app) { di = asal }
         "profil" -> IsiProfilPertama(app, { di = asal }) { di = "menu" }
         "menu" -> TungguMenu(app, { di = "profil" }) { di = "kode" }
-        else -> BukaPertama({ di = "profil" }) { di = "kode" } } } }
+        else -> BukaPertama(tolak, { di = "profil" }) { di = "kode" } } } }
 @Composable
 private fun Halus(isi: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding()) { Isi(isi = isi); Celah(24.dp) }
 @Composable
 fun TandaRantang(modifier: Modifier = Modifier) = Box(modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2D6A4D)), Alignment.Center) { Image(painterResource(R.drawable.ikon_depan), null, Modifier.requiredSize(110.dp)) }
 @Composable
-private fun BukaPertama(profil: () -> Unit, kode: () -> Unit) = Halus { TandaRantang(Modifier.padding(top = 32.dp)); Judul("Rantang", Modifier.padding(top = 16.dp), 36)
-    Teks("Isi tinggi, berat, umur, dan gender. Menu, porsi, dan belanjanya dihitung dari situ.", Modifier.padding(top = 10.dp))
+private fun BukaPertama(tolak: Boolean, profil: () -> Unit, kode: () -> Unit) = Halus { TandaRantang(Modifier.padding(top = 32.dp)); Judul("Rantang", Modifier.padding(top = 16.dp), 36)
+    Teks("Isi tinggi, berat, umur, dan gender. Menu, porsi, dan belanjanya dihitung dari situ.", Modifier.padding(top = 10.dp)); if (tolak) Teks(BUKAN_MENU, Modifier.padding(top = 14.dp), 15, warna = LokalWarna.current.lampu)
     Tombol("Isi profil", Modifier.fillMaxWidth().padding(top = 28.dp), utama = true, tekan = profil); Tombol("Aku punya kode program", Modifier.fillMaxWidth().padding(top = 10.dp), tekan = kode)
     Redup("Isian profilnya cuma disimpan di HP ini.", Modifier.padding(top = 16.dp), 14) }
 @Composable
@@ -80,16 +80,18 @@ private fun IsiProfilPertama(app: Aplikasi, mundur: () -> Unit, lanjut: () -> Un
 private fun TungguMenu(app: Aplikasi, profil: () -> Unit, kode: () -> Unit) = Halus { val s = remember(app.versiTanpaKode) { app.tanpaKode.profil }; val ctx = LocalContext.current; var salah by rememberSaveable { mutableStateOf(false) }; val lingkup = rememberCoroutineScope()
     val buka = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) lingkup.launch { val x = withContext(Dispatchers.IO) { bacaMenu(ctx, u) }; salah = !app.pasangMenu(x) } }
     // Berkas yang dibuka dari aplikasi pesan langsung dipasang, karena HP ini memang lagi menunggunya.
-    LaunchedEffect(app.berkasMasuk) { if (app.berkasMasuk != null) salah = !app.pasangMenu(app.berkasMasuk) }; LaunchedEffect(app.berkasSalah) { if (app.berkasSalah > 0) salah = true }
-    TandaRantang(Modifier.padding(top = 32.dp)); Judul("Tinggal menunya", Modifier.padding(top = 16.dp), 30); Teks("Minta berkas menu dari HP yang masak, lalu buka di sini. Di HP itu letaknya di Lainnya, Menu buat HP lain.", Modifier.padding(top = 10.dp))
+    LaunchedEffect(app.berkasMasuk) { if (app.berkasMasuk != null) salah = !app.pasangMenu(app.berkasMasuk) }; LaunchedEffect(app.berkasSalah) { if (app.berkasSalah) { salah = true; app.lepasBerkas() } }
+    TandaRantang(Modifier.padding(top = 32.dp)); Judul("Tinggal menunya", Modifier.padding(top = 16.dp), 30); Teks("Minta berkas menu dari HP yang sudah punya menunya, lalu buka di sini. Di HP itu letaknya di Lainnya, Menu buat HP lain.", Modifier.padding(top = 10.dp))
     AnimatedVisibility(salah) { Teks(BUKAN_MENU, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, 15, warna = LokalWarna.current.lampu) }
     Tombol("Buka berkas menu", Modifier.fillMaxWidth().padding(top = 24.dp), utama = true) { salah = false; buka.launch(arrayOf("*/*")) }
     if (s != null) KartuJatah(jatah(s.badan, s.target), s.badan, modifier = Modifier.padding(top = 22.dp)) { Tombol("Ubah profil", Modifier.fillMaxWidth().padding(top = 16.dp), tekan = profil) }
     Box(Modifier.fillMaxWidth().padding(top = 6.dp), Alignment.Center) { TombolTeks("Aku punya kode program", tekan = kode) } }
 @Composable
-private fun LayarKode(app: Aplikasi, mundur: () -> Unit) = Halus { val w = LokalWarna.current; val v = LocalView.current; val lingkup = rememberCoroutineScope(); var kode by rememberSaveable { mutableStateOf("") }; var sibuk by remember { mutableStateOf(false) }; var salah by remember { mutableStateOf(false) }
-    fun buka() { if (sibuk || kode.isBlank()) return; sibuk = true; salah = false; lingkup.launch { val p = withContext(Dispatchers.Default) { Program.buka(app, kode) }; sibuk = false; if (p == null) { salah = true; v.getar(true) } else app.pakai(p) } }
-    KepalaMundur("Kode program", mundur)
+private fun LayarKode(app: Aplikasi, mundur: () -> Unit) = Halus { KepalaMundur("Kode program", mundur); IsiKode(app) { } }
+/** Kode program bisa dimasukkan waktu pertama buka, atau belakangan. Catatan dan profil yang sudah ada tetap dipakai. */
+@Composable
+fun IsiKode(app: Aplikasi, sesudah: () -> Unit) = Column { val w = LokalWarna.current; val v = LocalView.current; val lingkup = rememberCoroutineScope(); var kode by rememberSaveable { mutableStateOf("") }; var sibuk by remember { mutableStateOf(false) }; var salah by remember { mutableStateOf(false) }
+    fun buka() { if (sibuk || kode.isBlank()) return; sibuk = true; salah = false; lingkup.launch { val p = withContext(Dispatchers.Default) { Program.buka(app, kode) }; sibuk = false; if (p == null) { salah = true; v.getar(true) } else { app.pakai(p); sesudah() } } }
     Isian("Kode program", kode, { kode = it; salah = false }, Modifier.fillMaxWidth(), "ABCD-EFGH-JKMN-PQRS", KeyboardType.Password, selesai = ::buka, salah = salah)
     AnimatedVisibility(salah) { Teks("Kodenya nggak cocok. Cek lagi huruf dan angkanya.", Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, 15, warna = w.lampu) }
     Tombol(if (sibuk) "Membuka..." else "Buka program", Modifier.fillMaxWidth().padding(top = 14.dp), utama = true, aktif = !sibuk) { buka() }; Redup("Kodenya ada di chat Claude. Cukup sekali.", Modifier.padding(top = 14.dp)) }
@@ -99,8 +101,8 @@ private fun LayarKode(app: Aplikasi, mundur: () -> Unit) = Halus { val w = Lokal
 @Composable
 fun HalamanBerkas(m: Milik) = Isi { val ctx = LocalContext.current
     if (m.program.tanpaKode) { GantiMenu(); return@Isi }
-    val app = ctx.applicationContext as Aplikasi; val ditolak = remember { app.berkasMasuk != null }; LaunchedEffect(app.berkasMasuk) { app.lepasBerkas() }
-    if (ditolak) Teks("HP ini memakai kode program, jadi berkas menu tadi nggak dipasang.", Modifier.padding(bottom = 14.dp), warna = LokalWarna.current.lampu)
+    val app = ctx.applicationContext as Aplikasi; var tolak by rememberSaveable { mutableStateOf("") }; LaunchedEffect(app.berkasMasuk, app.berkasSalah) { if (app.berkasSalah) tolak = BUKAN_MENU else if (app.berkasMasuk != null) tolak = "HP ini memakai kode program, jadi berkas menu tadi nggak dipasang."; app.lepasBerkas() }
+    if (tolak.isNotEmpty()) Teks(tolak, Modifier.padding(bottom = 14.dp), warna = LokalWarna.current.lampu)
     Teks("Menu di HP lain jadi sama dengan punyamu, dan porsinya dihitung dari profil di HP itu.")
     Label("Caranya", Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)); Kartu(dalam = 16.dp) { listOf("Pasang Rantang di HP itu, lalu pilih Isi profil.", "Kirim berkas menunya dari sini, misalnya lewat WhatsApp.", "Di HP itu, ketuk Buka berkas menu dan pilih berkas yang tadi dikirim.").forEachIndexed { i, t -> if (i > 0) Garis(); Row(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(14.dp)) { Teks("${i + 1}", tebal = true, warna = LokalWarna.current.isi); Teks(t, Modifier.weight(1f)) } } }
     Tombol("Kirim berkas menu", Modifier.fillMaxWidth().padding(top = 18.dp), utama = true) { kirimMenu(ctx, m.program) }
@@ -109,9 +111,10 @@ fun HalamanBerkas(m: Milik) = Isi { val ctx = LocalContext.current
     Redup("Lauknya bisa beda kalau budget di HP itu beda, atau ada yang nggak dimakan.", Modifier.padding(start = 4.dp, top = 14.dp, end = 4.dp), 14) }
 @Composable
 private fun GantiMenu() { val ctx = LocalContext.current; val app = ctx.applicationContext as Aplikasi; val lingkup = rememberCoroutineScope(); var ket by rememberSaveable { mutableStateOf("") }; var siap by remember { mutableStateOf(app.berkasMasuk) }; val v = LocalView.current
-    LaunchedEffect(app.berkasMasuk) { app.berkasMasuk?.let { siap = it; ket = "" } }; LaunchedEffect(app.berkasSalah) { if (app.berkasSalah > 0) ket = BUKAN_MENU }
+    LaunchedEffect(app.berkasMasuk, app.berkasSalah) { if (app.berkasSalah) ket = BUKAN_MENU; app.berkasMasuk?.let { siap = it; ket = "" }; app.lepasBerkas() }
     val buka = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) lingkup.launch { val x = withContext(Dispatchers.IO) { bacaMenu(ctx, u) }; siap = x; ket = if (x == null) BUKAN_MENU else "" } }
     Teks("Menunya dari berkas yang dikirim HP lain. Kalau dapat berkas yang lebih baru, buka di sini.")
     if (siap != null) Kabar("Berkas menunya siap dipasang", "Menu dan daftar belanjanya diganti. Profil, budget, dan catatanmu tetap ada.", Ikon.Tukar, "Ganti menu") { v.getar(true); val ya = app.pasangMenu(siap); siap = null; ket = if (ya) "Menunya sudah diganti." else BUKAN_MENU }
     Tombol("Buka berkas menu", Modifier.fillMaxWidth().padding(top = 18.dp), utama = siap == null) { ket = ""; buka.launch(arrayOf("*/*")) }
-    if (ket.isNotEmpty()) Teks(ket, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, warna = if (ket == BUKAN_MENU) LokalWarna.current.lampu else LokalWarna.current.tinta) }
+    if (ket.isNotEmpty()) Teks(ket, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, warna = if (ket == BUKAN_MENU) LokalWarna.current.lampu else LokalWarna.current.tinta)
+    val arah = LokalArah.current; Box(Modifier.fillMaxWidth().padding(top = 10.dp), Alignment.Center) { TombolTeks("Aku punya kode program") { arah.buka("kode") } } }
