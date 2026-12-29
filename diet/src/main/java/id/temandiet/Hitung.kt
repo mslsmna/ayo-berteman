@@ -32,10 +32,11 @@ class StokOnline(val barang: Online, val sisa: Double?, val habis: LocalDate, va
 
 class Hitung(val p: Program, val c: Catatan, private val pasar: DaftarBahan = Pasar.daftar) {
     val mulai: LocalDate = LocalDate.parse(p.mulai)
-    private var versiSelaras = -1; private var kunciSelaras = ""; private var selarasKini: Selaras? = null
+    private var versiSelaras = -1; private var kunciSelaras = ""; private var kunciRencana = ""; private var selarasKini: Selaras? = null
     /** Program yang sudah disesuaikan ke profil dan budget. Dihitung ulang cuma kalau isian yang menentukannya berubah. */
     val selaras: Selaras @Synchronized get() { val v = c.versi; val t = hariIni(); val ada = selarasKini; if (ada != null && v == versiSelaras && ada.hariIni == t) return ada; versiSelaras = v
-        val k = c.kunciKeadaan + t; if (ada != null && k == kunciSelaras) return ada; kunciSelaras = k; return coba(c.keadaan).also { selarasKini = it } }
+        val k = c.kunciKeadaan + t; if (ada != null && k == kunciSelaras) return ada; kunciSelaras = k; val r = c.kunciRencana + t; val sama = r == kunciRencana; kunciRencana = r
+        return coba(c.keadaan).also { if (ada != null && sama) it.lanjutkan(ada); selarasKini = it } }
     /** Hasilnya kalau isiannya begini, tanpa menyimpan apa-apa. */
     fun coba(k: Keadaan) = Selaras(p, k, hariIni(), pasar)
     /** Rencana lauk dikunci begitu belanja bulan itu jalan, supaya yang sudah dibeli tidak berganti. Cuma perlu kalau budgetnya diisi. */

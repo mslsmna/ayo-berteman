@@ -71,7 +71,9 @@ class Catatan(private val simpanan: Simpanan, awal: String) {
     private fun bukaBeku(o: JSONObject, sejak: LocalDate) { val x = o.optJSONObject("rencana") ?: return; x.kunci().filter { it >= "$sejak" }.forEach { x.remove(it) } }
     val keadaan: Keadaan get() = Keadaan(setelan, berat, beratAwal, budget, peta("harga").mapNotNull { (k, v) -> bulat(v)?.let { k to it } }.toMap(), peta("gantiBeli"), beku)
     /** Berubah kalau ada isian yang menentukan menu dan belanja. Centang dan catatan harian tidak ikut. */
-    val kunciKeadaan: String get() = baca().let { o -> listOf("ubah", "bb", "budgetBulan", "harga", "gantiBeli", "rencana").joinToString("|") { "${o.opt(it)}" } + profil("bb") }
+    val kunciKeadaan: String get() = kunciRencana + baca().opt("gantiBeli")
+    /** Yang menentukan rencana lauk sebulan. Barang yang ditukar waktu belanja tidak mengubahnya. */
+    val kunciRencana: String get() = baca().let { o -> listOf("ubah", "bb", "budgetBulan", "harga", "rencana").joinToString("|") { "${o.opt(it)}" } + profil("bb") }
 
     fun log(t: LocalDate): LogHari {
         val l = baca().optJSONObject("log")?.optJSONObject(t.toString()) ?: return LogHari(0, emptySet(), false)

@@ -60,6 +60,10 @@ class CatatanTest {
         c.aturHarga("Cakalang", "300000"); c.aturHarga("Ayam fillet dada beku", "1000"); assertEquals(dulu, (0L..13L).map { h.selaras.rencana(t.plusDays(it)).makan.map { m -> m.resep } }) }
     @Test fun `tanpa budget, nggak ada yang dibekukan`() { pada("2027-01-17"); val c = catatan(); val v = c.versi; hitung(c).bekukan(); assertEquals(v, c.versi) }
 
+    @Test fun `barang yang ditukar nggak menghitung ulang menu yang muat`() { pada("2027-01-05"); val c = catatan(); val h = hitung(c); val b = LocalDate.of(2027, 1, 16); c.aturBudget(b, h.selaras.sebulan(1) - 60_000); val dulu = h.selaras.bulan(1)
+        val k = h.adaptif.jadwal.first { it.tanggal!! >= hariIni() }; val x = k.jenis.barang.first { h.selaras.penggantiBarang(it.nama, k.tanggal!!).isNotEmpty() }; c.aturGantiBarang(k.kunci(x.nama), h.selaras.penggantiBarang(x.nama, k.tanggal!!).first().nama); assertSame(dulu, h.selaras.bulan(1))
+        c.aturBudget(b, h.selaras.sebulan(1) - 200_000); assertNotSame(dulu, h.selaras.bulan(1)); val kini = h.selaras.bulan(1); c.aturHarga(x.nama, "99000"); assertNotSame(kini, h.selaras.bulan(1)); assertEquals(hitung(c).selaras.bulan(1).rencana.lauk, h.selaras.bulan(1).rencana.lauk) }
+
     /* ---- perkiraan berat ---- */
     @Test fun `perkiraan berat berhenti di target baru`() { pada("2027-01-05"); val c = catatan(); c.simpanProfil(Setelan(hariIni(), lain, 60.0)); val r = hitung(c).perkiraan; assertEquals(60.0, r.last().kg, .01); assertTrue(r.any { it.kg == 68.0 }) }
     @Test fun `tanpa defisit, perkiraannya datar`() { pada("2027-01-05"); val c = catatan(); c.simpanProfil(Setelan(hariIni(), lain.copy(hamil = true), 0.0)); val r = hitung(c).perkiraan; assertEquals(68.0, r.last().kg, .01); assertTrue(r.size > 1) }

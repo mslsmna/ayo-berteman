@@ -38,13 +38,19 @@ class Penyesuai(private val lauk: List<LaukBudget>, private val awal: Rencana, p
         return HasilBudget(x.rencana, x.ganti, x.nilai.biaya, x.nilai.biaya <= budget, ceil(langkah.last().nilai.biaya / 10_000.0).toInt() * 10_000) }
 
     /** Satu penggantian yang paling hemat dibanding protein yang hilang, atau null kalau tidak ada lagi. */
-    private fun hematLauk(x: Langkah, batas: Pair<Int, Int>): Langkah? = x.rencana.lauk.indices.flatMap { i -> lauk.indices.filter { it != x.rencana.lauk[i] && boleh(it) && bervariasi(x.rencana.lauk, i, it, batas) }.map { i to it } }
+    private fun hematLauk(x: Langkah, batas: Pair<Int, Int>): Langkah? = bervariasi(x.rencana.lauk, batas)
         .mapNotNull { (i, e) -> val r = Rencana(x.rencana.lauk.toMutableList().also { it[i] = e }, x.rencana.murah); val n = nilai(r); val hemat = x.nilai.biaya - n.biaya
             if (hemat < HEMAT_MIN || !aman(x.nilai, n)) null else hemat / (20 + maxOf(0.0, (x.nilai.protein - n.protein) * 7)) to Langkah(r, n, x.ganti + Gantian(i, x.rencana.lauk[i], e, hemat)) }
         .maxByOrNull { it.first }?.second
 
-    private fun bervariasi(r: List<Int>, i: Int, e: Int, batas: Pair<Int, Int>): Boolean = r[(i + 1) % r.size] != e && r[(i + r.size - 1) % r.size] != e &&
-        r.indices.count { it != i && r[it] == e } < batas.first && r.indices.count { it != i && lauk[r[it]].utama == lauk[e].utama } < batas.second
+    private val bolehGanti: List<Int> by lazy { lauk.indices.filter(boleh) }
+    /** Bahan utama tiap lauk sebagai nomor, supaya menghitung kemunculannya nggak membandingkan tulisan. */
+    private val nomorUtama: IntArray = lauk.map { it.utama }.distinct().let { u -> IntArray(lauk.size) { u.indexOf(lauk[it].utama) } }
+    /** Semua pasangan masakan dan lauk barunya yang belum terlalu sering muncul dan tidak sama dengan masakan di sebelahnya. */
+    private fun bervariasi(r: List<Int>, batas: Pair<Int, Int>): List<Pair<Int, Int>> { val kali = IntArray(lauk.size); val kaliUtama = IntArray(lauk.size); r.forEach { kali[it]++; kaliUtama[nomorUtama[it]]++ }; val hasil = mutableListOf<Pair<Int, Int>>()
+        for (i in r.indices) { val a = r[i]; val kiri = r[(i + r.size - 1) % r.size]; val kanan = r[(i + 1) % r.size]
+            for (e in bolehGanti) if (e != a && e != kiri && e != kanan && kali[e] < batas.first && kaliUtama[nomorUtama[e]] - (if (nomorUtama[e] == nomorUtama[a]) 1 else 0) < batas.second) hasil += i to e }
+        return hasil }
 
     /** Protein tetap sampai target dan kalori di dalam 5%. Menu yang dari awal sudah di luar itu boleh diganti asal tidak makin jauh. */
     private fun aman(dulu: Nilai, kini: Nilai) = (kini.protein >= protein || kini.protein >= dulu.protein) && abs(kini.kkal - kkal).let { it <= kkal * .05 || it <= abs(dulu.kkal - kkal) }

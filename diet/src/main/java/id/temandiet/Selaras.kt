@@ -83,20 +83,22 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
     private fun hargaBahan(nama: String, b: Bahan) = k.harga[nama] ?: p.belanja.flatMap { it.barang }.find { it.nama == nama }?.hargaAwal ?: b.harga
 
     /* ---- porsi ---- */
+    /** Sarapan dan snack dua minggu. Yang dihitung per butir dibulatkan, jadi dijumlah satu per satu, lalu hasil tiap porsi diingat karena mencari menu yang muat menanyakannya ribuan kali. */
+    private class Ringan(val isi: List<Makan>) { private val jumlah = HashMap<Double, DoubleArray>()
+        fun pada(f: Double): DoubleArray = synchronized(jumlah) { jumlah.getOrPut(f) { isi.map { it to porsiJudul(it.judul, f).second }.let { l -> doubleArrayOf(l.sumOf { (m, x) -> m.kkal * x } / 14, l.sumOf { (m, x) -> m.protein * x } / 14) } } } }
     /** Rata-rata sehari dalam kkal dan protein: lauk, karbo, sarapan dan snack, lalu sisanya yang tidak ikut berubah. */
-    private class Rata(val lauk: DoubleArray, val karbo: DoubleArray, private val ringan: List<Makan>, val lain: DoubleArray) { val kkal get() = lauk[0] + karbo[0] + ringan(1.0)[0] + lain[0]; val protein get() = lauk[1] + karbo[1] + ringan(1.0)[1] + lain[1]
-        /** Yang dihitung per butir dibulatkan, jadi dijumlah satu per satu. */
-        fun ringan(f: Double) = ringan.map { it to porsiJudul(it.judul, f).second }.let { l -> doubleArrayOf(l.sumOf { (m, x) -> m.kkal * x } / 14, l.sumOf { (m, x) -> m.protein * x } / 14) }
+    private class Rata(val lauk: DoubleArray, val karbo: DoubleArray, private val ringan: Ringan, val lain: DoubleArray) { val kkal get() = lauk[0] + karbo[0] + ringan(1.0)[0] + lain[0]; val protein get() = lauk[1] + karbo[1] + ringan(1.0)[1] + lain[1]
+        fun ringan(f: Double) = ringan.pada(f)
         fun dengan(f: Porsi) = ringan(f.ringan).let { s -> (lauk[0] * f.lauk + karbo[0] * f.karbo + s[0] + lain[0]) to (lauk[1] * f.lauk + karbo[1] * f.karbo + s[1] + lain[1]) } }
     private fun rata(r: Rencana): Rata { val l = DoubleArray(2); tiapMasak.forEachIndexed { n, kali -> val g = p.lauk[r.lauk[n]].gizi; l[0] += g[0] * kali / 14.0; l[1] += g[1] * kali / 14.0 }; val (c, s, x) = rataTetap; return Rata(l, c, s, x) }
     /** Berapa kali tiap masakan dimakan dalam dua minggu. */
     private val tiapMasak: IntArray by lazy { IntArray(masakan.size).also { a -> duaMinggu.forEachIndexed { d, h -> h.makan.forEachIndexed { i, m -> masakanUntuk(d, i, m)?.let { a[it]++ } } } } }
     /** Karbo, sarapan dan snack, lalu sisanya: sama saja apa pun lauknya. */
-    private val rataTetap: Triple<DoubleArray, List<Makan>, DoubleArray> by lazy { val c = DoubleArray(2); val s = mutableListOf<Makan>(); val x = DoubleArray(2)
+    private val rataTetap: Triple<DoubleArray, Ringan, DoubleArray> by lazy { val c = DoubleArray(2); val s = mutableListOf<Makan>(); val x = DoubleArray(2)
         duaMinggu.forEachIndexed { d, h -> h.makan.forEach { m0 -> val m = dimakan(d, m0)
             if (m.resep != null) { val g = p.lauk[m.resep].gizi; val kb = karboMakan(m); c[0] += kb[0]; c[1] += kb[1]; x[0] += m.kkal - g[0] - kb[0]; x[1] += m.protein - g[1] - kb[1] }
             else if (ringan(m)) s += m else { x[0] += m.kkal.toDouble(); x[1] += m.protein.toDouble() } } }
-        listOf(c, x).forEach { a -> a.indices.forEach { a[it] /= 14.0 } }; Triple(c, s, x) }
+        listOf(c, x).forEach { a -> a.indices.forEach { a[it] /= 14.0 } }; Triple(c, Ringan(s), x) }
     private fun ringan(m: Makan) = m.resep == null && (m.jenis == "sarapan" || m.jenis.startsWith("snack"))
     /** Yang dimakan: bekal memakai masakan semalam. */
     private fun dimakan(d: Int, m: Makan) = if (m.bekal) semalam(d)?.takeIf { it.resep != null } ?: m else m
@@ -184,6 +186,8 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
     fun pilihanBulan() = budgetBulan.pilihan(hariIni)
     fun belanja(bulan: Int) = bulan(bulan).belanja
     private val bulanKini = HashMap<Int, Bulan>()
+    /** Meneruskan hasil hitungan sebelumnya, kalau yang berubah cuma barang yang ditukar waktu belanja. */
+    fun lanjutkan(lama: Selaras) { val x = synchronized(lama) { HashMap(lama.bulanKini) }; synchronized(this) { bulanKini.putAll(x) } }
     @Synchronized fun bulan(b: Int): Bulan = bulanKini.getOrPut(b) { val s = untukBelanja(b); val x = tuju(s, jatahBelanja(b)); val f = cari(x, rataAsli); val awal = tanpaPantangan(s)
         fun nilai(r: Rencana): Nilai { val (kkal, protein) = rata(r).dengan(f); return Nilai(sebulan(daftar(r, f, s)), protein, kkal - if (f == Porsi.PAS) potongRata else 0.0) }
         val dulu = k.beku["${mulai(b)}"]?.takeIf { it.lauk.size == asli.lauk.size && it.lauk.all { e -> e in p.lauk.indices } }; val rupiah = budget(b); val awalnya = nilai(awal)
