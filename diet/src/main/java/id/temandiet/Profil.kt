@@ -5,7 +5,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Isian badan yang menentukan jatah. */
-data class Badan(val tinggi: Double, val berat: Double, val umur: Int, val laki: Boolean, val hamil: Boolean = false) { val imt get() = berat / (tinggi * tinggi / 10_000) }
+data class Badan(val tinggi: Double, val berat: Double, val umur: Int, val laki: Boolean, val hamil: Boolean = false) { val imt get() = berat / (tinggi * tinggi / 10_000)
+    /** Selisih kecil dianggap membetulkan isian. Gender yang beda, atau tinggi dan umur yang jauh, berarti orangnya lain. */
+    fun orangSama(b: Badan) = laki == b.laki && kotlin.math.abs(tinggi - b.tinggi) <= 5 && kotlin.math.abs(umur - b.umur) <= 5 }
 /** Alasan jatahnya tanpa defisit. */
 enum class Tahan { HAMIL, ANAK, KURUS, SAMPAI }
 /** `turun` dalam kg seminggu. Kalau `tahan` terisi, kalorinya untuk berat tetap. */

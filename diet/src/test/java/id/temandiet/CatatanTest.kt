@@ -63,4 +63,6 @@ class CatatanTest {
     /* ---- perkiraan berat ---- */
     @Test fun `perkiraan berat berhenti di target baru`() { pada("2027-01-05"); val c = catatan(); c.simpanProfil(Setelan(hariIni(), lain, 60.0)); val r = hitung(c).perkiraan; assertEquals(60.0, r.last().kg, .01); assertTrue(r.any { it.kg == 68.0 }) }
     @Test fun `tanpa defisit, perkiraannya datar`() { pada("2027-01-05"); val c = catatan(); c.simpanProfil(Setelan(hariIni(), lain.copy(hamil = true), 0.0)); val r = hitung(c).perkiraan; assertEquals(68.0, r.last().kg, .01); assertTrue(r.size > 1) }
+    @Test fun `barang yang ditukar langsung tampil di jadwal belanja`() { pada("2027-01-05"); val p = programUji(); val c = Catatan(SimpananUji(), p.catatanAwal); val h = Hitung(p, c, pasarUji()); fun barang() = h.adaptif.jadwal.first { it.tanggal!! >= hariIni() }.let { k -> k to k.jenis.barang[0] }
+        val (k, b) = barang(); assertEquals("", b.ganti); val ke = h.selaras.penggantiBarang(b.nama, k.tanggal!!).first().nama; c.aturGantiBarang(k.kunci(b.nama), ke); assertEquals(ke, barang().second.ganti); c.aturGantiBarang(k.kunci(b.nama), null); assertEquals("", barang().second.ganti) }
 }

@@ -57,7 +57,7 @@ class Harian(private val h: Hitung) {
     private fun sekalian(t: LocalDate, porsi: String?) = listOfNotNull(porsi, a.masakTelur(t), "Iris 1 kol dan 250 g wortel, sisanya masuk kotak sampai Kamis".takeIf { a.irisKol(t) })
     private fun makan(t: LocalDate, sudah: Set<Int>): List<Tugas> { val menu = a.menu(t).makan; val jam = p.jamMakan.getValue(h.kunciJadwal(t)).map { jamAngka(it) }
         return menu.mapIndexed { i, x -> val j = jam.getOrElse(i) { 12f }; val nomor = x.resep?.takeIf { !x.bekal && x.jenis in listOf("siang", "malam") }; val menit = nomor?.let { menitMasak(it) } ?: 0
-            val dua = nomor != null && "bekal" in x.label; val ket = listOfNotNull(x.pendamping.joinToString(", ").takeIf { it.isNotEmpty() }, "bekal semalam".takeIf { x.bekal })
+            val dua = nomor != null && "bekal" in x.label; val ket = listOfNotNull(a.keterangan(x, t).takeIf { it.isNotEmpty() }, "bekal semalam".takeIf { x.bekal })
             Tugas(Jenis.MAKAN, j, j - .5f - menit / 60f, jam.getOrNull(i + 1)?.minus(.25f) ?: 23.9f, x.nama, ket.joinToString(", ").replaceFirstChar { it.uppercase() }, i in sudah, i, nomor, menit, sekalian = takaran(nomor, dua) + if (nomor != null && x.jenis == "malam") sekalian(t, "Masak 2 porsi, 1 buat bekal besok".takeIf { dua }) else emptyList()) } }
     /** Lauk pengganti kadang beda porsi dengan rencananya. */
     private fun takaran(resep: Int?, dua: Boolean) = when (resep?.let { a.kali(p.lauk[it], dua) }) { .5f -> listOf("Cukup setengah resep"); 2f -> listOf("Resepnya buat 1 porsi, jadi takarannya dobel"); else -> emptyList() }

@@ -68,14 +68,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Semua bahan satu pemakai, siap setelah program terbuka. */
-class Milik(val program: Program, val catatan: Catatan) { val hitung = Hitung(program, catatan); val penghitung = Penghitung(catatan, hitung) }
+class Milik(val program: Program, val catatan: Catatan) { val hitung = Hitung(program, catatan); val penghitung = Penghitung(catatan, hitung)
+    /** Naik waktu isian profil disimpan atau dibatalkan, supaya halaman Profil kembali ke isi yang berlaku. */
+    var batal by mutableIntStateOf(0); private set
+    fun lepasIsian() { batal++ } }
 
 class Aplikasi : Application() {
     var milik by mutableStateOf<Milik?>(null); private set
-    override fun onCreate() { super.onCreate(); Peragawan.muat(this); Awan.siapkan(this); Pengingat.muat(this); Program.dariSimpanan(this)?.let { pakai(it) }; Pembaruan.siapkan(this, BuildConfig.REPO, BuildConfig.SALURAN, BuildConfig.VERSION_CODE) }
+    override fun onCreate() { super.onCreate(); Peragawan.muat(this); Awan.siapkan(this); Pengingat.muat(this); (Program.dariSimpanan(this) ?: tanpaKode.program)?.let { pakai(it) }; Pembaruan.siapkan(this, BuildConfig.REPO, BuildConfig.SALURAN, BuildConfig.VERSION_CODE) }
+    /** Profil dan menu di HP yang tidak memakai kode. */
+    val tanpaKode by lazy { HpTanpaKode(SimpananBerkas(java.io.File(filesDir, "tanpa-kode.json"))) }
+    var versiTanpaKode by mutableIntStateOf(0); private set
+    fun segarkan() { versiTanpaKode++ }
+    /** Berkas menu yang dibuka dari aplikasi lain, menunggu dipasang. `berkasSalah` naik kalau isinya bukan menu Rantang. */
+    var berkasMasuk by mutableStateOf<org.json.JSONObject?>(null); private set
+    var berkasSalah by mutableIntStateOf(0); private set
+    fun terima(x: org.json.JSONObject?) { if (x == null) berkasSalah++ else berkasMasuk = x }
+    fun lepasBerkas() { berkasMasuk = null }
+    /** Memasang menu dari berkas. Profil dan catatan yang sudah ada tetap dipakai. */
+    fun pasangMenu(menu: org.json.JSONObject?): Boolean { berkasMasuk = null; val lama = milik; if (menu == null || lama != null && !lama.program.tanpaKode) return false; val s = lama?.catatan?.profilKini ?: tanpaKode.profil ?: return false
+        if (!tanpaKode.pasang(menu, s)) return false; pakai(tanpaKode.program ?: return false); milik!!.catatan.let { c -> if (c.setelan.isEmpty()) c.simpanProfil(Setelan(hariIni(), s.badan, s.target, s.nggak)) }; return true }
     fun pakai(p: Program) { val c = Catatan(this, p.catatanAwal); c.pindahCek(p.kunciLama); c.saatBerubah = { Awan.berubah(this) { c.cadangan() } }; milik = Milik(p, c) }
     /** Program terbaru diambil diam-diam tiap aplikasi dibuka, dan dipakai kalau latihan tidak sedang berjalan. */
-    fun segarkanProgram() { if (BuildConfig.REPO.isEmpty() || milik == null) return
+    fun segarkanProgram() { if (BuildConfig.REPO.isEmpty() || milik?.program?.tanpaKode != false) return
         Thread { Program.unduh(this, "https://raw.githubusercontent.com/${BuildConfig.REPO}/main/diet/src/main/assets/program.kunci")?.let { p -> android.os.Handler(mainLooper).post { if (milik?.penghitung?.sudahMulai != true) pakai(p) } } }.start() }
 }
 
@@ -86,10 +101,14 @@ class MainActivity : ComponentActivity() {
         setContent { val m = app.milik
             Tema(m?.catatan?.tema ?: "otomatis") { val w = LokalWarna.current; val jendela = LocalView.current
                 SideEffect { WindowCompat.getInsetsController(window, jendela).apply { isAppearanceLightStatusBars = !w.gelap; isAppearanceLightNavigationBars = !w.gelap } }
-                Crossfade(m == null, Modifier.fillMaxSize().background(w.latar), tween(500), label = "buka") { terkunci -> if (terkunci) LayarKode(app) else app.milik?.let { Utama(it) } }
+                Crossfade(m == null, Modifier.fillMaxSize().background(w.latar), tween(500), label = "buka") { terkunci -> if (terkunci) LayarMulai(app) else app.milik?.let { Utama(it) } }
             }
         }
+        if (b == null) terima(intent)
     }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); terima(intent) }
+    /** Berkas menu yang diketuk di aplikasi pesan. Isinya baru dipasang di layar, bukan di sini. */
+    private fun terima(i: android.content.Intent?) { val u = i?.takeIf { it.action == android.content.Intent.ACTION_VIEW }?.data ?: return; Thread { val x = bacaMenu(applicationContext, u); runOnUiThread { app.terima(x) } }.start() }
     override fun onStart() { super.onStart(); Pengingat.hapus(this); Pembaruan.layarTerbuka = true; Pembaruan.periksa(this); app.segarkanProgram() }
     // Penghitung latihan masih jalan: pembaruan ditunda sampai aplikasi ditinggal lagi.
     override fun onStop() { super.onStop(); Awan.tuntaskan(); Pengingat.pasang(this); val latihan = app.milik?.penghitung?.jalan == true; Pembaruan.layarTerbuka = latihan; if (!latihan) Pembaruan.pasangKalauSiap(this) }
@@ -107,23 +126,15 @@ class Arah(tab: String = "hari", sub: String = "menu", lembar: String = "", tump
 }
 val LokalArah = staticCompositionLocalOf<Arah> { error("Arah belum dipasang") }
 
-@Composable
-private fun LayarKode(app: Aplikasi) { val w = LokalWarna.current; val v = LocalView.current; val lingkup = rememberCoroutineScope(); var kode by rememberSaveable { mutableStateOf("") }; var sibuk by remember { mutableStateOf(false) }; var salah by remember { mutableStateOf(false) }
-    fun buka() { if (sibuk || kode.isBlank()) return; sibuk = true; salah = false; lingkup.launch { val p = withContext(Dispatchers.Default) { Program.buka(app, kode) }; sibuk = false; if (p == null) { salah = true; v.getar(true) } else app.pakai(p) } }
-    val naik = remember { Animatable(0f) }; LaunchedEffect(Unit) { naik.animateTo(1f, tween(1600, easing = FastOutSlowInEasing)) }
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().imePadding().graphicsLayer { alpha = naik.value }) { Isi { Box(Modifier.padding(top = 32.dp).size(60.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2D6A4D)), Alignment.Center) { Image(painterResource(R.drawable.ikon_depan), null, Modifier.requiredSize(110.dp)) }
-            Judul("Rantang", Modifier.padding(top = 16.dp, bottom = 26.dp), 36)
-            Isian("Kode program", kode, { kode = it; salah = false }, Modifier.fillMaxWidth(), "ABCD-EFGH-JKMN-PQRS", KeyboardType.Password, selesai = ::buka, salah = salah)
-            AnimatedVisibility(salah) { Teks("Kodenya nggak cocok. Cek lagi huruf dan angkanya.", Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, 15, warna = w.lampu) }
-            Tombol(if (sibuk) "Membuka..." else "Buka program", Modifier.fillMaxWidth().padding(top = 14.dp), utama = true, aktif = !sibuk) { buka() }; Redup("Kodenya ada di chat Claude. Cukup sekali.", Modifier.padding(top = 14.dp)) } }
-    } }
-
 private class Tab(val id: String, val nama: String, val ikon: ImageVector)
-private val TAB = listOf(Tab("hari", "Hari ini", Ikon.Rumah), Tab("dapur", "Dapur", Ikon.Dapur), Tab("gerak", "Latihan", Ikon.Latihan), Tab("catat", "Progres", Ikon.Progres))
+private val SEMUA_TAB = listOf(Tab("hari", "Hari ini", Ikon.Rumah), Tab("dapur", "Dapur", Ikon.Dapur), Tab("gerak", "Latihan", Ikon.Latihan), Tab("catat", "Progres", Ikon.Progres))
 
 @Composable
 private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSaveable(saver = Arah.Simpanan) { Arah() }; var tanggal by remember { mutableStateOf(hariIni()) }; val simpan = rememberSaveableStateHolder(); val gulir = remember { mutableMapOf<String, ScrollState>() }
+    val daftarTab = remember(m) { SEMUA_TAB.filter { it.id != "gerak" || m.program.adaLatihan } }; LaunchedEffect(m) { if (arah.tab == "gerak" && !m.program.adaLatihan) arah.ke("hari") }
+    // Belanja yang sudah jalan dikunci susunan lauknya, supaya harga atau budget baru tidak mengganti yang sudah dibeli.
+    LaunchedEffect(m, tanggal) { snapshotFlow { m.catatan.versi }.collect { m.hitung.bekukan() } }
+    val app = LocalContext.current.applicationContext as Aplikasi; LaunchedEffect(app.berkasMasuk) { if (app.berkasMasuk != null && arah.tumpuk.lastOrNull() != "berkas") arah.buka("berkas") }
     LaunchedEffect(Unit) { while (true) { delay(3_000); if (tanggal != hariIni()) { tanggal = hariIni(); m.penghitung.segarkan() } } }
     BackHandler(arah.tab != "hari" || arah.tumpuk.isNotEmpty()) { arah.kembali() }
     val layar = LocalView.current; DisposableEffect(m.penghitung.jalan) { layar.keepScreenOn = m.penghitung.jalan; onDispose { layar.keepScreenOn = false } }
@@ -137,17 +148,17 @@ private fun Utama(m: Milik) { val w = LokalWarna.current; val arah = rememberSav
                     // Tanggalnya milik halaman itu sendiri: waktu harinya berganti, halaman kemarin dan hari ini sempat tampil bersamaan.
                     simpan.SaveableStateProvider("$t $n $k") { if (k == "dapur") LayarDapur(m) else if (k.startsWith("masak:")) HalamanMasak(m, k.substringAfter(':').toInt())
                         else Column(Modifier.fillMaxSize().verticalScroll(gulir.getOrPut(k) { ScrollState(0) })) { if (n > 0) Halaman(m, k) else when (k) { "gerak" -> LayarLatihan(m); "catat" -> LayarProgres(m); "data" -> LayarLainnya(m); else -> LayarHariIni(m) } } } } }
-            if (rel) Row(Modifier.fillMaxSize()) { if (!masak) Rel(arah.tab, ::tekanTab); isi(Modifier.weight(1f).fillMaxHeight().imePadding().navigationBarsPadding()) }
-            else Column(Modifier.fillMaxSize()) { isi(Modifier.weight(1f).fillMaxWidth().then(if (masak) Modifier else Modifier.consumeWindowInsets(WindowInsets.navigationBars.add(WindowInsets(bottom = 68.dp))).imePadding())); if (!masak) Bilah(arah.tab, ::tekanTab) }
+            if (rel) Row(Modifier.fillMaxSize()) { if (!masak) Rel(daftarTab, arah.tab, ::tekanTab); isi(Modifier.weight(1f).fillMaxHeight().imePadding().navigationBarsPadding()) }
+            else Column(Modifier.fillMaxSize()) { isi(Modifier.weight(1f).fillMaxWidth().then(if (masak) Modifier else Modifier.consumeWindowInsets(WindowInsets.navigationBars.add(WindowInsets(bottom = 68.dp))).imePadding())); if (!masak) Bilah(daftarTab, arah.tab, ::tekanTab) }
             if (!masak) Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(w.latar))
         }
         if (arah.lembar.isNotEmpty()) Lembar({ arah.lembar = "" }) { tutup -> IsiLembar(m, arah.lembar, tutup) }
     } }
 @Composable
 private fun Halaman(m: Milik, alamat: String) { val p = m.program; val isi = alamat.substringAfter(':', ""); val jenis = alamat.substringBefore(':')
-    Isi { KepalaHalaman(when (jenis) { "belanja" -> LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "pengingat" -> "Pengingat"; "profil" -> "Profil"; else -> "" }, true) }
-    when (jenis) { "resep" -> HalamanResep(m, isi.toInt()); "gerak" -> HalamanGerakan(m, isi); "belanja" -> HalamanBelanja(m, isi); "pulang" -> HalamanPulang(m, isi); "malam" -> HalamanMalam(m); "plastik" -> HalamanPlastik(m); "aman" -> HalamanAman(m); "latihan" -> HalamanLatihan(m); "riwayat" -> HalamanRiwayat(m); "jadwal" -> HalamanJadwal(m)
-        "aturan" -> HalamanAturan(m); "fase" -> HalamanFase(m); "acara" -> HalamanAcara(m); "kebiasaan" -> HalamanKebiasaan(m); "rasa" -> HalamanTeks(p.enak + p.oat); "pembaruan" -> HalamanPembaruan(); "cadangan" -> HalamanCadangan(m); "pengingat" -> HalamanPengingat(); else -> HalamanProfil(m) }
+    Isi { KepalaHalaman(when (jenis) { "belanja" -> LocalDate.parse(isi).let { "${it.hari} ${it.dayOfMonth} ${it.bulan}" }; "pulang" -> "Sesampai di rumah"; "malam" -> "Malam hari"; "plastik" -> "Isi plastik lauk"; "aman" -> "Tahan berapa lama"; "latihan" -> "Latihan ${m.hitung.fase.nama.lowercase()}"; "riwayat" -> "Riwayat"; "jadwal" -> "Jadwal harian"; "aturan" -> "Aturan"; "fase" -> "Fase"; "acara" -> "Kalau ada acara"; "kebiasaan" -> "Kebiasaan"; "rasa" -> "Tips rasa"; "cadangan" -> "Cadangan"; "pengingat" -> "Pengingat"; "profil" -> "Profil"; "berubah" -> "Yang berubah"; "budget" -> "Budget belanja"; "berkas" -> if (p.tanpaKode) "Berkas menu" else "Menu buat HP lain"; "tentang" -> "Tentang Rantang"; else -> "" }, true) }
+    when (jenis) { "resep" -> HalamanResep(m, isi.substringBefore(':').toInt(), isi.substringAfter(':', "").takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) } ?: hariIni()); "gerak" -> HalamanGerakan(m, isi); "belanja" -> HalamanBelanja(m, isi); "pulang" -> HalamanPulang(m, isi); "malam" -> HalamanMalam(m); "plastik" -> HalamanPlastik(m); "aman" -> HalamanAman(m); "latihan" -> HalamanLatihan(m); "riwayat" -> HalamanRiwayat(m); "jadwal" -> HalamanJadwal(m)
+        "aturan" -> HalamanAturan(m); "fase" -> HalamanFase(m); "acara" -> HalamanAcara(m); "kebiasaan" -> HalamanKebiasaan(m); "rasa" -> HalamanTeks(p.enak + p.oat); "pembaruan" -> HalamanPembaruan(); "cadangan" -> HalamanCadangan(m); "pengingat" -> HalamanPengingat(m); "berubah" -> HalamanBerubah(m, isi); "budget" -> HalamanBudget(m); "berkas" -> HalamanBerkas(m); "tentang" -> HalamanTentang(m); else -> HalamanProfil(m) }
     Celah(32.dp) }
 @Composable
 fun KepalaHalaman(judul: String, kembali: Boolean = false) { val arah = LokalArah.current
@@ -158,10 +169,10 @@ fun TombolAtur() { val arah = LokalArah.current; Box(Modifier.offset(x = 12.dp).
 private fun ButirNav(t: Tab, ya: Boolean, modifier: Modifier, tekan: () -> Unit) { val w = LokalWarna.current; val warna by animateColorAsState(if (ya) w.tinta else w.redup, tween(200), label = "nav")
     Column(modifier.ketuk(peran = Role.Tab, tekan = tekan).semantics { selected = ya }.height(68.dp).padding(top = 10.dp), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) { Icon(t.ikon, null, Modifier.size(24.dp), tint = if (ya) w.isi else warna); Teks(t.nama, ukuran = 12, tebal = ya, warna = warna, baris = 1) } }
 @Composable
-private fun Bilah(tab: String, pilih: (String) -> Unit) { val w = LokalWarna.current; val ke = TAB.indexOfFirst { it.id == tab }; val x by animateFloatAsState(maxOf(ke, 0).toFloat(), spring(dampingRatio = .78f, stiffness = 380f), label = "penanda"); val ada by animateFloatAsState(if (ke >= 0) 1f else 0f, label = "ada")
+private fun Bilah(TAB: List<Tab>, tab: String, pilih: (String) -> Unit) { val w = LokalWarna.current; val ke = TAB.indexOfFirst { it.id == tab }; val x by animateFloatAsState(maxOf(ke, 0).toFloat(), spring(dampingRatio = .78f, stiffness = 380f), label = "penanda"); val ada by animateFloatAsState(if (ke >= 0) 1f else 0f, label = "ada")
     Column(Modifier.background(w.kartu)) { Garis(); Row(Modifier.fillMaxWidth().drawBehind { val l = size.width / TAB.size; val p = 58.dp.toPx(); val t = 30.dp.toPx(); drawRoundRect(w.isiLembut.copy(alpha = ada), Offset(l * (x + .5f) - p / 2, 7.dp.toPx()), Size(p, t), CornerRadius(t / 2)) }.navigationBarsPadding()) { TAB.forEach { t -> ButirNav(t, t.id == tab, Modifier.weight(1f)) { pilih(t.id) } } } } }
 @Composable
-private fun Rel(tab: String, pilih: (String) -> Unit) { val w = LokalWarna.current; Row(Modifier.fillMaxHeight()) { Column(Modifier.width(96.dp).fillMaxHeight().statusBarsPadding().navigationBarsPadding(), Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) { TAB.forEach { t -> ButirNav(t, t.id == tab, Modifier.fillMaxWidth()) { pilih(t.id) } } }; Box(Modifier.width(1.dp).fillMaxHeight().background(w.garis)) } }
+private fun Rel(TAB: List<Tab>, tab: String, pilih: (String) -> Unit) { val w = LokalWarna.current; Row(Modifier.fillMaxHeight()) { Column(Modifier.width(96.dp).fillMaxHeight().statusBarsPadding().navigationBarsPadding(), Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) { TAB.forEach { t -> ButirNav(t, t.id == tab, Modifier.fillMaxWidth()) { pilih(t.id) } } }; Box(Modifier.width(1.dp).fillMaxHeight().background(w.garis)) } }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,4 +181,4 @@ private fun Lembar(hilang: () -> Unit, isi: @Composable ColumnScope.(() -> Unit)
 @Composable
 private fun IsiLembar(m: Milik, alamat: String, tutup: () -> Unit) { val x = alamat.split(':')
     when (x[0]) { "catat" -> LembarCatat(m, x[1], tutup); "tukar" -> LembarTukar(m, x[1].toInt(), tutup); "makan" -> m.hitung.adaptif.menu(LocalDate.parse(x[1])).makan.getOrNull(x[2].toInt())?.let { LembarMakan(m, it, LocalDate.parse(x[1]), x[2].toInt()) }
-        "barang" -> LembarBarang(m, m.program.belanja.first { it.id == x[1] }.barang[x[2].toInt()]); "online" -> m.hitung.stokOnline.find { it.barang.id == x[1] }?.let { LembarOnline(m, it) } } }
+        "barang" -> LembarBarang(m, x[1], x[2].toInt(), x.getOrNull(3).orEmpty()); "online" -> m.hitung.stokOnline.find { it.barang.id == x[1] }?.let { LembarOnline(m, it) } } }

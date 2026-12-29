@@ -18,6 +18,8 @@ import kotlin.math.roundToInt
 object BerkasMenu {
     private const val KEPALA = "RANTANG-MENU 1"
     private const val MAKS = 3_000_000
+    /** Hari yang tidak akan sampai, jadi barangnya dianggap ada sampai ditandai habis. */
+    private const val ADA_TERUS = 100_000
     private val UTUH = listOf("skema", "versi", "minggu1", "minggu2", "oat", "enak", "resep", "ganti", "mirip", "karbo", "sayur", "cadangan", "freezer")
     private val PREP = listOf("beku", "rak", "wadah", "telur", "aman")
     private val TEKS = listOf("rak", "paket", "klip", "sisa", "sayur", "kol", "persiapan")
@@ -28,6 +30,8 @@ object BerkasMenu {
         m.put("prep", program.getJSONObject("prep").pilih(PREP)).put("teks", program.getJSONObject("teks").pilih(TEKS)).put("belanja", JSONObject().put("mulai", awalBelanja.toString()).put("daftar", belanja.getJSONArray("daftar")))
         // Jarak ke Senin menu A terdekat, supaya menu A dan B jatuh di minggu yang sama tanpa menyebut tanggal mulai program pengirim.
         m.put("menuA", Math.floorMod(DAYS.between(awalBelanja, LocalDate.parse(program.getJSONObject("awal").getString("mulai"))), 14L).toInt())
+        // Cuma nama barang yang dianggap ada di rumah oleh menunya, tanpa jumlah dan tanggal, supaya masakannya tidak langsung diganti di HP penerima.
+        val kadang = belanja.getJSONArray("daftar").obj { it }.filter { it.optInt("tiap") == 0 }.flatMap { d -> d.getJSONArray("barang").larik { it.getString(0) } }; m.put("diRumah", JSONArray(program.optJSONObject("stokAwal")?.kunci().orEmpty().filter { it in kadang }))
         val b = ByteArrayOutputStream(); GZIPOutputStream(b).use { it.write(m.toString().toByteArray()) }
         return KEPALA + "\n" + Base64.getEncoder().encodeToString(b.toByteArray()) }
 
@@ -53,7 +57,7 @@ object BerkasMenu {
         p.put("jamMakan", JSONObject().also { o -> listOf("A" to 0, "B" to 4, "S" to 5, "M" to 6).forEach { (k, i) -> val n = p.getJSONArray("minggu1").getJSONObject(i).getJSONArray("meals").length(); o.put(k, JSONArray(jamBawaan(n))) } })
         listOf("aturan", "damage", "kebiasaan").forEach { p.put(it, JSONArray()) }; p.put("jadwal", JSONObject().also { o -> listOf("A", "B", "S", "M").forEach { o.put(it, JSONArray()) } })
         p.put("latihan", JSONObject()).put("latihan_jadwal", JSONArray().also { a -> listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu").forEach { a.put(JSONArray().put(it).put("")) } })
-        p.put("gerak", JSONObject().put("langkah", "").put("skipping", "").put("deload", "").put("stop", JSONArray())); p.put("stokAwal", JSONObject()).put("online", JSONObject().put("kirim", 14).put("items", JSONArray()))
+        p.put("gerak", JSONObject().put("langkah", "").put("skipping", "").put("deload", "").put("stop", JSONArray())); p.put("stokAwal", JSONObject().also { o -> menu.optJSONArray("diRumah")?.teks().orEmpty().forEach { o.put(it, ADA_TERUS) } }).put("online", JSONObject().put("kirim", 14).put("items", JSONArray()))
         val catatan = JSONObject().put("profil", JSONObject().put("bb", badan.berat.toString()).put("tb", badan.tinggi.toString()).put("umur", badan.umur.toString()).put("jk", if (badan.laki) "L" else "P").put("target", if (target > 0) target.toString() else "").also { o -> listOf("pinggang", "leher", "pinggul", "lemak").forEach { o.put(it, "") } })
             .put("bahan", JSONArray()).put("bb", JSONArray()).put("jadwal", JSONObject()).put("log", JSONObject()).put("kondisi", JSONObject()).put("alat", JSONObject()).put("prog", true)
         return p.put("tanpaKode", true).put("awal", JSONObject().put("mulai", mulai.toString()).put("budget", budget).put("catatan", catatan)) }

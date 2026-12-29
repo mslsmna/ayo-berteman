@@ -24,7 +24,7 @@ class MenuAdaptif(private val h: Hitung) {
 
     /* ---- jadwal belanja ---- */
     fun siklus(t: LocalDate) = maxOf(0, selisih(belanjaMulai, t).floorDiv(28))
-    private fun kunjungan(k: Int): List<Kunjungan> = kunjunganKini.getOrPut(k) { h.selaras.kunjungan(k) }
+    private fun kunjungan(k: Int): List<Kunjungan> { segarkan(); return kunjunganKini.getOrPut(k) { h.selaras.kunjungan(k) } }
     private val kunjunganKini = HashMap<Int, List<Kunjungan>>()
     /** Belanja sebulan berjalan. Mendekati akhir, belanja bulan berikutnya ikut tampil. */
     val jadwal: List<Kunjungan> get() { val t = hariIni(); val k = siklus(t); return kunjungan(k) + if (selisih(t, belanjaMulai.plusDays(28L * (k + 1))) <= 4) kunjungan(k + 1).filter { selisih(t, it.tanggal!!) <= 4 } else emptyList() }
@@ -185,8 +185,8 @@ class MenuAdaptif(private val h: Hitung) {
     private fun Makan.dua() = bekal || "bekal" in label
     /** Yang dimasak: siang dan malam yang bukan bekal. Bekal hari pertama ikut, karena dimasak semalam sebelumnya. */
     private fun dimasak(d: LocalDate, isi: HariMenu) = isi.makan.withIndex().filter { (_, x) -> x.jenis in listOf("siang", "malam") && x.resep != null && (!x.bekal || d == h.mulai) }
-    /** Senin awal dua minggu yang memakai satu kali belanja. */
-    private fun periode(t: LocalDate): LocalDate { val m = awalPaket(belanjaMulai); return m.plusDays(maxOf(0, selisih(m, t)).floorDiv(14) * 14L) }
+    /** Senin awal dua minggu yang memakai satu kali belanja. Di HP tanpa kode, menunya sudah jalan sebelum belanja pertamanya. */
+    private fun periode(t: LocalDate): LocalDate { val m = awalPaket(belanjaMulai); return m.plusDays((if (p.tanpaKode) selisih(m, t) else maxOf(0, selisih(m, t))).floorDiv(14) * 14L) }
     @Synchronized private fun jatah(t: LocalDate): Jatah { segarkan(); val awal = periode(t); return jatahKini.getOrPut(awal) { hitungJatah(awal) } }
     /**
      * Pengganti dipilih dari sisa yang benar-benar ada. Yang dibeli dikurangi dulu dengan masakan yang jadi, baru sisanya dibagikan

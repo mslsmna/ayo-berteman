@@ -23,7 +23,7 @@ class Penghitung(private val c: Catatan, private val h: Hitung) {
     private val nada by lazy { try { ToneGenerator(AudioManager.STREAM_MUSIC, 90) } catch (e: RuntimeException) { null } }
 
     val selesai get() = ke >= daftar.size
-    val kini get() = daftar[minOf(ke, daftar.lastIndex)]
+    val kini get() = daftar.getOrNull(minOf(ke, daftar.lastIndex)) ?: Langkah("", "", 0)
     val tampil get() = if (selesai) 0 else if (sisa > 0) sisa else kini.detik
     val menit get() = (daftar.sumOf { it.detik } + 30) / 60
     val sudahMulai get() = ke > 0 || sisa > 0

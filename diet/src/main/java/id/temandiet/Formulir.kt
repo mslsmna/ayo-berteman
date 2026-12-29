@@ -15,7 +15,7 @@ data class Formulir(val tinggi: String = "", val berat: String = "", val umur: S
     val salah: String? get() = keliru?.second
     val badan: Badan? get() = if (tinggi.isBlank() || berat.isBlank() || umur.isBlank() || laki == null || keliru != null) null else Badan(angka(tinggi), angka(berat), angka(umur).toInt(), laki, hamil && !laki)
     fun setelan(t: LocalDate): Setelan? = badan?.let { Setelan(t, it, angka(target), nggak) }
-    fun sama(s: Setelan): Boolean = setelan(s.tanggal)?.let { it.badan == s.badan && it.target == s.target && it.nggak == s.nggak } ?: false
+    fun sama(s: Setelan): Boolean { val a = setelan(s.tanggal) ?: return false; val b = dari(s).setelan(s.tanggal) ?: return false; return a.badan == b.badan && a.target == b.target && a.nggak == b.nggak }
 
     fun pilih(nama: String) = copy(nggak = if (nama in nggak) nggak - nama else nggak + nama)
     /** Bahan yang ditulis sendiri. Yang kosong atau sudah ada dilewati. */

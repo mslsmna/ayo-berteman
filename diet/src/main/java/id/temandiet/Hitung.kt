@@ -91,6 +91,12 @@ class Hitung(val p: Program, val c: Catatan, private val pasar: DaftarBahan = Pa
     val harusPesan get() = stokOnline.filter { it.sisa != null && it.lagi <= 3 }
 
     /* ---- perkiraan berat ---- */
+    /** Profil pertama orang yang sekarang memakai HP ini. Null kalau orangnya masih yang di program. */
+    private val orangIni: Setelan? get() { val s = c.setelan; val kini = s.lastOrNull()?.badan ?: return null; val i = s.indexOfLast { !it.badan.orangSama(kini) }; return if (i >= 0) s[i + 1] else if (selaras.asal.orangSama(kini)) null else s.first() }
+    /** Awal grafik berat. Kalau HP-nya pindah orang, timbangan orang sebelumnya tidak ikut dihitung sebagai turunnya. */
+    val mulaiBerat: LocalDate get() = orangIni?.tanggal ?: mulai
+    val beratAwal: Double get() = orangIni?.badan?.berat ?: c.beratAwal
+    val berat: List<Ukur> get() = orangIni.let { o -> if (o == null) c.berat else c.berat.filter { it.tanggal >= o.tanggal } }
     val perkiraan: List<Titik> get() {
         c.setelan.lastOrNull()?.let { return perkiraanProfil(it) }
         var kg = c.beratAwal; var m = 0; val titik = mutableListOf(Titik(0, kg))
@@ -103,18 +109,20 @@ class Hitung(val p: Program, val c: Catatan, private val pasar: DaftarBahan = Pa
         return titik
     }
     /** Dari berat waktu profilnya disimpan, turun menurut jatahnya sampai target. Tanpa defisit, garisnya datar. */
-    private fun perkiraanProfil(s: Setelan): List<Titik> { val j = selaras.jatah(hariIni().plusDays(1))!!; val m0 = maxOf(0, selisih(mulai, s.tanggal)).floorDiv(7); val kini = s.badan.berat; val titik = mutableListOf(Titik(0, if (m0 == 0) kini else c.beratAwal)); if (m0 > 0) titik += Titik(m0, kini)
+    private fun perkiraanProfil(s: Setelan): List<Titik> { val j = selaras.jatah(hariIni().plusDays(1))!!; val m0 = maxOf(0, selisih(mulaiBerat, s.tanggal)).floorDiv(7); val kini = s.badan.berat; val titik = mutableListOf(Titik(0, if (m0 == 0) kini else beratAwal)); if (m0 > 0) titik += Titik(m0, kini)
         if (j.tahan != null || s.target <= 0 || s.target >= kini || j.turun < .05) return titik + Titik(m0 + 12, kini)
         var kg = kini; var m = m0; while (kg > s.target && m < m0 + 200) { m++; kg = (maxOf(s.target, kg - j.turun) * 100).roundToInt() / 100.0; titik += Titik(m, kg) }; return titik }
     /** Berat yang ditandai di grafik: ujung tiap fase, atau target dari profil. */
     val tandaBerat: List<Double> get() = if (selaras.pakaiFase) p.fase.map { it.ke.toDouble() } else listOf(c.target).filter { it > 0 }
     /** Berat menurut rencana pada satu tanggal, atau null di luar masa program. */
-    fun rencanaBerat(t: LocalDate): Double? { val m = selisih(mulai, t) / 7.0; val r = perkiraan; if (m < 0 || m > r.last().minggu) return null; val i = m.toInt().coerceAtMost(r.lastIndex - 1).coerceAtLeast(0); val b = r.getOrElse(i + 1) { r[i] }; return r[i].kg + (b.kg - r[i].kg) * (m - i) }
-    val tanggalTarget: LocalDate get() = mulai.plusWeeks(perkiraan.last().minggu.toLong())
-    val rata7: Double? get() = c.berat.filter { selisih(it.tanggal, hariIni()) < 7 }.map { it.nilai }.average().takeIf { !it.isNaN() }
+    fun rencanaBerat(t: LocalDate): Double? { val m = selisih(mulaiBerat, t) / 7.0; val r = perkiraan; if (m < 0 || m > r.last().minggu) return null; val i = m.toInt().coerceAtMost(r.lastIndex - 1).coerceAtLeast(0); val b = r.getOrElse(i + 1) { r[i] }; return r[i].kg + (b.kg - r[i].kg) * (m - i) }
+    /** Turunnya sedang dijalankan. Tanpa target, atau waktu targetnya ditahan demi kesehatan, tidak ada tanggal yang ditunggu. */
+    val adaTarget: Boolean get() = perkiraan.let { it.last().minggu > 0 && it.last().kg < it.first().kg - .04 }
+    val tanggalTarget: LocalDate get() = mulaiBerat.plusWeeks(perkiraan.last().minggu.toLong())
+    val rata7: Double? get() = berat.filter { selisih(it.tanggal, hariIni()) < 7 }.map { it.nilai }.average().takeIf { !it.isNaN() }
     val beruntun: Int get() { var n = 0; for (i in 0L until 366L) { if (c.log(hariIni().minusDays(i)).aktif) n++ else if (i > 0) break }; return n }
     val imt: Double? get() { val tb = angka(c.profil("tb")) / 100; return if (tb > 0 && c.beratKini > 0) c.beratKini / (tb * tb) else null }
-    fun arti(imt: Double) = when { imt < 18.5 -> "di bawah normal"; imt < 23 -> "normal"; imt < 25 -> "sedikit berlebih"; imt < 30 -> "berlebih"; else -> "jauh berlebih" }
+    fun arti(imt: Double) = artiImt(imt)
     /** Rumus lingkar badan Angkatan Laut Amerika, dipakai kalau persen lemak tidak diisi. */
     val lemak: Double? get() {
         angka(c.profil("lemak")).let { if (it > 0) return it }
@@ -168,6 +176,8 @@ class Hitung(val p: Program, val c: Catatan, private val pasar: DaftarBahan = Pa
     }
     private fun awalAngka(t: String) = Regex("^\\s*(\\d+)").find(t)?.groupValues?.get(1)?.toInt()
 }
+
+fun artiImt(imt: Double) = when { imt < 18.5 -> "di bawah normal"; imt < 23 -> "normal"; imt < 25 -> "sedikit berlebih"; imt < 30 -> "berlebih"; else -> "jauh berlebih" }
 
 /** Daftar gerakan tanpa pengulangan set: nama, lalu takarannya seperti "3 × 10" atau "20 menit". */
 fun List<Langkah>.ringkas(): List<Pair<String, String>> = filterNot { it.istirahat }.groupBy { it.judul.replace(Regex(" · set .*| \\d+/\\d+$"), "") }.map { (nama, set) ->

@@ -221,7 +221,8 @@ fun TombolTeks(teks: String, modifier: Modifier = Modifier, warna: Color = Lokal
 @Composable
 fun <T> Pilihan(isi: List<Pair<T, String>>, kini: T, modifier: Modifier = Modifier, pilih: (T) -> Unit) { val w = LokalWarna.current; val letak by animateFloatAsState(isi.indexOfFirst { it.first == kini }.coerceAtLeast(0).toFloat(), spring(dampingRatio = .85f, stiffness = 420f), label = "pilihan"); val v = LocalView.current
     Box(modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(23.dp)).background(w.b1)) {
-        Canvas(Modifier.matchParentSize()) { val l = size.width / isi.size; val j = 3.dp.toPx(); drawRoundRect(w.kartu, Offset(l * letak + j, j), androidx.compose.ui.geometry.Size(l - 2 * j, size.height - 2 * j), androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
+        // Belum ada yang dipilih, misalnya gender di profil yang masih kosong: penandanya belum tampil.
+        if (isi.any { it.first == kini }) Canvas(Modifier.matchParentSize()) { val l = size.width / isi.size; val j = 3.dp.toPx(); drawRoundRect(w.kartu, Offset(l * letak + j, j), androidx.compose.ui.geometry.Size(l - 2 * j, size.height - 2 * j), androidx.compose.ui.geometry.CornerRadius(size.height / 2)) }
         Row(Modifier.fillMaxWidth().fillMaxHeight()) { isi.forEach { (k, t) -> Box(Modifier.weight(1f).fillMaxHeight().ketuk(peran = Role.Tab) { if (k != kini) { v.getar(); pilih(k) } }, Alignment.Center) { TeksTetap(t, 15, k == kini, if (k == kini) w.tinta else w.redup) } } } } }
 @Composable
 fun AngkaKecil(angka: String, kata: String, modifier: Modifier = Modifier, ukuran: Int = 27) = Column(modifier.semantics(mergeDescendants = true) { }) { Angka(angka, ukuran = ukuran); Box(Modifier.padding(top = 3.dp)) { if (' ' in kata) Redup(kata, ukuran = 14, miring = true, baris = 2) else TeksTetap(kata, 14, false, LokalWarna.current.redup, miring = true) } }

@@ -51,6 +51,8 @@ class Catatan(private val simpanan: Simpanan, awal: String) {
     /* ---- profil dan budget yang diisi sendiri ---- */
     /** Riwayat profil yang disimpan pemakai. Kosong berarti belum pernah diubah, jadi yang berlaku angka program. */
     val setelan: List<Setelan> get() = baca().optJSONArray("ubah")?.obj { try { Setelan.dari(it) } catch (e: Exception) { null } }?.filterNotNull()?.sortedBy { it.tanggal } ?: emptyList()
+    /** Profil yang berlaku sekarang, dengan berat dari timbangan terakhir. */
+    val profilKini: Setelan get() = setelan.lastOrNull().let { s -> val b = s?.badan ?: Badan(angka(profil("tb")), 0.0, angka(profil("umur")).toInt(), laki); Setelan(hariIni(), b.copy(berat = beratKini), s?.target ?: target, s?.nggak ?: emptyList()) }
     /** Berat yang diganti dicatat sebagai timbangan hari ini. Rencana belanja yang belum lewat dihitung ulang. */
     fun simpanProfil(x: Setelan) { val ganti = kotlin.math.abs(x.badan.berat - beratKini) > .04; val lama = setelan.filter { it.tanggal != x.tanggal }
         ubah { o -> o.put("ubah", JSONArray().also { a -> (lama + x).forEach { a.put(it.json()) } }); if (ganti) sisipUkuran(o, "bb", "kg", x.badan.berat); bukaBeku(o, x.tanggal)

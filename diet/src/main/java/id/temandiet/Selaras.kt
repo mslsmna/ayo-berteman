@@ -22,7 +22,7 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
     private val belanjaMulai = LocalDate.parse(p.belanjaMulai); private val menuMulai = LocalDate.parse(p.mulai)
     private val seninPertama = belanjaMulai.plusDays((8L - belanjaMulai.dayOfWeek.value) % 7)
     private val duaMinggu = p.menuA + p.menuB
-    private val asal: Badan by lazy { val o = JSONObject(p.catatanAwal).getJSONObject("profil"); Badan(angka(o.ada("tb")), angka(o.ada("bb")), angka(o.ada("umur")).toInt(), o.ada("jk") != "P") }
+    val asal: Badan by lazy { val o = JSONObject(p.catatanAwal).getJSONObject("profil"); Badan(angka(o.ada("tb")), angka(o.ada("bb")), angka(o.ada("umur")).toInt(), o.ada("jk") != "P") }
     private val beratKini = k.berat.lastOrNull()?.nilai ?: k.beratAwal
     private fun nomorFase(berat: Double) = p.fase.indexOfFirst { berat > it.ke }.let { if (it < 0) p.fase.lastIndex else it }
     private val nomorFase = nomorFase(beratKini)
@@ -43,7 +43,7 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
      * Membetulkan umur atau tinggi beberapa angka cuma menggeser angka program. Kalau gendernya beda, atau tinggi dan umurnya jauh, itu orang lain,
      * jadi jatahnya dihitung dari awal seperti di HP tanpa kode.
      */
-    private fun koreksi(s: Setelan) = !p.tanpaKode && s.badan.laki == asal.laki && abs(s.badan.tinggi - asal.tinggi) <= 5 && abs(s.badan.umur - asal.umur) <= 5
+    private fun koreksi(s: Setelan) = !p.tanpaKode && s.badan.orangSama(asal)
     private fun hitung(s: Setelan, berat: Double): Jatah { val f = p.fase[nomorFase]
         return jatah(s.badan.copy(berat = berat), s.target, if (!koreksi(s)) null else Dasar(asal.copy(berat = berat.coerceIn(p.fase.last().ke.toDouble(), p.fase.first().dari.toDouble())), f.kkal, f.protein)) }
     /** Dihitung ulang tiap bulan belanja dari timbangan terakhir. Yang membatalkan defisit berlaku langsung. */
