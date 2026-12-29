@@ -51,6 +51,8 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
     /** Jatah satu hari, atau null kalau profilnya belum pernah diubah dan yang berlaku angka program. */
     fun jatah(t: LocalDate): Jatah? = untukHari(t)?.let { jatahDari(it, bulanBelanja(t), true) }
     fun jatahBelanja(bulan: Int): Jatah? = untukBelanja(bulan)?.let { jatahDari(it, bulan, mulai(bulan) >= hariIni) }
+    /** Fase programnya masih berlaku. Buat orang lain jatahnya satu angka sampai targetnya, tanpa fase. */
+    val pakaiFase: Boolean get() = !p.tanpaKode && (k.setelan.lastOrNull()?.let { koreksi(it) } ?: true)
     /** Fase sekarang dengan angka dari profil. */
     val fase: Fase get() { val f = p.fase[faseHari(hariIni)]; val j = jatah(hariIni); if (j == null || j.kkal == f.kkal && j.protein == f.protein) return f; val lemak = f.lemak * j.kkal / f.kkal
         return Fase(f.nama, f.dari, f.ke, j.kkal, j.protein, maxOf(0, (j.kkal - j.protein * 4 - lemak * 9) / 4), lemak, j.turun, f.minggu) }

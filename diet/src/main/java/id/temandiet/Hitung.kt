@@ -72,6 +72,8 @@ class Hitung(val p: Program, val c: Catatan, private val pasar: DaftarBahan = Pa
     fun biaya(d: JenisBelanja) = d.barang.sumOf { biaya(it) }
     /** Belanja bulan yang lagi jalan, dihitung 28 hari. Yang tidak terjadwal tidak masuk budget. */
     val belanjaSebulan get() = selaras.let { it.sebulan(it.bulanBelanja(hariIni())) }
+    /** Budget satu bulan belanja: yang diisi sendiri, atau angka bawaan program. Nol berarti belum ada. */
+    fun budget(bulan: Int) = selaras.budget(bulan).takeIf { it > 0 } ?: p.budget
     fun hargaOnline(o: Online) = c.harga("@" + o.id) ?: o.harga
     val onlineSebulan get() = p.online.sumOf { (hargaOnline(it) * it.harian * 30 / it.isi).roundToInt() }
     /** Sisa stok berkurang sendiri tiap hari sejak diisi. Batas pesan dihitung mundur dari lama kirim. */
@@ -104,6 +106,8 @@ class Hitung(val p: Program, val c: Catatan, private val pasar: DaftarBahan = Pa
     private fun perkiraanProfil(s: Setelan): List<Titik> { val j = selaras.jatah(hariIni().plusDays(1))!!; val m0 = maxOf(0, selisih(mulai, s.tanggal)).floorDiv(7); val kini = s.badan.berat; val titik = mutableListOf(Titik(0, if (m0 == 0) kini else c.beratAwal)); if (m0 > 0) titik += Titik(m0, kini)
         if (j.tahan != null || s.target <= 0 || s.target >= kini || j.turun < .05) return titik + Titik(m0 + 12, kini)
         var kg = kini; var m = m0; while (kg > s.target && m < m0 + 200) { m++; kg = (maxOf(s.target, kg - j.turun) * 100).roundToInt() / 100.0; titik += Titik(m, kg) }; return titik }
+    /** Berat yang ditandai di grafik: ujung tiap fase, atau target dari profil. */
+    val tandaBerat: List<Double> get() = if (selaras.pakaiFase) p.fase.map { it.ke.toDouble() } else listOf(c.target).filter { it > 0 }
     /** Berat menurut rencana pada satu tanggal, atau null di luar masa program. */
     fun rencanaBerat(t: LocalDate): Double? { val m = selisih(mulai, t) / 7.0; val r = perkiraan; if (m < 0 || m > r.last().minggu) return null; val i = m.toInt().coerceAtMost(r.lastIndex - 1).coerceAtLeast(0); val b = r.getOrElse(i + 1) { r[i] }; return r[i].kg + (b.kg - r[i].kg) * (m - i) }
     val tanggalTarget: LocalDate get() = mulai.plusWeeks(perkiraan.last().minggu.toLong())

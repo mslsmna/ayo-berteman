@@ -47,3 +47,5 @@ fun pisahTakaran(t: String): Pair<String, String> {
 fun namaPendek(bahan: String) = when (val k = kunciGambar(bahan)) { "sapi" -> "daging sapi"; "luar" -> kalimat(bahan).lowercase(); else -> k }
 fun Program.cariResep(m: Makan): Int? { m.resep?.let { return it }; val n = m.nama.lowercase(); return semuaResep.indexOfFirst { r -> val x = kalimat(r.judul).lowercase(); x.startsWith(n) || n.startsWith(x) }.takeIf { it >= 0 } }
 val Program.semuaResep get() = lauk + minuman + sambal
+/** "Nasi merah 150 g matang + tumis kol" jadi "Nasi merah + tumis kol". Dipakai kalau takaran karbonya sudah dihitung sendiri. */
+fun tanpaGramKarbo(t: String) = Regex("\\b(nasi merah|kentang(?: rebus)?|ubi(?: rebus)?|singkong) ±?\\d+ ?g\\b(?: matang| mentah)?", RegexOption.IGNORE_CASE).replace(t) { it.groupValues[1] }

@@ -251,6 +251,12 @@ class MenuAdaptif(private val h: Hitung) {
     fun takarKarbo(m: Makan, t: LocalDate): Int? { val x = h.selaras.pokok.find { it.nama == m.pokok } ?: return null; val g = x.matang * h.selaras.porsi(t).karbo; val beli = dibeli(x.barang, t); return if (beli != null) h.setara(h.bahan(x.barang)!!, beli, x.mentah * h.selaras.porsi(t).karbo) else (g / 10).roundToInt() * 10 }
     /** Gram lauk mentah sekali makan. Null kalau resepnya tidak menyebut gram. */
     fun takarLauk(m: Makan, t: LocalDate): Int? = m.resep?.let { r -> h.selaras.gramSekali(r, t) }?.takeIf { it > 0 }
+    /** Nama dan gram yang ditimbang untuk sekali makan: lauk mentah, lalu karbo yang sudah matang. */
+    fun takaran(m: Makan, t: LocalDate): List<Pair<String, Int>> = listOfNotNull(takarLauk(m, t)?.let { g -> val r = p.lauk[m.resep!!]; val b = r.utama.first().firstOrNull { ada(it, t) } ?: r.utama.first().first(); val beli = r.utama.flatten().firstNotNullOfOrNull { x -> dibeli(x, t)?.let { x to it } }
+        if (beli != null) "${beli.second.nama.lowercase()} mentah" to h.setara(h.bahan(beli.first)!!, beli.second, g.toDouble()) else "${namaPendek(b)} mentah" to g }, takarKarbo(m, t)?.let { g -> val k = h.selaras.pokok.first { it.nama == m.pokok }; (dibeli(k.barang, t)?.nama?.lowercase() ?: m.pokok) to g })
+    /** Baris kecil di bawah nama menu. Selama porsinya persis punya program, isinya cuma karbo dan sayurnya. */
+    fun keterangan(m: Makan, t: LocalDate): String { if (h.selaras.porsi(t) == Porsi.PAS) return (listOf(m.pakai).filter { it.isNotEmpty() }.map { "pakai $it" } + m.pendamping).joinToString(", ")
+        val g = takaran(m, t); return ((if (m.porsi != 1.0) listOf("${tulisPorsi(m.porsi)} porsi") else emptyList()) + g.map { (n, x) -> "$n $x g" } + (if (g.isEmpty()) m.pendamping else listOf(m.judul.split(" + ").drop(2).joinToString(", ")))).filter { it.isNotEmpty() }.joinToString(", ") }
     /** Porsi oat yang direndam sekaligus malam ini. Direndam Sabtu dan Selasa malam, ditambah malam sebelum program mulai. */
     fun rendamOat(t: LocalDate): Int { val malam = { d: LocalDate -> d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.TUESDAY }
         if (!malam(t) && t.plusDays(1) != h.mulai || t.plusDays(1) < h.mulai) return 0
