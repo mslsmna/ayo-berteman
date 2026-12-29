@@ -206,8 +206,9 @@ class Selaras(val p: Program, val k: Keadaan, val hariIni: LocalDate, private va
     /** Barang yang sama banyaknya, tapi dari bahan lain. */
     fun setara(b: Barang, ke: Bahan): Barang? { val dari = pasar.cari(b.nama) ?: return null; val satu = if (b.satuan.lowercase() in SATUAN_TIMBANG) 1000 else dari.isi; val bersih = (b.kali ?: 1.0) * satu * dari.bersih
         val n = pasar.beli(ke, pasar.setara(dari, ke, bersih.roundToInt()).toDouble()).banyak; return Barang(b.nama, "${koma(n)} ${ke.satuan}", ke.cara, "", n, ke.satuan, ke.harga, ke.nama) }
-    /** Pengganti yang bisa dibeli waktu barangnya nggak dapat. Yang selalu ada di atas. */
-    fun penggantiBarang(b: String, t: LocalDate): List<Bahan> { val s = untukBelanja(bulanBelanja(t)); return pasar.pengganti(b) { !kena(it, s) }.sortedBy { it.kadang } }
+    /** Pengganti yang bisa dibeli waktu barangnya nggak dapat. Yang sudah ada di daftar hari itu di bawah, lalu yang cuma kadang ada. */
+    fun penggantiBarang(b: String, t: LocalDate): List<Bahan> { val n = bulanBelanja(t); val s = untukBelanja(n); val daftar = kunjungan(n).filter { it.tanggal == t }.flatMap { it.jenis.barang }.mapNotNull { pasar.cari(it.nama)?.nama }.toSet()
+        return pasar.pengganti(b) { !kena(it, s) }.sortedBy { if (it.kadang) 2 else if (it.nama in daftar) 1 else 0 } }
     /** Perkiraan belanja sebulan. Yang tidak terjadwal tidak ikut dihitung. */
     fun sebulan(bulan: Int): Int { val dasar = sebulan(belanja(bulan)); if (k.ganti.isEmpty()) return dasar; val awal = belanja(bulan).associateBy { it.id }
         return dasar + kunjungan(bulan).sumOf { v -> v.jenis.barang.filter { it.ganti.isNotEmpty() }.sumOf { b -> biaya(b) - (awal.getValue(v.jenis.id).barang.find { it.nama == b.nama }?.let { biaya(it) } ?: 0) } } }

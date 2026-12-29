@@ -78,6 +78,9 @@ class SelarasTest {
     @Test fun `barang yang nggak dapat diganti dengan gram yang setara`() { val kunci = "b_2027-01-16_Udang beku"; fun udang(tgl: LocalDate) = selaras(ganti = mapOf(kunci to "Cumi")).kunjungan(1).filter { it.tanggal == tgl }.flatMap { it.jenis.barang }.first { it.nama == "Udang beku" }
         val b = udang(t(1, 16)); assertEquals("Cumi", b.tampil); assertEquals(70_000, b.hargaAwal); assertTrue("${b.kali}", b.kali!! in 0.9..1.1)
         assertEquals("Udang beku", udang(t(1, 30)).tampil) }
+    @Test fun `pengganti yang sudah ada di daftar hari itu ditaruh di bawah`() { val s = selaras(); var ada = 0
+        s.kunjungan(1).forEach { v -> val t = v.tanggal!!; val daftar = s.kunjungan(1).filter { it.tanggal == t }.flatMap { it.jenis.barang }.mapNotNull { pasarUji().cari(it.nama)?.nama }.toSet()
+            v.jenis.barang.forEach { b -> val x = s.penggantiBarang(b.nama, t).filter { !it.kadang }; val dobel = x.map { it.nama in daftar }; assertEquals("${b.nama} ${x.map { it.nama }}", dobel.sorted(), dobel); if (true in dobel && false in dobel) ada++ } }; assertTrue(ada > 0) }
     @Test fun `pengganti yang ditawarkan nggak pernah yang nggak dimakan`() { val s = selaras(set(asal, nggak = listOf("Cumi"))); assertTrue(selaras().penggantiBarang("Udang beku", t(1, 16)).any { it.nama == "Cumi" }); assertFalse(s.penggantiBarang("Udang beku", t(1, 16)).any { it.nama == "Cumi" }) }
 
     /* ---- HP lain lewat berkas menu ---- */

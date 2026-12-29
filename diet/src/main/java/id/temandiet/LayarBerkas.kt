@@ -9,9 +9,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -20,8 +23,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
@@ -29,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -96,13 +102,20 @@ fun IsiKode(app: Aplikasi, sesudah: () -> Unit) = Column { val w = LokalWarna.cu
     AnimatedVisibility(salah) { Teks("Kodenya nggak cocok. Cek lagi huruf dan angkanya.", Modifier.padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, 15, warna = w.lampu) }
     Tombol(if (sibuk) "Membuka..." else "Buka program", Modifier.fillMaxWidth().padding(top = 14.dp), utama = true, aktif = !sibuk) { buka() }; Redup("Kodenya ada di chat Claude. Cukup sekali.", Modifier.padding(top = 14.dp)) }
 
+/** Halamannya digulir sampai kabar yang baru muncul kelihatan. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.kelihatan(kabar: Any?): Modifier { val x = remember { BringIntoViewRequester() }; val dp = LocalDensity.current.density
+    // Ruang di atasnya ikut diminta, supaya kabarnya nggak berhenti di balik jam dan sinyal.
+    LaunchedEffect(kabar) { delay(100); x.bringIntoView(Rect(0f, -110 * dp, dp, 40 * dp)) }; return bringIntoViewRequester(x) }
+
 /* ---- halaman berkas menu ---- */
 /** Mengirim menu ke HP lain, atau di HP tanpa kode: mengganti menunya dengan berkas yang lebih baru. */
 @Composable
 fun HalamanBerkas(m: Milik) = Isi { val ctx = LocalContext.current
     if (m.program.tanpaKode) { GantiMenu(); return@Isi }
     val app = ctx.applicationContext as Aplikasi; var tolak by rememberSaveable { mutableStateOf("") }; LaunchedEffect(app.berkasMasuk, app.berkasSalah) { if (app.berkasSalah) tolak = BUKAN_MENU else if (app.berkasMasuk != null) tolak = "HP ini memakai kode program, jadi berkas menu tadi nggak dipasang."; app.lepasBerkas() }
-    if (tolak.isNotEmpty()) Teks(tolak, Modifier.padding(bottom = 14.dp), warna = LokalWarna.current.lampu)
+    if (tolak.isNotEmpty()) Teks(tolak, Modifier.kelihatan(tolak).padding(bottom = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, warna = LokalWarna.current.lampu)
     Teks("Menu di HP lain jadi sama dengan punyamu, dan porsinya dihitung dari profil di HP itu.")
     Label("Caranya", Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp)); Kartu(dalam = 16.dp) { listOf("Pasang Rantang di HP itu, lalu pilih Isi profil.", "Kirim berkas menunya dari sini, misalnya lewat WhatsApp.", "Di HP itu, ketuk Buka berkas menu dan pilih berkas yang tadi dikirim.").forEachIndexed { i, t -> if (i > 0) Garis(); Row(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(14.dp)) { Teks("${i + 1}", tebal = true, warna = LokalWarna.current.isi); Teks(t, Modifier.weight(1f)) } } }
     Tombol("Kirim berkas menu", Modifier.fillMaxWidth().padding(top = 18.dp), utama = true) { kirimMenu(ctx, m.program) }
@@ -114,7 +127,7 @@ private fun GantiMenu() { val ctx = LocalContext.current; val app = ctx.applicat
     LaunchedEffect(app.berkasMasuk, app.berkasSalah) { if (app.berkasSalah) ket = BUKAN_MENU; app.berkasMasuk?.let { siap = it; ket = "" }; app.lepasBerkas() }
     val buka = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) lingkup.launch { val x = withContext(Dispatchers.IO) { bacaMenu(ctx, u) }; siap = x; ket = if (x == null) BUKAN_MENU else "" } }
     Teks("Menunya dari berkas yang dikirim HP lain. Kalau dapat berkas yang lebih baru, buka di sini.")
-    if (siap != null) Kabar("Berkas menunya siap dipasang", "Menu dan daftar belanjanya diganti. Profil, budget, dan catatanmu tetap ada.", Ikon.Tukar, "Ganti menu") { v.getar(true); val ya = app.pasangMenu(siap); siap = null; ket = if (ya) "Menunya sudah diganti." else BUKAN_MENU }
+    if (siap != null) Box(Modifier.kelihatan(siap)) { Kabar("Berkas menunya siap dipasang", "Menu dan daftar belanjanya diganti. Profil, budget, dan catatanmu tetap ada.", Ikon.Tukar, "Ganti menu") { v.getar(true); val ya = app.pasangMenu(siap); siap = null; ket = if (ya) "Menunya sudah diganti." else BUKAN_MENU } }
     Tombol("Buka berkas menu", Modifier.fillMaxWidth().padding(top = 18.dp), utama = siap == null) { ket = ""; buka.launch(arrayOf("*/*")) }
     if (ket.isNotEmpty()) Teks(ket, Modifier.padding(top = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }, warna = if (ket == BUKAN_MENU) LokalWarna.current.lampu else LokalWarna.current.tinta)
     val arah = LokalArah.current; Box(Modifier.fillMaxWidth().padding(top = 10.dp), Alignment.Center) { TombolTeks("Aku punya kode program") { arah.buka("kode") } } }
