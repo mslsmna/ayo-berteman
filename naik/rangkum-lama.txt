@@ -1,0 +1,42 @@
+Sarapan Overnight oats protein (dingin) 397 32 50 12 null   false  | Snack 2 telur rebus 137 12 17 5 null   false  | Makan siang (bekal) Sapi Cincang Rica Daun Jeruk + ubi + tumis wortel 583 35 70 16 11 ubi tumis wortel true  | Snack Whey shake dingin 161 11 15 4 null   false  | Makan malam + bekal besok Tahu Tempe Telur Bumbu Rica + kentang + kangkung 505 38 58 16 12 kentang kangkung false 
+Sarapan Overnight oats protein (dingin) 450 31 45 12 null   false  | Snack 2 telur rebus 159 12 16 5 null   false  | Makan siang (bekal) Tahu Tempe Telur Bumbu Rica + kentang + kangkung 505 38 58 16 12 kentang kangkung true  | Snack Pepaya + susu kedelai dingin 168 12 16 4 null   false  | Makan malam + bekal besok Sapi Cincang Balado Jamur + kentang + kangkung 517 35 63 16 10 kentang kangkung false 
+Sarapan Overnight oats protein (dingin) 403 32 42 11 null   false  | Snack 2 telur rebus 178 11 19 4 null   false  | Makan siang (bekal) Sapi Cincang Balado Jamur + kentang + kangkung 517 35 63 16 10 kentang kangkung true  | Snack Whey shake dingin 133 11 17 5 null   false  | Makan malam + bekal besok Ayam Suwir Sambal Tomat + kentang + kangkung 492 44 59 18 1 kentang kangkung false 
+Sarapan Overnight oats protein (dingin) 411 28 51 14 null   false  | Snack 2 telur rebus 142 11 19 5 null   false  | Makan siang (bekal) Ayam Suwir Sambal Tomat + kentang + kangkung 492 44 59 18 1 kentang kangkung true  | Snack Pepaya + susu kedelai dingin 166 12 15 4 null   false  | Makan malam + bekal besok Bola Daging Sapi Tahu Oven + kentang + kangkung 502 45 54 18 18 kentang kangkung false 
+Sarapan Telur orak-arik pedas + nasi merah 445 32 52 11 null   false  | Makan siang (bekal) Bola Daging Sapi Tahu Oven + kentang + kangkung 502 45 54 18 18 kentang kangkung true  | Snack Whey shake dingin 160 12 17 5 null   false  | Makan malam Makan di luar, jatah ±600 kkal 549 42 54 16 null   false 
+Sarapan Overnight oats protein (dingin) 476 27 43 14 null   false  | Snack 2 telur rebus 136 11 20 4 null   false  | Makan siang (bekal) Cakalang Bakar Colo-colo + ubi + tumis wortel 522 39 55 14 5 ubi tumis wortel true  | Snack Pepaya + susu kedelai dingin 139 12 18 4 null   false  | Makan malam + bekal besok Ayam Rica Oven + nasi merah + kangkung 509 44 64 15 0 nasi merah kangkung false Kol
+Sarapan Overnight oats protein (dingin) 448 28 45 11 null   false  | Snack 2 telur rebus 150 12 15 5 null   false  | Makan siang (bekal) Ayam Rica Oven + nasi merah + kangkung 509 44 64 15 0 nasi merah kangkung true Kol | Snack Pepaya + susu kedelai dingin 162 10 19 4 null   false  | Makan malam + bekal besok Omelet Oven Tahu Jamur Pedas + kentang + kangkung 627 39 69 15 13 kentang kangkung false 
+Sarapan Overnight oats protein (dingin) 432 33 40 11 null   false  | Snack 2 telur rebus 165 11 19 4 null   false  | Makan siang (bekal) Omelet Oven Tahu Jamur Pedas + kentang + kangkung 627 39 69 15 13 kentang kangkung true  | Snack Whey shake dingin 169 10 15 5 null   false  | Makan malam + bekal besok Tuna Panggang Dabu-dabu + nasi merah + kangkung 377 63 61 -6 2 nasi merah kangkung false Daging sapi cincang
+Sarapan Overnight oats protein (dingin) 399 26 39 12 null   false  | Snack 2 telur rebus 153 13 16 5 null   false  | Makan siang (bekal) Tuna Panggang Dabu-dabu + nasi merah + kangkung 377 63 61 -6 2 nasi merah kangkung true Daging sapi cincang | Snack Pepaya + susu kedelai dingin 131 11 15 5 null   false  | Makan malam + bekal besok Tuna Pepes Kemangi Kukus + nasi merah + kangkung 307 50 69 -14 3 nasi merah kangkung false Daging sapi cincang
+Sarapan Overnight oats protein (dingin) 409 32 50 11 null   false  | Snack 2 telur rebus 138 10 20 4 null   false  | Makan siang (bekal) Tuna Pepes Kemangi Kukus + nasi merah + kangkung 307 50 69 -14 3 nasi merah kangkung true Daging sapi cincang | Snack Whey shake dingin 155 10 18 4 null   false  | Makan malam + bekal besok Udang Kuah Asam Kemangi + ubi + tumis wortel 526 42 63 18 15 ubi tumis wortel false 
+Sarapan Overnight oats protein (dingin) 476 26 51 11 null   false  | Snack 2 telur rebus 170 11 19 5 null   false  | Makan siang (bekal) Udang Kuah Asam Kemangi + ubi + tumis wortel 526 42 63 18 15 ubi tumis wortel true  | Snack Pepaya + susu kedelai dingin 169 10 17 4 null   false  | Makan malam + bekal besok Ayam Rica Oven + kentang + kangkung 531 37 59 18 0 kentang kangkung false 
+Sarapan Telur orak-arik pedas + nasi merah 367 27 50 12 null   false  | Makan siang (bekal) Ayam Rica Oven + kentang + kangkung 531 37 59 18 0 kentang kangkung true  | Snack Whey shake dingin 147 9 14 5 null   false  | Makan malam Makan di luar, jatah ±600 kkal 511 38 71 19 null   false 
+Sarapan Overnight oats protein (dingin) 379 26 46 14 null   false  | Snack 2 telur rebus 147 11 19 5 null   false  | Makan siang (bekal) Udang Saus Tiram Bombay + ubi + tumis wortel 469 36 53 16 16 ubi tumis wortel true  | Snack Pepaya + susu kedelai dingin 136 10 15 4 null   false  | Makan malam + bekal besok Cakalang Bakar Colo-colo + kentang + kangkung 531 38 71 17 5 kentang kangkung false 
+Sarapan Overnight oats protein (dingin) 398 28 45 14 null   false  | Snack 2 telur rebus 145 10 19 4 null   false  | Makan siang (bekal) Cakalang Bakar Colo-colo + kentang + kangkung 531 38 71 17 5 kentang kangkung true  | Snack Pepaya + susu kedelai dingin 147 10 14 4 null   false  | Makan malam + bekal besok Tuna Panggang Dabu-dabu + ubi + tumis wortel 479 57 72 -6 2 ubi tumis wortel false Daging sapi cincang
+Daging sapi cincang true
+Tahu true
+Tempe false
+Yogurt tawar false
+Kacang hijau false
+Daun pandan false
+Selada false
+Daging giling false
+Tahu sutra false
+Oncom false
+Ikan roa false
+Teri kering true
+pl_2027-01-05_12
+pl_2027-01-07_1, pl_2027-01-10_0
+pl_2027-01-15_0
+pl_2027-01-08_18
+pl_2027-01-11_13
+pl_2027-01-12_2, pl_2027-01-13_3
+pl_2027-01-14_15
+pl_2027-01-17_5
+2026-12-19 Beras merah 2 kotak, Oat kemasan plain 500 g, Minyak goreng 250 ml, Wortel 1 ikat, Susu low-fat UHT 1 ikat, Susu kedelai tawar 250 ml, Serai dan daun jeruk 12 butir, Jeruk nipis 12 butir, Kacang tanah 1 kg, Daun salam 1 ikat, Beras 1 ikat, Gula aren 2 bungkus
+2026-12-19 Ayam fillet dada beku 12 butir, Tuna 2 bungkus, Cakalang 1 kg, Ikan karang 1 ikat, Udang beku 6 buah, Telur 6 buah, Jamur kaleng 2 bungkus, Kentang 2 kotak, Ubi 1 ikat, Cabai rawit 1 kg, Tepung terigu 6 buah, Bawang merah 1 kg, Bawang putih 2 bungkus, Kangkung 500 g, Kol 12 butir, Tomat 2 bungkus, Bawang bombay 1 ikat, Lemon cui 12 butir
+2027-01-02 Ayam fillet dada beku 12 butir, Tuna 2 bungkus, Cakalang 1 kg, Ikan karang 1 ikat, Udang beku 6 buah, Telur 6 buah, Jamur kaleng 2 bungkus, Kentang 2 kotak, Ubi 1 ikat, Cabai rawit 1 kg, Tepung terigu 6 buah, Bawang merah 1 kg, Bawang putih 2 bungkus, Kangkung 500 g, Kol 12 butir, Tomat 2 bungkus, Bawang bombay 1 ikat, Lemon cui 12 butir
+2026-12-19 Pepaya 2 bungkus, Pisang 6 buah, Kemangi 1 ikat, Daun bawang dan seledri 1 ikat, Timun 500 g
+2026-12-29 Pepaya 2 bungkus, Pisang 6 buah, Kemangi 1 ikat, Daun bawang dan seledri 1 ikat, Timun 500 g
+2027-01-08 Pepaya 2 bungkus, Pisang 6 buah, Kemangi 1 ikat, Daun bawang dan seledri 1 ikat, Timun 500 g
+2026-12-19 Susu cair 2 bungkus, Keju lembaran 250 ml, Asam jawa 2 kotak, Terasi 12 butir, Saus tiram 12 butir, Kaldu jamur bubuk 1 kg, Lada putih bubuk 2 bungkus, Ketumbar bubuk 1 kg, Cabai bubuk 2 bungkus, Kecap asin 1 kg, Kayu manis bubuk 6 buah, Ayam utuh 12 butir, Ikan segar 6 buah, Kunyit, jahe, lengkuas bubuk 1 kg, Kemiri 2 kotak, Garam 6 buah
+2 3583100 2100

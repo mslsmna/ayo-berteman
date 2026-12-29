@@ -1,0 +1,60 @@
+Terpasang: versionCode=15
+
+id.temandiet.NaikTest:.
+
+Time: 32.811
+
+OK (1 test)
+
+
+== data sebelum
+files:
+total 24
+drwxrwx--x 2 u0_a192 u0_a192 4096 2026-12-29 02:46 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-29 02:46 ..
+-rw------- 1 u0_a192 u0_a192   24 2026-12-29 02:46 profileInstalled
+
+shared_prefs:
+total 44
+drwxrwx--x 2 u0_a192 u0_a192 4096 2026-12-29 02:47 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-29 02:46 ..
+-rw-rw---- 1 u0_a192 u0_a192 4410 2026-12-29 02:47 catatan.xml
+-rw-rw---- 1 u0_a192 u0_a192  169 2026-12-29 02:46 kunci.xml
+-rw-rw---- 1 u0_a192 u0_a192  137 2026-12-29 02:47 pengingat.xml
+== shared_prefs/catatan.xml
+4410
+== shared_prefs/kunci.xml
+169
+== shared_prefs/pengingat.xml
+137
+Performing Streamed Install
+Success
+Sesudah menimpa: versionCode=16
+== data sesudah
+files:
+total 24
+drwxrwx--x 2 u0_a192 u0_a192 4096 2026-12-29 02:46 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-29 02:46 ..
+-rw------- 1 u0_a192 u0_a192   24 2026-12-29 02:46 profileInstalled
+
+shared_prefs:
+total 44
+drwxrwx--x 2 u0_a192 u0_a192 4096 2026-12-29 02:47 .
+drwx------ 7 u0_a192 u0_a192 4096 2026-12-29 02:46 ..
+-rw-rw---- 1 u0_a192 u0_a192 4410 2026-12-29 02:47 catatan.xml
+-rw-rw---- 1 u0_a192 u0_a192  169 2026-12-29 02:46 kunci.xml
+-rw-rw---- 1 u0_a192 u0_a192  137 2026-12-29 02:47 pengingat.xml
+== shared_prefs/catatan.xml
+4410
+== shared_prefs/kunci.xml
+169
+== shared_prefs/pengingat.xml
+137
+
+id.temandiet.NaikTest:.
+
+Time: 15.703
+
+OK (1 test)
+
+
